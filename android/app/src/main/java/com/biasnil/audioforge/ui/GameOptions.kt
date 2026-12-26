@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
+import com.biasnil.audioforge.R
 import com.biasnil.audioforge.audio.NoteMap
 import com.biasnil.audioforge.data.AppStore
 

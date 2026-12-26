@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.biasnil.audioforge.R
 
 /** One clear destination for the full set of rhythm games, not a shortcut to only Bubbles Beat. */
 @Composable

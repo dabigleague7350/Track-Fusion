@@ -11,8 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.biasnil.audioforge.R
 import com.biasnil.audioforge.audio.NoteMap
 import com.biasnil.audioforge.data.MinigamePreview
+import androidx.compose.ui.res.stringResource
 
 /**
  * Beat Bubbles's start page (the osu!-style game of Clear mode). It is the same screen Tiles Bubbles opens on
@@ -92,7 +94,7 @@ fun BeatGamePage(onBack: () -> Unit, onOpenTiles: () -> Unit, onCloseAll: () -> 
             songTitle = shown?.title.orEmpty(),
             songArtist = shown?.artist.orEmpty(),
             playable = playable,
-            status = if (shown != null && analysisFinished && notes == null) context.getString(R.string.game_analysis_test_fallback) else status,
+            status = if (shown != null && analysisFinished && notes == null) stringResource(R.string.game_analysis_test_fallback) else status,
             analysing = shown != null && !analysisFinished,
             startEnabled = notes != null,
             onPlay = { begin(useOwnMusic = true) },

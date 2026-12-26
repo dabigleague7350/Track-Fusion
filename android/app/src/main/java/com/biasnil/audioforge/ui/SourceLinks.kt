@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.biasnil.audioforge.R
 import com.biasnil.audioforge.data.BandcampSearch
 import com.biasnil.audioforge.data.BandcampTrack
 import com.biasnil.audioforge.data.ShowcaseSearchRepository

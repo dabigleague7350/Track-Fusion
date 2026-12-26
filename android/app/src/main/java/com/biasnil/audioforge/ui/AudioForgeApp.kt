@@ -863,6 +863,7 @@ private fun PageContent(page: Page, onOpenPage: (Page) -> Unit, onBack: () -> Un
         Page.BeatTiles -> BeatCascadePage(onBack = onBack)
         Page.BeatCatch -> BubbleOrbitPage(onBack = onBack)
         Page.BeatSlice -> BubbleSlicePage(onBack = onBack)
+        Page.GameHub -> GameHubPage(onBack = onBack, onOpenGame = onOpenPage)
         Page.ListeningStats -> ListeningStatsPage(onBack = onBack)
         Page.CleanUpNames -> CleanUpNamesPage(onBack = onBack)
         Page.LeftOutByLength -> LeftOutByLengthPage(onBack = onBack)

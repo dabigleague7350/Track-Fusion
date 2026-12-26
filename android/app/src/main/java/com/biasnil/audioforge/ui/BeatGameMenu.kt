@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import com.biasnil.audioforge.R
 
 /** What Bubbles Beat is showing on top of the game. */
 internal object BubbleGameMenu {

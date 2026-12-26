@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.biasnil.audioforge.AppLanguage
+import com.biasnil.audioforge.R
 import com.biasnil.audioforge.data.AppSettings
 import com.biasnil.audioforge.data.Appearance
 import com.biasnil.audioforge.data.ColourStyle
