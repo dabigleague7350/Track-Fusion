@@ -8,6 +8,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
@@ -404,7 +406,7 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
         // The built-in test song never outlives its game: close it once no game is on screen.
         val gamePage = stack.lastOrNull()
         val inGame = UiReveal.cleanScreen || gamePage == Page.BeatGame || gamePage == Page.BeatTiles ||
-            gamePage == Page.BeatCatch || gamePage == Page.BeatSlice
+            gamePage == Page.BeatCatch
         LaunchedEffect(inGame) {
             val uri = container.playback.state.value.current?.uri
             if (!inGame && com.biasnil.audioforge.data.MinigamePreview.isPreview(uri)) container.playback.clearPlayer()
@@ -550,9 +552,9 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
                     targetValue = if (backdropOn) 1f else 0f,
                     animationSpec = when {
                         backdropOn && fromSheet -> snap()
-                        backdropOn -> tween(durationMillis = 120, easing = LinearEasing)
-                        sheetOpen -> snap(delayMillis = MotionTokens.pageOutMs + MotionTokens.sheetFadeMs)
-                        else -> tween(durationMillis = 200, delayMillis = MotionTokens.pageOutMs, easing = LinearEasing)
+                        backdropOn -> tween(durationMillis = 110, easing = LinearEasing)
+                        sheetOpen -> snap(delayMillis = PAGE_MS + 60)
+                        else -> tween(durationMillis = 140, delayMillis = PAGE_MS - 90, easing = LinearEasing)
                     },
                     label = "pageBackdrop",
                 )
@@ -573,11 +575,38 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
                     }
                 }
 
+                val previousSize = remember { intArrayOf(0) }
+                val returningToSheet = sheetOpen && stack.size < previousSize[0]
+                androidx.compose.runtime.SideEffect { previousSize[0] = stack.size }
+                var holdOverSheet by remember { mutableStateOf(false) }
+                LaunchedEffect(returningToSheet, pageStack.size) {
+                    if (returningToSheet) {
+                        holdOverSheet = true
+                        delay(PAGE_MS + 60L)
+                        holdOverSheet = false
+                    } else if (pageStack.isNotEmpty()) {
+                        holdOverSheet = false
+                    }
+                }
+                val pageSlide = MotionTokens.pageOffset()
                 val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
+                val dir = if (rightToLeft) -1 else 1
                 AnimatedContent(
                     targetState = pageStack,
-                    transitionSpec = { pageChange(initialState, targetState, rightToLeft) },
-                    modifier = Modifier.fillMaxSize(),
+                    transitionSpec = {
+                        val opening = targetState.size > initialState.size
+                        val closing = targetState.size < initialState.size
+                        when {
+                            opening ->
+                                slideInHorizontally(pageSlide) { dir * it } togetherWith ExitTransition.None
+                            closing ->
+                                (EnterTransition.None togetherWith slideOutHorizontally(pageSlide) { dir * it })
+                                    .apply { targetContentZIndex = -1f }
+                            else ->
+                                fadeIn(MotionTokens.quickTween()) togetherWith fadeOut(MotionTokens.quickTween())
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize().zIndex(if ((returningToSheet || holdOverSheet) && pageStack.isEmpty()) 2f else 0f),
                     label = "pages",
                 ) { pages ->
                     val page = pages.lastOrNull()
@@ -722,22 +751,16 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
         // Decorative scenery uses the same selected accent, not a hard-coded blue, whenever the look has its own colour.
         val tint: androidx.compose.ui.graphics.Color? = if (settings.skyTint || ownColour) accent else null
         when {
-            // Use the detailed hybrid scenes where they exist; colour blending preserves their depth and detail.
-            settings.extraLook == 1 && settings.frutigerAero && !settings.ecoLook && !settings.aquaLook ->
-                ColourSynced(1, tint, light) { AuroraScene(light = light, veil = veil, tint = tint) }
-            settings.extraLook == 2 && settings.frutigerAero && !settings.ecoLook && !settings.aquaLook ->
-                ColourSynced(2, tint, light) { MetroScene(light = light, veil = veil, tint = tint) }
-            settings.extraLook == 3 && settings.frutigerAero && !settings.ecoLook && !settings.aquaLook ->
-                ColourSynced(3, tint, light) { DarkAeroScene(light = light, veil = veil, tint = tint) }
-            settings.extraLook == 4 && settings.frutigerAero && !settings.ecoLook && !settings.aquaLook ->
-                ColourSynced(4, tint, light) { TechnozenScene(light = light, veil = veil, tint = tint) }
-            settings.extraLook == 6 && settings.frutigerAero && !settings.ecoLook && !settings.aquaLook ->
-                CosmosBackground(light = light, veil = veil, tint = tint)
-            settings.extraLook == 7 && settings.frutigerAero && !settings.ecoLook && !settings.aquaLook ->
-                SynthwaveBackground(light = light, veil = veil, tint = tint)
-            settings.ecoLook -> CoreRichThemeBlend(5, light, tint) { EcoMeadowBackground(light = light, veil = veil, tint = tint) }
-            settings.aquaLook -> CoreRichThemeBlend(6, light, tint) { AquaDeepBackground(light = light, veil = veil, tint = tint) }
-            settings.frutigerAero -> CoreRichThemeBlend(0, light, tint) { AeroGlassBackground(light = light, veil = veil, tint = tint) }
+            // Original rich animated themes with clean Light and Dark support (no flat overlay wash).
+            settings.ecoLook -> EcoBackground(light = light, veil = veil, tint = tint)
+            settings.aquaLook -> AquaBackground(light = light, veil = veil, tint = tint)
+            settings.frutigerAero && settings.extraLook == 1 -> AuroraBackground(light = light, veil = veil, tint = tint)
+            settings.frutigerAero && settings.extraLook == 2 -> MetroBackground(light = light, veil = veil, tint = tint)
+            settings.frutigerAero && settings.extraLook == 3 -> DarkAeroBackground(light = light, veil = veil, tint = tint)
+            settings.frutigerAero && settings.extraLook == 4 -> TechnozenBackground(light = light, veil = veil, tint = tint)
+            settings.frutigerAero && settings.extraLook == 6 -> CosmosBackground(light = light, veil = veil, tint = tint)
+            settings.frutigerAero && settings.extraLook == 7 -> SynthwaveBackground(light = light, veil = veil, tint = tint)
+            settings.frutigerAero -> FrutigerAeroBackground(light = light, veil = veil, tint = tint)
             settings.colourfulBackground -> CoverBackdrop(playback.current, Modifier.fillMaxSize())
             ownColour -> ColourBackdrop(accent, light)
             else -> ClassicVinylBackground(light = light, tint = null)
@@ -760,9 +783,8 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
         androidx.compose.runtime.SideEffect { AeroBubbles.skin = lookId }
         // Only the detailed Aurora and Dark Aero scenes draw their own bubble field.
         // The other special scenes share the lightweight seven-bubble layer here.
-        val sceneHasBubbles = settings.frutigerAero &&
-            (settings.extraLook == 1 || settings.extraLook == 3) &&
-            !settings.ecoLook && !settings.aquaLook
+        val sceneHasBubbles = settings.ecoLook || settings.aquaLook ||
+            (settings.frutigerAero && (settings.extraLook == 0 || settings.extraLook == 1 || settings.extraLook == 3 || settings.extraLook == 4))
         if (!sceneHasBubbles && !BackdropPolicy.albumPage && !BackdropPolicy.nowPlayingPage && !BackdropPolicy.minigamePage) {
             BubbleField(Modifier.fillMaxSize())
         }
@@ -862,7 +884,6 @@ private fun PageContent(page: Page, onOpenPage: (Page) -> Unit, onBack: () -> Un
         Page.BeatGame -> BeatGamePage(onBack = onBack, onOpenTiles = { onOpenPage(Page.BeatTiles) }, onCloseAll = onCloseAll)
         Page.BeatTiles -> BeatCascadePage(onBack = onBack)
         Page.BeatCatch -> BubbleOrbitPage(onBack = onBack)
-        Page.BeatSlice -> BubbleSlicePage(onBack = onBack)
         Page.GameHub -> GameHubPage(onBack = onBack, onOpenGame = onOpenPage)
         Page.ListeningStats -> ListeningStatsPage(onBack = onBack)
         Page.CleanUpNames -> CleanUpNamesPage(onBack = onBack)

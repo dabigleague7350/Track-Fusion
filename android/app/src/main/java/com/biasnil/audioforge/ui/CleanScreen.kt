@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -41,7 +43,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun CleanScreenOverlay() {
     val on = UiReveal.cleanScreen
-    val accent = rememberStageAccent()
+    val accent = MaterialTheme.colorScheme.primary
+    val onAccent = if (accent.luminance() > 0.52f) Color(0xFF0A1420) else Color.White
     val container = LocalAppContainer.current
     val settings by container.store.settings.collectAsStateWithLifecycle()
     // The button waits for the storage prompt and the intro, then it follows you on the pages that have a
@@ -75,8 +78,8 @@ fun CleanScreenOverlay() {
         ) {
             Surface(
                 shape = CircleShape,
-                color = accent.copy(alpha = if (on) 0.82f else 0.46f),
-                contentColor = Color.White,
+                color = accent.copy(alpha = if (on) 0.92f else 0.78f),
+                contentColor = onAccent,
                 shadowElevation = if (on) 6.dp else 0.dp,
                 modifier = Modifier
                     .size(46.dp)
@@ -104,7 +107,7 @@ fun CleanScreenOverlay() {
                                 .width(20.dp)
                                 .height(3.dp)
                                 .clip(RoundedCornerShape(50))
-                                .background(Color.White),
+                                .background(onAccent),
                         )
                     } else {
                         Icon(AppIcons.Fullscreen, contentDescription = "Clear mode", modifier = Modifier.size(22.dp))

@@ -24,6 +24,44 @@ class WallpaperRepository(private val context: Context, private val store: AppSt
         settings.wallpapers.firstOrNull { trackUri in it.trackUris }?.videoUri
             ?: settings.globalWallpaperUri.ifEmpty { null }
 
+    /**
+     * Picks the wallpaper entry active at [positionMs] for [trackUri] (YouTube-chapter-style song parts).
+     * A timed window wins over a full-song assignment so you can pin clips to specific parts of a track.
+     */
+    fun resolveActiveFor(
+        trackUri: String,
+        positionMs: Long,
+        settings: AppSettings = store.settings.value,
+    ): WallpaperEntry? {
+        val matching = settings.wallpapers.filter { trackUri in it.trackUris }
+        val timed = matching.firstOrNull { e ->
+            (e.songStartMs > 0L || e.songEndMs > 0L) &&
+                positionMs >= e.songStartMs &&
+                (e.songEndMs <= 0L || positionMs < e.songEndMs)
+        }
+        return timed ?: matching.firstOrNull { it.songStartMs == 0L && it.songEndMs == 0L }
+    }
+
+    fun updateEntryTiming(
+        id: String,
+        syncToSong: Boolean,
+        startOffsetMs: Long,
+        songStartMs: Long,
+        songEndMs: Long,
+    ) = store.update { settings ->
+        settings.copy(
+            wallpapers = settings.wallpapers.map { entry ->
+                if (entry.id != id) entry
+                else entry.copy(
+                    syncToSong = syncToSong,
+                    startOffsetMs = startOffsetMs.coerceAtLeast(0L),
+                    songStartMs = songStartMs.coerceAtLeast(0L),
+                    songEndMs = if (songEndMs > songStartMs) songEndMs else 0L,
+                )
+            }
+        )
+    }
+
     fun setGlobal(videoUri: Uri) {
         keepAccess(videoUri)
         val old = store.settings.value.globalWallpaperUri

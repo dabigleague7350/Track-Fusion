@@ -17,6 +17,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -85,12 +89,55 @@ internal fun OverflowMenu(content: @Composable (close: () -> Unit) -> Unit) {
 /** The key of the Home pseudo-tab (the first item of the tab bar). */
 const val HOME_TAB_KEY = "Home"
 
-/** The bottom tab bar: see [AeroDock]. */
+/** Native Android Material 3 bottom navigation bar, matched cleanly to Light and Dark mode. */
 @Composable
 fun AppTabBar(
     items: List<Pair<String, LibraryTab?>>,
     selected: String,
     onSelect: (String) -> Unit,
 ) {
-    AeroDock(items, selected, onSelect)
+    val scheme = MaterialTheme.colorScheme
+    val ink = readableInk()
+    NavigationBar(
+        containerColor = scheme.surfaceContainer.copy(alpha = 0.88f),
+        contentColor = ink,
+        tonalElevation = 0.dp,
+    ) {
+        items.forEachIndexed { position, (key, tab) ->
+            val isSelected = key == selected
+            val icon = when {
+                key == HOME_TAB_KEY -> AppIcons.Home
+                tab != null -> tab.icon
+                else -> AppIcons.MoreHoriz
+            }
+            val label = when {
+                key == HOME_TAB_KEY -> "Home"
+                tab != null -> stringResource(tab.title)
+                else -> stringResource(R.string.tab_more)
+            }
+            NavigationBarItem(
+                selected = isSelected,
+                onClick = {
+                    if (!isSelected) AeroSounds.play(AeroSounds.Kind.Dock, 0.88f + 0.08f * position)
+                    onSelect(key)
+                },
+                icon = { Icon(icon, contentDescription = label) },
+                label = {
+                    Text(
+                        text = label,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = scheme.primary,
+                    selectedTextColor = scheme.primary,
+                    indicatorColor = scheme.primary.copy(alpha = 0.16f),
+                    unselectedIconColor = ink.copy(alpha = 0.72f),
+                    unselectedTextColor = ink.copy(alpha = 0.72f),
+                ),
+            )
+        }
+    }
 }

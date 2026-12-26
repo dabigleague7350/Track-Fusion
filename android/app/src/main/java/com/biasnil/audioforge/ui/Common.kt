@@ -769,43 +769,54 @@ fun PlayShuffleButtons(
     onAddToPlaylist: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    val veil = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
-        containerColor = colors.onSurface.copy(alpha = 0.08f),
-        contentColor = colors.onSurface,
+    val clear = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
+        containerColor = Color.Transparent,
+        contentColor = readableInk(),
     )
-    // Equal-width slots keep the outer actions aligned on compact cover pages.
-    val actions = buildList<@Composable () -> Unit> {
-        if (onLove != null) add {
-            androidx.compose.material3.FilledIconButton(onClick = onLove, modifier = Modifier.size(48.dp), colors = veil) {
-                Icon(if (loved) AppIcons.Heart else AppIcons.HeartOutline,
-                    contentDescription = stringResource(if (loved) R.string.unlove else R.string.love), modifier = Modifier.size(23.dp))
+    val spread = onLove != null || onAddToPlaylist != null
+    Row(
+        modifier = if (spread) Modifier.widthIn(max = 420.dp).fillMaxWidth() else Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (spread) Arrangement.SpaceEvenly else Arrangement.Center,
+    ) {
+        if (onLove != null) {
+            androidx.compose.material3.IconButton(onClick = onLove, modifier = Modifier.size(48.dp), colors = clear) {
+                Icon(
+                    if (loved) AppIcons.Heart else AppIcons.HeartOutline,
+                    contentDescription = stringResource(if (loved) R.string.unlove else R.string.love),
+                    modifier = Modifier.size(24.dp),
+                    tint = if (loved) colors.primary else readableInk(),
+                )
             }
         }
-        add {
-            androidx.compose.material3.FilledIconButton(onClick = onShuffle, modifier = Modifier.size(50.dp), colors = veil) {
-                Icon(AppIcons.Shuffle, contentDescription = stringResource(R.string.shuffle), modifier = Modifier.size(25.dp))
+        androidx.compose.material3.IconButton(onClick = onShuffle, modifier = Modifier.size(56.dp), colors = clear) {
+            Icon(AppIcons.Shuffle, contentDescription = stringResource(R.string.shuffle), modifier = Modifier.size(28.dp))
+        }
+        if (!spread) Spacer(Modifier.width(24.dp))
+        // Original large Play ring with no filled button background.
+        androidx.compose.material3.IconButton(
+            onClick = onPlay,
+            modifier = Modifier
+                .size(76.dp)
+                .border(2.5.dp, colors.primary, CircleShape),
+            colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
+                containerColor = Color.Transparent,
+                contentColor = colors.primary,
+            ),
+        ) {
+            Icon(AppIcons.Play, contentDescription = stringResource(R.string.play), modifier = Modifier.size(40.dp))
+        }
+        if (onQueue != null) {
+            if (!spread) Spacer(Modifier.width(24.dp))
+            androidx.compose.material3.IconButton(onClick = onQueue, modifier = Modifier.size(56.dp), colors = clear) {
+                Icon(AppIcons.QueueMusic, contentDescription = stringResource(R.string.queue_add), modifier = Modifier.size(28.dp))
             }
         }
-        add {
-            androidx.compose.material3.FilledIconButton(onClick = onPlay,
-                modifier = Modifier.size(62.dp).border(2.dp, colors.primary.copy(alpha = 0.9f), CircleShape),
-                colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(containerColor = Color.Transparent, contentColor = colors.primary)) {
-                Icon(AppIcons.Play, contentDescription = stringResource(R.string.play), modifier = Modifier.size(34.dp))
+        if (onAddToPlaylist != null) {
+            androidx.compose.material3.IconButton(onClick = onAddToPlaylist, modifier = Modifier.size(48.dp), colors = clear) {
+                Icon(AppIcons.PlaylistAdd, contentDescription = stringResource(R.string.playlist_add_to_title), modifier = Modifier.size(24.dp))
             }
         }
-        if (onQueue != null) add {
-            androidx.compose.material3.FilledIconButton(onClick = onQueue, modifier = Modifier.size(50.dp), colors = veil) {
-                Icon(AppIcons.QueueMusic, contentDescription = stringResource(R.string.queue_add), modifier = Modifier.size(25.dp))
-            }
-        }
-        if (onAddToPlaylist != null) add {
-            androidx.compose.material3.FilledIconButton(onClick = onAddToPlaylist, modifier = Modifier.size(48.dp), colors = veil) {
-                Icon(AppIcons.PlaylistAdd, contentDescription = stringResource(R.string.playlist_add_to_title), modifier = Modifier.size(23.dp))
-            }
-        }
-    }
-    Row(Modifier.widthIn(max = 420.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        actions.forEach { action -> Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { action() } }
     }
 }
 

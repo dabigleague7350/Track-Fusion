@@ -195,7 +195,7 @@ internal fun FirstRunSetupWizard(
     val all = remember { PAGES.flatMap { it.second } }
     fun withPicks(base: AppSettings) = picks.fold(base) { s, (o, i) -> all[o].write(s, i) }
     val draft = withPicks(initial)
-    val last = PAGES.size + 1
+    val last = PAGES.size + 2
     val accent = Color(0xFF63D9D3)
     val gap = Arrangement.spacedBy(8.dp)
     BackHandler(page > 0) { page-- }
@@ -206,7 +206,7 @@ internal fun FirstRunSetupWizard(
             .statusBarsPadding().navigationBarsPadding().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val title = when (page) { 0 -> stringResource(R.string.setup_language); last -> stringResource(R.string.setup_ready); else -> setupLabel(PAGES[page - 1].first) }
+        val title = when (page) { 0 -> "Welcome to Track Fusion"; 1 -> stringResource(R.string.setup_language); last -> stringResource(R.string.setup_ready); else -> setupLabel(PAGES[page - 2].first) }
         Text(title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
         LinearProgressIndicator(
             progress = { (page + 1f) / (last + 1) },
@@ -217,7 +217,40 @@ internal fun FirstRunSetupWizard(
         LaunchedEffect(page) { scroll.scrollTo(0) }
         Column(Modifier.weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (page) {
-                0 -> FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
+                0 -> {
+                    Text(
+                        "Your music player, built around rich themes, clean Android controls, synced wallpapers, and rhythm games.",
+                        color = Color.White.copy(alpha = 0.88f),
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    val highlights = listOf(
+                        "Rich Themes & Light/Dark" to "Aero, Aqua, Eco, Aurora, Metro, Dark Aero, Technozen, Cosmos & Synthwave.",
+                        "Synced Video Wallpapers" to "Lock a video to the exact song timeline or show it during a chosen part of the song.",
+                        "Clean Waveform & Controls" to "Trimmed waveform seek bar, native Android navigation, and customizable extras.",
+                        "Three Rhythm Games" to "Bubbles Beat, Tiles Bubbles, and upgraded Bubbles Orbit with holds & flow.",
+                    )
+                    highlights.forEach { (heading, body) ->
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(Color.White.copy(alpha = 0.09f))
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(heading, color = accent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(body, color = Color.White.copy(alpha = 0.82f), fontSize = 13.sp, lineHeight = 18.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Takes under a minute — or tap Skip to jump straight in with defaults.",
+                        color = Color.White.copy(alpha = 0.70f),
+                        fontSize = 12.sp,
+                    )
+                }
+                1 -> FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
                     (listOf("system") + AppLanguage.TAGS).forEach { tag ->
                         SetupChip(if (tag == "system") stringResource(R.string.setup_system_default) else AppLanguage.nativeName(tag), language == tag) {
                             language = tag
@@ -232,7 +265,7 @@ internal fun FirstRunSetupWizard(
                         Text("${setupLabel(all[o].title)}: ${setupLabel(all[o].choices[i])}", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
                     }
                 }
-                else -> PAGES[page - 1].second.forEach { opt ->
+                else -> PAGES[page - 2].second.forEach { opt ->
                     val now = opt.read(draft)
                     fun choose(i: Int) { picks = picks + (all.indexOf(opt) to i) }
                     if (opt.choices === SWITCH) {

@@ -125,6 +125,7 @@ private class CascadeRun(val plan: CascadePlan, val level: Int, val title: Strin
     /** The tile each lane is holding right now (-1 for none). */
     val heldIdx = IntArray(BeatCascade.LANES) { -1 }
     var holds by mutableIntStateOf(0)
+    var shield by mutableStateOf(false)
     val multiplier: Float get() = GameOptions.comboMultiplier(combo, level)
     val kind = IntArray(n)
     val doneAt = LongArray(n)
@@ -175,7 +176,7 @@ private fun milestoneFor(c: Int): String = when (c) {
  * start before the first one has had its fall.
  */
 private fun buildPlan(notes: NoteMap.Notes, level: Int, seed: Int, focus: Int): CascadePlan {
-    val picked = NoteMap.pick(notes, focus.coerceIn(0, 3))
+    val picked = NoteMap.pickForFlow(notes, focus.coerceIn(0, 3))
     val gap = if (NoteMap.density >= 3 && level >= 2) 40L else when (level) { 0 -> 400L; 1 -> 240L; 3 -> 80L; else -> 125L }
     val earliest = BeatCascade.approachMs(level) + 500L
     val rng = Random(seed)
@@ -350,6 +351,16 @@ fun BeatCascadePage(onBack: () -> Unit) {
             var i = r.firstPending
             while (i < r.n && r.plan.times[i] + delayMs + BeatCascade.OK_MS < pos) {
                 if (r.state[i] == 0) {
+                    if (r.shield) {
+                        r.shield = false
+                        r.state[i] = 1
+                        r.kind[i] = 1
+                        r.doneAt[i] = now
+                        r.shakeAt = now
+                        AeroSounds.playHit(1, r.combo, false)
+                        i++
+                        continue
+                    }
                     r.state[i] = 2
                     r.doneAt[i] = now
                     if (r.combo >= 8) r.shakeAt = now
@@ -401,9 +412,13 @@ fun BeatCascadePage(onBack: () -> Unit) {
         val base = when (kind) { 3 -> 300; 2 -> 100; else -> 50 }
         // Speed tiles pay half as much again, and a hit close to the line earns up to 30 more, like a quick bubble.
         val closeBonus = (30f * (1f - (off / BeatCascade.OK_MS.toFloat()).coerceIn(0f, 1f))).toInt()
-        val basePoints = base + base * GameOptions.comboBonus(r.combo, r.level) + closeBonus
-        r.score += if (r.plan.isSpeed(hit)) basePoints * 3 / 2 else basePoints
+        var pts = base + base * GameOptions.comboBonus(r.combo, r.level) + closeBonus
+        if (r.plan.isSpeed(hit)) pts = pts * 3 / 2
+        if (r.plan.strength[hit] >= 0.88f) pts += 120
+        if (r.combo >= BeatCascade.FEVER_COMBO) pts = pts * 3 / 2
+        r.score += pts
         r.combo++
+        if (r.combo == 30 || (r.combo > 30 && r.combo % 45 == 0)) r.shield = true
         if (r.combo > r.maxCombo) r.maxCombo = r.combo
         when (kind) { 3 -> r.n300++; 2 -> r.n100++; else -> r.n50++ }
         r.kind[hit] = kind
@@ -638,7 +653,7 @@ private fun DrawScope.drawCascade(
     for (l in 0 until lanes) {
         val x0 = l * laneW
         drawRect(Color.White.copy(alpha = if (l % 2 == 0) 0.045f else 0.025f), topLeft = Offset(x0, 0f), size = Size(laneW, h))
-        drawLine(Color.White.copy(alpha = 0.12f), Offset(x0, 0f), Offset(x0, h), 1.dp.toPx())
+        drawLine(if (fever) gold.copy(alpha = 0.28f) else if (run.shield) Color(0xFF5CE1E6).copy(alpha = 0.28f) else Color.White.copy(alpha = 0.12f), Offset(x0, 0f), Offset(x0, h), 1.2.dp.toPx())
         val pressAge = now - run.padFlash[l]
         if (run.padFlash[l] != 0L && pressAge in 0L..220L) {
             val q = 1f - pressAge / 220f

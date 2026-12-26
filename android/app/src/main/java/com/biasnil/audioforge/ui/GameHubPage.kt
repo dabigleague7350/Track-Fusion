@@ -48,8 +48,6 @@ fun GameHubPage(onBack: () -> Unit, onOpenGame: (Page) -> Unit) {
             listOf(Color(0xFF65428F), Color(0xFF25366F)), Page.BeatTiles),
         Entry(stringResource(R.string.game_name_orbit), stringResource(R.string.game_tag_steer), stringResource(R.string.game_desc_orbit), AppIcons.Shuffle,
             listOf(Color(0xFF8A4B34), Color(0xFF6C286E)), Page.BeatCatch),
-        Entry(stringResource(R.string.game_name_slice), stringResource(R.string.game_tag_swipe), stringResource(R.string.game_desc_slice), AppIcons.Waveform,
-            listOf(Color(0xFF145B4B), Color(0xFF244D86)), Page.BeatSlice),
     )
     Column(Modifier.fillMaxSize()) {
         TabHeader(stringResource(R.string.game_hub_title), onBack = onBack, icon = AppIcons.Gamepad)

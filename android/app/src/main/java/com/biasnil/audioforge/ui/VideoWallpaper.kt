@@ -71,6 +71,10 @@ fun WallpaperStage(
     fit: Boolean = false,
     /** The front video's width / height, once known, so the card can take the picture's real shape. */
     onAspect: (Float) -> Unit = {},
+    songPositionMs: Long? = null,
+    syncToSong: Boolean = false,
+    videoOffsetMs: Long = 0L,
+    songStartMs: Long = 0L,
 ) {
     var nextId by remember { mutableIntStateOf(0) }
     val layers = remember { mutableStateListOf<WallpaperLayerEntry>() }
@@ -151,6 +155,10 @@ fun WallpaperStage(
                     fit = fit,
                     onAspect = onAspect,
                     reportAspect = feeds,
+                    songPositionMs = if (feeds) songPositionMs else null,
+                    syncToSong = feeds && syncToSong,
+                    videoOffsetMs = videoOffsetMs,
+                    songStartMs = songStartMs,
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
@@ -199,6 +207,10 @@ private fun WallpaperLayer(
     fit: Boolean = false,
     onAspect: (Float) -> Unit = {},
     reportAspect: Boolean = false,
+    songPositionMs: Long? = null,
+    syncToSong: Boolean = false,
+    videoOffsetMs: Long = 0L,
+    songStartMs: Long = 0L,
 ) {
     val context = LocalContext.current
     val player = remember {
@@ -255,6 +267,15 @@ private fun WallpaperLayer(
     }
     LaunchedEffect(playing) {
         if (playing) player.play() else player.pause()
+    }
+    LaunchedEffect(syncToSong, songPositionMs, videoOffsetMs, songStartMs, videoUri) {
+        if (!syncToSong || songPositionMs == null) return@LaunchedEffect
+        val target = (songPositionMs - songStartMs + videoOffsetMs).coerceAtLeast(0L)
+        val dur = player.duration
+        val clamped = if (dur > 0L) target.coerceIn(0L, dur) else target
+        if (kotlin.math.abs(player.currentPosition - clamped) > 450L) {
+            player.seekTo(clamped)
+        }
     }
 
     // Pause in the background, resume when the app comes back.

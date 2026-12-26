@@ -484,7 +484,7 @@ fun WaveformSeekBar(
         lastSongPath.rewind()
         addBars(
             path = path,
-            stubs = ghostPath,
+            stubs = null,
             from = from,
             to = to,
             blend = blend,
@@ -530,9 +530,7 @@ fun WaveformSeekBar(
             size = Size(glowHalf * 2f, height),
             blendMode = BlendMode.DstIn,
         )
-        clipRect(left = inset, top = 0f, right = width - inset, bottom = height) {
-            drawPath(ghostPath, color = inactiveColor.copy(alpha = inactiveColor.alpha * dim * 0.45f))
-        }
+        // No empty placeholder columns before 0:00 or after the end of the song.
         // All the bars once in the "not played yet" colour, then the same shape again
         // in the "played" colour, but only left of the playhead. The background card is unchanged.
         clipRect(left = inset, top = 0f, right = width - inset, bottom = height) {
@@ -625,16 +623,18 @@ private fun DrawScope.addBars(
         val x = centre + (startMs - shownMs) / MS_PER_BAR * pitch
         if (x + pitch < inset || x > width - inset) continue
         if (n < 0 || startMs > endMs) {
-            val stub = 5.dp.toPx()
-            stubs?.addRoundRect(
-                RoundRect(
-                    left = x + (pitch - barWidth) / 2f,
-                    top = (height - stub) / 2f,
-                    right = x + (pitch + barWidth) / 2f,
-                    bottom = (height + stub) / 2f,
-                    cornerRadius = CornerRadius(barWidth / 2f),
+            if (stubs != null) {
+                val stub = 5.dp.toPx()
+                stubs.addRoundRect(
+                    RoundRect(
+                        left = x + (pitch - barWidth) / 2f,
+                        top = (height - stub) / 2f,
+                        right = x + (pitch + barWidth) / 2f,
+                        bottom = (height + stub) / 2f,
+                        cornerRadius = CornerRadius(barWidth / 2f),
+                    )
                 )
-            )
+            }
             continue
         }
         val a = heightAt(from, n)

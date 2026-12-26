@@ -538,6 +538,39 @@ object NoteMap {
      */
     fun pick(notes: Notes, focus: Int): Picked = pickPart(notes, focus.coerceIn(0, 3), 1, 0)
 
+    /**
+     * Flow-tuned picker for Bubbles Orbit and Tiles Bubbles (Bubbles Beat keeps [pick] unchanged).
+     * Lowers the hold floor so real vocal/synth sustains become playable holds, and turns strong
+     * phrase notes separated by a clean gap into rhythmic holds when a song would otherwise spawn few.
+     */
+    fun pickForFlow(notes: Notes, focus: Int): Picked {
+        val base = pickPart(notes, focus.coerceIn(0, 3), 1, 0)
+        val n = base.timesMs.size
+        if (n == 0) return base
+        val holds = base.holdMs.copyOf()
+        var lastHoldEnd = -10_000L
+        for (i in 0 until n) {
+            val t = base.timesMs[i]
+            if (holds[i] > 0) {
+                lastHoldEnd = t + holds[i]
+                continue
+            }
+            if (i + 1 >= n || t < lastHoldEnd + 550L) continue
+            val gap = base.timesMs[i + 1] - t
+            val strong = base.strength[i] >= 0.48f
+            if (strong && gap >= 680L) {
+                // Create a satisfying rhythmic hold that ends cleanly before the next note.
+                val maxLen = if (density >= 3) gap - 180L else gap - 220L
+                val len = maxLen.coerceIn(0L, 1450L).toInt()
+                if (len >= 420) {
+                    holds[i] = len
+                    lastHoldEnd = t + len
+                }
+            }
+        }
+        return Picked(base.timesMs, base.strength, holds, base.band)
+    }
+
     /** How many notes get a bubble: 0 sparse, 1 normal, 2 dense, 3 every tune (set from the game settings). */
     @Volatile
     var density = 1

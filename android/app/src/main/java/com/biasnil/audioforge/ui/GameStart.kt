@@ -87,7 +87,6 @@ fun GameStartScreen(
     val gameName = when (mode) {
         0 -> stringResource(R.string.game_name_beat)
         1 -> stringResource(R.string.game_name_tiles)
-        3 -> stringResource(R.string.game_name_slice)
         else -> stringResource(R.string.game_name_orbit)
     }
 
@@ -117,7 +116,6 @@ fun GameStartScreen(
                 when (mode) {
                     0 -> stringResource(R.string.game_desc_beat_long)
                     1 -> stringResource(R.string.game_desc_tiles_long)
-                    3 -> stringResource(R.string.game_desc_slice_long)
                     else -> stringResource(R.string.game_desc_orbit_long)
                 },
                 color = soft, fontSize = 14.sp, textAlign = TextAlign.Center,

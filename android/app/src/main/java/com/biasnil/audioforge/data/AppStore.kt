@@ -26,7 +26,19 @@ data class Playlist(
 )
 
 /** One video assigned to a set of songs (the desktop's WallpaperEntry). */
-data class WallpaperEntry(val id: String, val videoUri: String, val trackUris: List<String>)
+data class WallpaperEntry(
+    val id: String,
+    val videoUri: String,
+    val trackUris: List<String>,
+    /** When true, the video playback position follows the song timeline like a music video. */
+    val syncToSong: Boolean = false,
+    /** Video timestamp (ms) aligned with [songStartMs] of the song. */
+    val startOffsetMs: Long = 0L,
+    /** Song timestamp (ms) where this wallpaper starts showing (0 = from beginning). */
+    val songStartMs: Long = 0L,
+    /** Song timestamp (ms) where this wallpaper stops showing (0 = until end). */
+    val songEndMs: Long = 0L,
+)
 
 /** Light/dark: following the phone (System), or fixed. */
 enum class Appearance { System, Light, Dark }
@@ -499,6 +511,10 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
                         id = obj.getString("id"),
                         videoUri = obj.optString("videoUri"),
                         trackUris = obj.optJSONArray("tracks").toStringList(),
+                        syncToSong = obj.optBoolean("syncToSong", false),
+                        startOffsetMs = obj.optLong("startOffsetMs", 0L).coerceAtLeast(0L),
+                        songStartMs = obj.optLong("songStartMs", 0L).coerceAtLeast(0L),
+                        songEndMs = obj.optLong("songEndMs", 0L).coerceAtLeast(0L),
                     )
                 },
             )
@@ -649,6 +665,10 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
                     .put("id", entry.id)
                     .put("videoUri", entry.videoUri)
                     .put("tracks", JSONArray(entry.trackUris))
+                    .put("syncToSong", entry.syncToSong)
+                    .put("startOffsetMs", entry.startOffsetMs)
+                    .put("songStartMs", entry.songStartMs)
+                    .put("songEndMs", entry.songEndMs)
             }))
             .put("playlists", JSONArray(settings.playlists.map { playlist ->
                 JSONObject()

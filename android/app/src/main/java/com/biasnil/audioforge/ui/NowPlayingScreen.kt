@@ -220,7 +220,8 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         val lyricsMode = showLyrics && lyricsAvailable
 
         // Live video wallpaper: the song's own video, else the global one (see WallpaperRepository).
-        val wantedVideo = if (settings.videoWallpaperEnabled) container.wallpapers.resolveVideoFor(track.uri, settings) else null
+        val activeWallpaper = if (settings.videoWallpaperEnabled) container.wallpapers.resolveActiveFor(track.uri, positionState.value, settings) else null
+        val wantedVideo = activeWallpaper?.videoUri ?: if (settings.videoWallpaperEnabled) settings.globalWallpaperUri.ifEmpty { null } else null
         var failedVideos by remember { mutableStateOf(setOf<String>()) }
         val videoUri = wantedVideo?.takeIf { it !in failedVideos }
         // Small blurred copy of the playing video's frames, for the backdrop.
@@ -874,6 +875,10 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             onShowing = { videoShowing = it },
                             fit = false,
                             onAspect = { videoAspect = it },
+                            songPositionMs = positionState.value,
+                            syncToSong = activeWallpaper?.syncToSong == true,
+                            videoOffsetMs = activeWallpaper?.startOffsetMs ?: 0L,
+                            songStartMs = activeWallpaper?.songStartMs ?: 0L,
                             // The wallpaper opacity setting: 100% is the video as it is, lower lets the cover show through.
                             modifier = Modifier.fillMaxSize().alpha(settings.videoWallpaperOpacityPercent / 100f),
                         )
@@ -1347,7 +1352,8 @@ private fun TransportButton(
                 scaleY = s
             }
             .clip(CircleShape)
-            .background(Color.Black.copy(alpha = if (strong) 0.90f else 0.80f))
+            .background(if (strong) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+            .then(if (strong) Modifier.border(1.5.dp, Color.White.copy(alpha = 0.65f), CircleShape) else Modifier)
             .clickable(interactionSource = interaction, indication = null) {
                 if (nudge != 0.dp) kicked = true
                 onClick()
@@ -1446,7 +1452,7 @@ private fun Controls(
             modifier = Modifier
                 .size((if (dense) 36.dp else 40.dp) * CONTROL_SCALE)
                 .clip(CircleShape)
-                .background(ghost)
+                .background(Color.Transparent)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
@@ -1659,7 +1665,7 @@ private fun BottomNav(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(Color.Black.copy(alpha = 0.6f))
+            .background(Color.Transparent)
             .padding(horizontal = 4.dp, vertical = 1.dp),
     ) {
         Item(Modifier.weight(1f), AppIcons.Equalizer, stringResource(R.string.tab_equalizer), true, onEqualizer)
@@ -1838,7 +1844,7 @@ private fun Extras(
                         tint = if (wallpaperOn) accent else normal.copy(alpha = 0.55f),
                     )
                 }
-                NowPlayingExtras.ROTATE -> ExtraSlot(slot, onHold = { onOpenPage(Page.SettingsSectionPage("wallpaper")) }, onClick = onToggleLandscape) {
+                NowPlayingExtras.ROTATE -> ExtraSlot(slot, onHold = { onOpenPage(Page.SettingsSectionPage("appearance")) }, onClick = onToggleLandscape) {
                     Icon(
                         imageVector = AppIcons.Rotate,
                         modifier = Modifier.size(20.dp),

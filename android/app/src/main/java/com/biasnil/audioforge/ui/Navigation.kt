@@ -51,8 +51,6 @@ sealed interface Page {
     data object BeatTiles : Page
     /** Bubbles Orbit: steer a shell around a ring to catch bubbles on the beat. */
     data object BeatCatch : Page
-    /** Bubbles Slice: swipe through bubbles thrown up on the beat. */
-    data object BeatSlice : Page
     data object GameHub : Page
     data object ListeningStats : Page
     /** Settings -> Library -> Clean up song names. */
@@ -108,7 +106,6 @@ sealed interface Page {
         BeatGame -> "beatgame"
         BeatTiles -> "beattiles"
         BeatCatch -> "beatcatch"
-        BeatSlice -> "beatslice"
         GameHub -> "gamehub"
         ListeningStats -> "stats"
         CleanUpNames -> "cleanup"
@@ -157,7 +154,6 @@ sealed interface Page {
             value == "beatgame" -> BeatGame
             value == "beattiles" -> BeatTiles
             value == "beatcatch" -> BeatCatch
-            value == "beatslice" -> BeatSlice
             value == "gamehub" -> GameHub
             value == "stats" -> ListeningStats
             value == "cleanup" -> CleanUpNames

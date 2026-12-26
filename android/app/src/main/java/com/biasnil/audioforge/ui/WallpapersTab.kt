@@ -62,6 +62,7 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
     val wallpapers = container.wallpapers
     val settings by container.store.settings.collectAsStateWithLifecycle()
     var removingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var timingId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val pickGlobal = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) wallpapers.setGlobal(uri)
@@ -117,9 +118,21 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
                 headlineContent = {
                     Text(wallpapers.displayName(entry.videoUri), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
-                supportingContent = { Text(trackCountText(entry.trackUris.size)) },
+                supportingContent = {
+                    val cue = buildString {
+                        append(trackCountText(entry.trackUris.size))
+                        if (entry.syncToSong) append(" · Synced")
+                        if (entry.songStartMs > 0L || entry.songEndMs > 0L) {
+                            val from = "%d:%02d".format(entry.songStartMs / 60000, entry.songStartMs / 1000 % 60)
+                            val to = if (entry.songEndMs > 0L) "%d:%02d".format(entry.songEndMs / 60000, entry.songEndMs / 1000 % 60) else "end"
+                            append(" · $from–$to")
+                        }
+                    }
+                    Text(cue)
+                },
                 trailingContent = {
                     Row {
+                        TextButton(onClick = { timingId = entry.id }) { Text("Sync") }
                         TextButton(onClick = { onOpenPage(Page.WallpaperTracks(entryId = entry.id, newVideoUri = null)) }) {
                             Text(stringResource(R.string.wallpaper_edit_songs))
                         }
@@ -147,6 +160,57 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
         WallpaperDraftHost()
     }
 
+    timingId?.let { id ->
+        val entry = settings.wallpapers.firstOrNull { it.id == id }
+        if (entry != null) {
+            var sync by remember(entry.id) { mutableStateOf(entry.syncToSong) }
+            var offsetMs by remember(entry.id) { mutableStateOf(entry.startOffsetMs) }
+            var startMs by remember(entry.id) { mutableStateOf(entry.songStartMs) }
+            var endMs by remember(entry.id) { mutableStateOf(entry.songEndMs) }
+            fun fmt(ms: Long) = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
+            AlertDialog(
+                onDismissRequest = { timingId = null },
+                title = { Text("Wallpaper Sync & Part") },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = sync, onCheckedChange = { sync = it })
+                            Text("Sync video timeline to song")
+                        }
+                        Text("Video starts at: ${fmt(offsetMs)}", style = MaterialTheme.typography.labelLarge)
+                        Row {
+                            TextButton({ offsetMs = (offsetMs - 5000L).coerceAtLeast(0L) }) { Text("-5s") }
+                            TextButton({ offsetMs = (offsetMs - 1000L).coerceAtLeast(0L) }) { Text("-1s") }
+                            TextButton({ offsetMs += 1000L }) { Text("+1s") }
+                            TextButton({ offsetMs += 5000L }) { Text("+5s") }
+                        }
+                        Text("Show from song time: ${fmt(startMs)}", style = MaterialTheme.typography.labelLarge)
+                        Row {
+                            TextButton({ startMs = (startMs - 5000L).coerceAtLeast(0L) }) { Text("-5s") }
+                            TextButton({ startMs = (startMs - 1000L).coerceAtLeast(0L) }) { Text("-1s") }
+                            TextButton({ startMs += 1000L }) { Text("+1s") }
+                            TextButton({ startMs += 5000L }) { Text("+5s") }
+                        }
+                        Text("Stop at song time: ${if (endMs == 0L) "End of song" else fmt(endMs)}", style = MaterialTheme.typography.labelLarge)
+                        Row {
+                            TextButton({ endMs = (endMs - 5000L).coerceAtLeast(0L) }) { Text("-5s") }
+                            TextButton({ endMs = (endMs - 1000L).coerceAtLeast(0L) }) { Text("-1s") }
+                            TextButton({ endMs += 1000L }) { Text("+1s") }
+                            TextButton({ endMs += 5000L }) { Text("+5s") }
+                            if (endMs > 0L) TextButton({ endMs = 0L }) { Text("Full") }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        wallpapers.updateEntryTiming(entry.id, sync, offsetMs, startMs, endMs)
+                        timingId = null
+                    }) { Text("Save") }
+                },
+                dismissButton = { TextButton(onClick = { timingId = null }) { Text(stringResource(R.string.cancel)) } },
+            )
+        } else timingId = null
+    }
     removingId?.let { id ->
         AlertDialog(
             onDismissRequest = { removingId = null },

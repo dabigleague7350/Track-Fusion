@@ -49,6 +49,7 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
     var videos by remember(title, artist) { mutableStateOf<List<ShowcaseVideo>>(emptyList()) }
     var bandcamp by remember(title, artist) { mutableStateOf<List<BandcampTrack>>(emptyList()) }
     var listed by remember(title, artist) { mutableStateOf<List<String>>(emptyList()) }
+    var searchSeq by remember(title, artist) { mutableStateOf(0) }
     var tab by remember(title, artist) { mutableStateOf(0) } // 0 catalogues, 1 YouTube, 2 Bandcamp
     var withAlbum by remember(title, artist) { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -64,6 +65,8 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
             style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
         )
         fun searchHere() {
+            val mySeq = searchSeq + 1
+            searchSeq = mySeq
             loading = true
             error = null
             results = null
@@ -104,7 +107,10 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                     loading = false
                 }
                 // Slower (MusicBrainz is rate limited), so it fills in after the results are up.
-                if (results != null) listed = quietly { container.metadata.listedOn(title, artist) }
+                if (results != null && searchSeq == mySeq) {
+                    val foundListed = quietly { container.metadata.listedOn(title, artist) }
+                    if (searchSeq == mySeq) listed = foundListed
+                }
             }
         }
 
