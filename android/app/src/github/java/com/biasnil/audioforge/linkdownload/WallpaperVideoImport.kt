@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,13 +57,22 @@ fun WallpaperVideoImporter(onSaved: (Uri) -> Unit) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
     )
-    OutlinedTextField(
+    TextField(
         value = link,
         onValueChange = { link = it; error = null; status = null },
         label = { Text("Video link") },
         placeholder = { Text("https://…") },
         singleLine = true,
         enabled = !busy,
+        shape = RoundedCornerShape(16.dp),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+            unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+            disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+            focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+            unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+            disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+        ),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     )
     Row(
@@ -135,8 +146,12 @@ fun WallpaperVideoDownloadButton(url: String, durationSeconds: Int?, onSaved: (U
                     try {
                         val (seconds, stream) = withContext(Dispatchers.IO) {
                             YtDlp.init(context)
-                            YtDlp.updateOnce(context)
-                            YtDlp.streamOf(url)
+                            try {
+                                YtDlp.streamOf(url)
+                            } catch (first: Exception) {
+                                YtDlp.updateOnce(context)
+                                YtDlp.streamOf(url)
+                            }
                         }
                         if (seconds < MIN_FOOTAGE_SECONDS) {
                             throw IllegalStateException("That video only has $seconds seconds of footage; a wallpaper needs at least $MIN_FOOTAGE_SECONDS.")
@@ -185,9 +200,14 @@ private suspend fun importWallpaperVideo(
     val workDir = File(context.cacheDir, "wallpaper-video-import-${UUID.randomUUID()}")
     try {
         YtDlp.init(context)
-        YtDlp.updateOnce(context)
         val section = if (limitToFootage) footageSection(durationSeconds) else null
-        val video = YtDlp.downloadWallpaperVideo(url, workDir, section) { value, _ -> onProgress(value) }
+        val video = try {
+            YtDlp.downloadWallpaperVideo(url, workDir, section) { value, _ -> onProgress(value) }
+        } catch (first: Exception) {
+            if (first is kotlinx.coroutines.CancellationException) throw first
+            YtDlp.updateOnce(context)
+            YtDlp.downloadWallpaperVideo(url, workDir, section) { value, _ -> onProgress(value) }
+        }
         val extension = video.extension.lowercase(Locale.ROOT)
         if (extension !in setOf("mp4", "m4v", "mkv", "webm", "mov")) {
             throw IllegalStateException("Unsupported downloaded video format: .$extension")

@@ -15,7 +15,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import android.content.res.Configuration
+import android.os.LocaleList
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -181,7 +195,7 @@ private val PAGES: List<Pair<String, List<Opt>>> = listOf(
     ),
 )
 
-/** First-run setup. Only the rows a person touches are written, so a replay keeps everything else. */
+/** Ultimate first-run setup: live instant language preview, clean 4-step flow, and zero forced mirroring. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FirstRunSetupWizard(
@@ -189,110 +203,288 @@ internal fun FirstRunSetupWizard(
     initial: AppSettings,
     onComplete: (String?, (AppSettings) -> AppSettings) -> Unit,
 ) {
+    val baseContext = LocalContext.current
+    val baseConfig = LocalConfiguration.current
     var page by rememberSaveable { mutableIntStateOf(0) }
     var language by rememberSaveable { mutableStateOf(initialLanguage ?: "system") }
     var picks by rememberSaveable { mutableStateOf(listOf<Pair<Int, Int>>()) }
     val all = remember { PAGES.flatMap { it.second } }
     fun withPicks(base: AppSettings) = picks.fold(base) { s, (o, i) -> all[o].write(s, i) }
     val draft = withPicks(initial)
+
+    // Apply the chosen language IMMEDIATELY inside the startup menu without restarting or losing progress.
+    val localizedPair = remember(language, baseContext, baseConfig) {
+        if (language == "system") {
+            baseContext to baseConfig
+        } else {
+            val locale = Locale.forLanguageTag(language)
+            val cfg = Configuration(baseConfig).apply {
+                setLocales(LocaleList(locale))
+            }
+            baseContext.createConfigurationContext(cfg) to cfg
+        }
+    }
+    val wizardDirection = if (draft.mirrorLayout) LayoutDirection.Rtl else LayoutDirection.Ltr
+
     val last = PAGES.size + 2
     val accent = Color(0xFF63D9D3)
     val gap = Arrangement.spacedBy(8.dp)
     BackHandler(page > 0) { page-- }
 
-    Column(
-        Modifier.fillMaxSize()
-            .background(Brush.linearGradient(listOf(Color(0xFF061A30), Color(0xFF123D60), Color(0xFF12606B))))
-            .statusBarsPadding().navigationBarsPadding().padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    // Dynamic ambient backdrop tint reflecting the user's theme pick right on the startup menu!
+    val bgColors = remember(draft.appearance, draft.ecoLook, draft.aquaLook, draft.extraLook) {
+        when {
+            draft.appearance == Appearance.Light -> listOf(Color(0xFF1F6E9E), Color(0xFF2FA4C8), Color(0xFF6BD6C6))
+            draft.ecoLook -> listOf(Color(0xFF0A2E1A), Color(0xFF165A2B), Color(0xFF2A8A45))
+            draft.aquaLook -> listOf(Color(0xFF05243A), Color(0xFF0B5676), Color(0xFF1995A8))
+            draft.extraLook == 1 -> listOf(Color(0xFF081029), Color(0xFF16325C), Color(0xFF287D8C))
+            draft.extraLook == 2 -> listOf(Color(0xFF24091B), Color(0xFF611942), Color(0xFF9C2560))
+            draft.extraLook == 6 -> listOf(Color(0xFF120829), Color(0xFF2B1454), Color(0xFF154E70))
+            draft.extraLook == 7 -> listOf(Color(0xFF200838), Color(0xFF5D1464), Color(0xFF144B7A))
+            else -> listOf(Color(0xFF061A30), Color(0xFF123D60), Color(0xFF12606B))
+        }
+    }
+
+    CompositionLocalProvider(
+        LocalContext provides localizedPair.first,
+        LocalConfiguration provides localizedPair.second,
+        LocalLayoutDirection provides wizardDirection,
     ) {
-        val title = when (page) { 0 -> "Welcome to Track Fusion"; 1 -> stringResource(R.string.setup_language); last -> stringResource(R.string.setup_ready); else -> setupLabel(PAGES[page - 2].first) }
-        Text(title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
-        LinearProgressIndicator(
-            progress = { (page + 1f) / (last + 1) },
-            modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
-            color = accent, trackColor = Color.White.copy(alpha = 0.16f),
-        )
-        val scroll = rememberScrollState()
-        LaunchedEffect(page) { scroll.scrollTo(0) }
-        Column(Modifier.weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            when (page) {
-                0 -> {
+        Column(
+            Modifier.fillMaxSize()
+                .background(Brush.linearGradient(bgColors))
+                .statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Top step indicator + subtle step counter
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        AppIcons.Waveform,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(20.dp),
+                    )
                     Text(
-                        "Your music player, built around rich themes, clean Android controls, synced wallpapers, and rhythm games.",
-                        color = Color.White.copy(alpha = 0.88f),
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    val highlights = listOf(
-                        "Rich Themes & Light/Dark" to "Aero, Aqua, Eco, Aurora, Metro, Dark Aero, Technozen, Cosmos & Synthwave.",
-                        "Synced Video Wallpapers" to "Lock a video to the exact song timeline or show it during a chosen part of the song.",
-                        "Clean Waveform & Controls" to "Trimmed waveform seek bar, native Android navigation, and customizable extras.",
-                        "Three Rhythm Games" to "Bubbles Beat, Tiles Bubbles, and upgraded Bubbles Orbit with holds & flow.",
-                    )
-                    highlights.forEach { (heading, body) ->
-                        Column(
-                            Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(Color.White.copy(alpha = 0.09f))
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(heading, color = accent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Text(body, color = Color.White.copy(alpha = 0.82f), fontSize = 13.sp, lineHeight = 18.sp)
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Takes under a minute — or tap Skip to jump straight in with defaults.",
-                        color = Color.White.copy(alpha = 0.70f),
-                        fontSize = 12.sp,
+                        "Track Fusion",
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
                     )
                 }
-                1 -> FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
-                    (listOf("system") + AppLanguage.TAGS).forEach { tag ->
-                        SetupChip(if (tag == "system") stringResource(R.string.setup_system_default) else AppLanguage.nativeName(tag), language == tag) {
-                            language = tag
-                            if (tag == "ar") picks = picks + (all.indexOf(MIRROR) to 1)
-                        }
-                    }
+                Text(
+                    "${page + 1} / ${last + 1}",
+                    color = Color.White.copy(alpha = 0.65f),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+
+            // Segmented capsule progress bar
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                for (step in 0..last) {
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(5.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (step <= page) accent else Color.White.copy(alpha = 0.16f)
+                            ),
+                    )
                 }
-                last -> {
-                    val chosen = picks.toMap()
-                    Text(if (chosen.isEmpty()) stringResource(R.string.setup_keep_current) else stringResource(R.string.setup_choices_to_save, chosen.size), color = Color.White)
-                    chosen.forEach { (o, i) ->
-                        Text("${setupLabel(all[o].title)}: ${setupLabel(all[o].choices[i])}", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
-                    }
-                }
-                else -> PAGES[page - 2].second.forEach { opt ->
-                    val now = opt.read(draft)
-                    fun choose(i: Int) { picks = picks + (all.indexOf(opt) to i) }
-                    if (opt.choices === SWITCH) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(setupLabel(opt.title), Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.SemiBold)
-                            Switch(checked = now == 1, onCheckedChange = { choose(if (it) 1 else 0) })
+            }
+
+            val title = when (page) {
+                0 -> stringResource(R.string.app_name)
+                1 -> stringResource(R.string.setup_language)
+                last -> stringResource(R.string.setup_ready)
+                else -> setupLabel(PAGES[page - 2].first)
+            }
+            Text(title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
+
+            val scroll = rememberScrollState()
+            LaunchedEffect(page) { scroll.scrollTo(0) }
+
+            AnimatedContent(
+                targetState = page,
+                transitionSpec = {
+                    val forward = targetState > initialState
+                    (slideInHorizontally(tween(260)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(200)) { if (forward) -it / 5 else it / 5 } + fadeOut(tween(160)))
+                },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                label = "setupStep",
+            ) { currentPage ->
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(scroll),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    when (currentPage) {
+                        0 -> {
+                            Text(
+                                "Your music player, built around rich animated themes, smooth glass controls, synced wallpapers, and rhythm games.",
+                                color = Color.White.copy(alpha = 0.88f),
+                                fontSize = 15.sp,
+                                lineHeight = 22.sp,
+                            )
+                            val highlights = listOf(
+                                Triple(AppIcons.Palette, "Rich Themes & Light / Dark", "Aero, Aqua, Eco, Aurora, Metro, Dark Aero, Technozen, Cosmos & Synthwave."),
+                                Triple(AppIcons.Movie, "Synced Video Wallpapers", "Pin a video to the exact song timeline or play it during your favorite part."),
+                                Triple(AppIcons.Waveform, "Clean Waveform & Controls", "Trimmed seek bar, compact popups for speed & sound, and smooth swipe art."),
+                                Triple(AppIcons.Gamepad, "Three Rhythm Games", "Bubbles Orbit with holds & shields, Tiles Bubbles, and Bubbles Beat."),
+                            )
+                            highlights.forEach { (icon, heading, body) ->
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .background(Color.White.copy(alpha = 0.10f))
+                                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Box(
+                                        Modifier.size(40.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(accent.copy(alpha = 0.20f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+                                    }
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(heading, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                        Text(body, color = Color.White.copy(alpha = 0.78f), fontSize = 12.5.sp, lineHeight = 17.sp)
+                                    }
+                                }
+                            }
+                            Text(
+                                "Change anything later in Settings — or tap Skip to jump straight in.",
+                                color = Color.White.copy(alpha = 0.68f),
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
                         }
-                    } else {
-                        Text(setupLabel(opt.title), color = Color.White, fontWeight = FontWeight.SemiBold)
-                        FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
-                            opt.choices.forEachIndexed { i, label -> SetupChip(setupLabel(label), i == now) { choose(i) } }
+                        1 -> {
+                            Text(
+                                "Tap any language below — the startup menu updates immediately.",
+                                color = Color.White.copy(alpha = 0.78f),
+                                fontSize = 13.sp,
+                            )
+                            FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
+                                (listOf("system") + AppLanguage.TAGS).forEach { tag ->
+                                    SetupChip(
+                                        if (tag == "system") stringResource(R.string.setup_system_default) else AppLanguage.nativeName(tag),
+                                        language == tag,
+                                    ) {
+                                        AeroSounds.play(AeroSounds.Kind.Tap)
+                                        language = tag
+                                        // Do NOT auto-enable mirrorLayout: keep LTR unless the user explicitly toggles Mirror.
+                                    }
+                                }
+                            }
+                        }
+                        last -> {
+                            val chosen = picks.toMap()
+                            Column(
+                                Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .background(Color.White.copy(alpha = 0.10f))
+                                    .padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Box(
+                                        Modifier.size(42.dp).clip(CircleShape).background(accent.copy(alpha = 0.22f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(AppIcons.Play, contentDescription = null, tint = accent, modifier = Modifier.size(26.dp))
+                                    }
+                                    Column {
+                                        Text(stringResource(R.string.setup_ready), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                        Text(
+                                            if (language == "system") stringResource(R.string.setup_system_default) else AppLanguage.nativeName(language),
+                                            color = accent,
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                    }
+                                }
+                                Text(
+                                    if (chosen.isEmpty()) stringResource(R.string.setup_keep_current)
+                                    else stringResource(R.string.setup_choices_to_save, chosen.size),
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    fontSize = 13.sp,
+                                )
+                                chosen.forEach { (o, i) ->
+                                    Text(
+                                        "• ${setupLabel(all[o].title)}: ${setupLabel(all[o].choices[i])}",
+                                        color = Color.White.copy(alpha = 0.78f),
+                                        fontSize = 12.5.sp,
+                                    )
+                                }
+                            }
+                        }
+                        else -> PAGES[currentPage - 2].second.forEach { opt ->
+                            val now = opt.read(draft)
+                            fun choose(i: Int) {
+                                AeroSounds.play(AeroSounds.Kind.Tap)
+                                picks = picks + (all.indexOf(opt) to i)
+                            }
+                            if (opt.choices === SWITCH) {
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(Color.White.copy(alpha = 0.08f))
+                                        .clickable { choose(if (now == 1) 0 else 1) }
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(setupLabel(opt.title), Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    Switch(checked = now == 1, onCheckedChange = { choose(if (it) 1 else 0) })
+                                }
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(setupLabel(opt.title), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
+                                        opt.choices.forEachIndexed { i, label -> SetupChip(setupLabel(label), i == now) { choose(i) } }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (page > 0) TextButton(onClick = { page-- }) { Text(stringResource(R.string.setup_back), color = Color.White) }
-            Spacer(Modifier.weight(1f))
-            if (page < last) TextButton(onClick = { page = last }) { Text(stringResource(R.string.setup_skip_to_end), color = Color.White) }
-            Button(
-                onClick = {
-                    if (page < last) page++
-                    else onComplete(language.takeUnless { it == "system" }) { base -> withPicks(base) }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF08233D)),
-            ) { Text(if (page == last) stringResource(R.string.setup_start_listening) else stringResource(R.string.setup_next), fontWeight = FontWeight.Black) }
+
+            Row(
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (page > 0) TextButton(onClick = { page-- }) {
+                    Text(stringResource(R.string.setup_back), color = Color.White.copy(alpha = 0.88f))
+                }
+                Spacer(Modifier.weight(1f))
+                if (page < last) TextButton(onClick = { page = last }) {
+                    Text(stringResource(R.string.setup_skip_to_end), color = Color.White.copy(alpha = 0.78f))
+                }
+                Button(
+                    onClick = {
+                        AeroSounds.play(AeroSounds.Kind.Tap)
+                        if (page < last) page++
+                        else onComplete(language.takeUnless { it == "system" }) { base -> withPicks(base) }
+                    },
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF08233D)),
+                ) {
+                    Text(
+                        if (page == last) stringResource(R.string.setup_start_listening) else stringResource(R.string.setup_next),
+                        fontWeight = FontWeight.Black,
+                    )
+                }
+            }
         }
     }
 }
@@ -302,10 +494,11 @@ private fun SetupChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         label,
         Modifier.clip(RoundedCornerShape(50))
-            .background(if (selected) Color(0xFF63D9D3) else Color.White.copy(alpha = 0.1f))
+            .background(if (selected) Color(0xFF63D9D3) else Color.White.copy(alpha = 0.12f))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 15.dp, vertical = 10.dp),
         color = if (selected) Color(0xFF08233D) else Color.White,
-        fontSize = 13.sp, fontWeight = FontWeight.Bold,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold,
     )
 }

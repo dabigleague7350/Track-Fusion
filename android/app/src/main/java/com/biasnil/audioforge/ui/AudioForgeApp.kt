@@ -359,7 +359,7 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
         val top = stack.lastOrNull()
         androidx.compose.runtime.SideEffect {
             BackdropPolicy.albumPage = top is Page.AlbumDetail
-            BackdropPolicy.coverPage = top is Page.AlbumDetail || top is Page.ArtistDetail || top is Page.GenreDetail
+            BackdropPolicy.coverPage = top is Page.AlbumDetail || top is Page.ArtistDetail || top is Page.GenreDetail || top is Page.PlaylistDetail
             BackdropPolicy.nowPlayingPage = top == Page.NowPlaying
             BackdropPolicy.minigamePage = top == Page.BeatGame || top == Page.BeatTiles || top == Page.BeatCatch
         }
@@ -596,11 +596,37 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
                     transitionSpec = {
                         val opening = targetState.size > initialState.size
                         val closing = targetState.size < initialState.size
+                        val isDetail = { p: Page? ->
+                            p is Page.AlbumDetail || p is Page.ArtistDetail || p is Page.GenreDetail || p is Page.PlaylistDetail
+                        }
+                        val detailMove = isDetail(targetState.lastOrNull()) || isDetail(initialState.lastOrNull())
                         when {
+                            opening && detailMove ->
+                                (slideInHorizontally(pageSlide) { dir * it / 3 } +
+                                    fadeIn(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) +
+                                    androidx.compose.animation.scaleIn(
+                                        tween(MotionTokens.contentMs, easing = MotionTokens.softLanding),
+                                        initialScale = 0.94f,
+                                    )) togetherWith
+                                    (slideOutHorizontally(pageSlide) { -dir * it / 10 } +
+                                        fadeOut(tween(MotionTokens.exitMs, easing = MotionTokens.crispExit)))
+                            closing && detailMove ->
+                                ((slideInHorizontally(pageSlide) { -dir * it / 10 } +
+                                    fadeIn(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding))) togetherWith
+                                    (slideOutHorizontally(pageSlide) { dir * it / 3 } +
+                                        fadeOut(tween(MotionTokens.exitMs, easing = MotionTokens.crispExit)) +
+                                        androidx.compose.animation.scaleOut(
+                                            tween(MotionTokens.exitMs, easing = MotionTokens.crispExit),
+                                            targetScale = 0.94f,
+                                        ))).apply { targetContentZIndex = -1f }
                             opening ->
-                                slideInHorizontally(pageSlide) { dir * it } togetherWith ExitTransition.None
+                                (slideInHorizontally(pageSlide) { dir * it } +
+                                    fadeIn(tween(MotionTokens.quickMs, easing = MotionTokens.softLanding))) togetherWith
+                                    ExitTransition.None
                             closing ->
-                                (EnterTransition.None togetherWith slideOutHorizontally(pageSlide) { dir * it })
+                                (EnterTransition.None togetherWith
+                                    (slideOutHorizontally(pageSlide) { dir * it } +
+                                        fadeOut(tween(MotionTokens.exitMs, easing = MotionTokens.crispExit))))
                                     .apply { targetContentZIndex = -1f }
                             else ->
                                 fadeIn(MotionTokens.quickTween()) togetherWith fadeOut(MotionTokens.quickTween())

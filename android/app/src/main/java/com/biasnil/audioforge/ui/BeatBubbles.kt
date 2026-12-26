@@ -177,7 +177,7 @@ object BeatBubbles {
     // --- The juice: what makes a hit feel good (particles, shockwaves, combo pop, fever, shake, haptics). ---
 
     /** From this combo on the run is "on fire": golden rims, a glowing screen edge and golden sparks. */
-    const val FEVER_COMBO = 25
+    const val FEVER_COMBO = 20
     val fever: Boolean get() = combo >= FEVER_COMBO
 
     /** Set by the overlay: a short vibration on a hit (0 = miss, 1..3 = 50 / 100 / 300). */
@@ -191,8 +191,8 @@ object BeatBubbles {
     internal val nums = IntArray(MAX)
     internal var spawnCount = 0
 
-    internal const val PARTS = 120
-    internal const val PART_MS = 650L
+    internal const val PARTS = 160
+    internal const val PART_MS = 760L
     internal val pX = FloatArray(PARTS)
     internal val pY = FloatArray(PARTS)
     internal val pVx = FloatArray(PARTS)
@@ -203,8 +203,8 @@ object BeatBubbles {
     internal val pKind = IntArray(PARTS)
     private var pNext = 0
 
-    internal const val RINGS = 8
-    internal const val RING_FX_MS = 520L
+    internal const val RINGS = 12
+    internal const val RING_FX_MS = 620L
     internal val ringX = FloatArray(RINGS)
     internal val ringY = FloatArray(RINGS)
     internal val ringR = FloatArray(RINGS)

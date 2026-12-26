@@ -729,8 +729,11 @@ private fun DrawScope.drawCascade(
                 if (p < 1f) {
                     val pc = Offset(cx, padY)
                     drawPop(pc, r, p)
+                    val ease = 1f - (1f - p) * (1f - p)
                     val colour = when (run.kind[i]) { 3 -> Color(0xFF6BE4FF); 2 -> Color(0xFF9CFF8A); else -> Color(0xFFFFD54F) }
-                    drawCircle(colour.copy(alpha = 0.85f * (1f - p)), radius = r * (1f + 1.5f * (1f - (1f - p) * (1f - p))), center = pc, style = Stroke(4.dp.toPx() * (1f - p) + 1f))
+                    drawCircle(colour.copy(alpha = 0.34f * (1f - p) * (1f - p)), radius = r * (1.25f + 0.7f * ease), center = pc)
+                    drawCircle(colour.copy(alpha = 0.90f * (1f - p)), radius = r * (1f + 1.65f * ease), center = pc, style = Stroke(4.dp.toPx() * (1f - p) + 1f))
+                    drawCircle(Color.White.copy(alpha = 0.55f * (1f - p)), radius = r * (0.85f + 1.1f * ease), center = pc, style = Stroke(2.dp.toPx() * (1f - p) + 0.5f))
                 }
             }
             3 -> {} // held: drawn below, on its pad

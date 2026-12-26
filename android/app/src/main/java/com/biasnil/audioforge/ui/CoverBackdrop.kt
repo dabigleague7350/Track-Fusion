@@ -47,10 +47,15 @@ fun CoverBackdrop(track: Track?, modifier: Modifier = Modifier) {
 }
 
 /** Blurs already made, by the picture they were made from, so a backdrop that comes back has it at once. */
-private val blurredCovers = java.util.WeakHashMap<Bitmap, ImageBitmap>()
+private val blurredCovers: MutableMap<Bitmap, ImageBitmap> =
+    java.util.Collections.synchronizedMap(java.util.WeakHashMap())
 
-private suspend fun blurOf(cover: Bitmap): ImageBitmap = blurredCovers[cover]
-    ?: withContext(Dispatchers.Default) { SoftBlur.fromCover(cover) }.also { blurredCovers[cover] = it }
+private suspend fun blurOf(cover: Bitmap): ImageBitmap {
+    blurredCovers[cover]?.let { return it }
+    val made = withContext(Dispatchers.Default) { SoftBlur.fromCover(cover) }
+    blurredCovers[cover] = made
+    return made
+}
 
 /**
  * Gets the playing song's pictures ready while nothing is moving, so the player opens with its cover and
@@ -60,7 +65,7 @@ private suspend fun blurOf(cover: Bitmap): ImageBitmap = blurredCovers[cover]
 internal fun PlayerArtPrewarm(track: Track?) {
     if (track == null || track.isRadio) return
     rememberCoverArt(track, decodeSize = 400.dp) // the player's big cover
-    val small by rememberCoverArt(track, decodeSize = 96.dp)
+    val small by rememberCoverArt(track, decodeSize = 72.dp)
     LaunchedEffect(small) { small?.let { blurOf(it) } }
 }
 
@@ -68,7 +73,7 @@ internal fun PlayerArtPrewarm(track: Track?) {
 private fun CoverShader(track: Track, dark: Boolean, page: Color) {
     // Keep the previous blur while a replacement is prepared off the main thread.
     // A track with no artwork explicitly clears it instead of showing the previous song's cover.
-    val cover by rememberCoverArt(track, decodeSize = 96.dp)
+    val cover by rememberCoverArt(track, decodeSize = 72.dp)
     // Starts with the blur if it has been made before: the sheet or page arrives with its picture.
     val blurred = remember { mutableStateOf<ImageBitmap?>(cover?.let { blurredCovers[it] }) }
     LaunchedEffect(track.uri, cover) {

@@ -90,7 +90,7 @@ fun MiniPlayerBar(state: PlaybackState, onOpenNowPlaying: () -> Unit, modifier: 
             Modifier
                 .clip(RoundedCornerShape(50))
                 .aeroGloss(36.dp, strength = 0.55f)
-                .border(3.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(50))
+                .border(0.8.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
         ) {
             Row(
                 modifier = Modifier

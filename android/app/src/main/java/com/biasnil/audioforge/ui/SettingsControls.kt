@@ -69,7 +69,7 @@ internal fun settingsSurface(): Modifier {
 /** A faint white wash on dark looks instead of a black slab; light looks keep their pale card. */
 private fun panelFill(surface: androidx.compose.ui.graphics.Color) =
     if (surface.red + surface.green + surface.blue < 1.5f) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f)
-    else surface.copy(alpha = 0.80f)
+    else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.24f)
 
 /** Related options on one card. */
 @Composable
@@ -120,15 +120,18 @@ internal fun settingsSwitchColors(): SwitchColors {
     val ink = MaterialTheme.colorScheme.onSurface
     val accent = MaterialTheme.colorScheme.primary
     return SwitchDefaults.colors(
-        uncheckedThumbColor = ink.copy(alpha = 0.75f),
-        uncheckedTrackColor = ink.copy(alpha = 0.12f),
-        uncheckedBorderColor = ink.copy(alpha = 0.45f),
-        disabledCheckedThumbColor = ink.copy(alpha = 0.60f),
+        checkedThumbColor = Color.White,
+        checkedTrackColor = accent,
+        checkedBorderColor = Color.Transparent,
+        uncheckedThumbColor = ink.copy(alpha = 0.84f),
+        uncheckedTrackColor = ink.copy(alpha = 0.16f),
+        uncheckedBorderColor = Color.Transparent,
+        disabledCheckedThumbColor = Color.White.copy(alpha = 0.55f),
         disabledCheckedTrackColor = accent.copy(alpha = 0.35f),
         disabledCheckedBorderColor = Color.Transparent,
         disabledUncheckedThumbColor = ink.copy(alpha = 0.28f),
-        disabledUncheckedTrackColor = Color.Transparent,
-        disabledUncheckedBorderColor = ink.copy(alpha = 0.22f),
+        disabledUncheckedTrackColor = ink.copy(alpha = 0.08f),
+        disabledUncheckedBorderColor = Color.Transparent,
     )
 }
 
@@ -142,7 +145,7 @@ internal fun SettingsSegments(
     enabled: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val onAccent = if (scheme.primary.luminance() > 0.4f) Color.Black else Color.White
+    val onAccent = if (scheme.primary.luminance() > 0.62f) Color(0xFF0A1420) else Color.White
     val pill = RoundedCornerShape(50)
     val glass = LocalAeroStyle.current
     Row(
@@ -150,8 +153,7 @@ internal fun SettingsSegments(
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .clip(pill)
-            .background(scheme.surface.copy(alpha = 0.70f))
-            .border(1.dp, scheme.onSurface.copy(alpha = 0.14f), pill)
+            .background(scheme.onSurface.copy(alpha = 0.10f))
             .selectableGroup()
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),

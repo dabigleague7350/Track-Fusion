@@ -7,7 +7,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
-    android:clipToOutline="true">
+    android:clipToOutline="true"
+    android:layoutDirection="ltr">
     <ImageView
         android:id="@+id/widget_backdrop"
         android:layout_width="match_parent"
@@ -45,7 +46,8 @@
             android:text="@string/app_name"
             android:textColor="@color/widget_text"
             android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textStyle="bold" 
+                android:textDirection="anyRtl" />
         <TextView
             android:id="@+id/widget_artist"
             android:layout_width="match_parent"
@@ -55,7 +57,8 @@
             android:maxLines="1"
             android:text="@string/auto_nothing_playing"
             android:textColor="@color/widget_text_secondary"
-            android:textSize="13sp" />
+            android:textSize="13sp" 
+                android:textDirection="anyRtl" />
         <TextView
             android:id="@+id/widget_lyric"
             android:layout_width="match_parent"
@@ -66,7 +69,8 @@
             android:textColor="@color/widget_text"
             android:textSize="13sp"
             android:textStyle="italic"
-            android:visibility="gone" />
+            android:visibility="gone" 
+                android:textDirection="anyRtl" />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -95,7 +99,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/widget_text_secondary"
-                android:textSize="11sp" />
+                android:textSize="11sp" 
+                android:textDirection="anyRtl" />
         </LinearLayout>
         <LinearLayout
             android:layout_width="match_parent"
@@ -168,7 +173,8 @@
             android:textColor="@color/widget_text_secondary"
             android:textSize="11sp"
             android:textStyle="bold"
-            android:visibility="gone" />
+            android:visibility="gone" 
+                android:textDirection="anyRtl" />
         <TextView
             android:id="@+id/widget_next1"
             android:layout_width="match_parent"
@@ -177,7 +183,8 @@
             android:maxLines="1"
             android:textColor="@color/widget_text"
             android:textSize="12sp"
-            android:visibility="gone" />
+            android:visibility="gone" 
+                android:textDirection="anyRtl" />
         <TextView
             android:id="@+id/widget_next2"
             android:layout_width="match_parent"
@@ -186,6 +193,7 @@
             android:maxLines="1"
             android:textColor="@color/widget_text"
             android:textSize="12sp"
-            android:visibility="gone" />
+            android:visibility="gone" 
+                android:textDirection="anyRtl" />
     </LinearLayout>
 </FrameLayout>

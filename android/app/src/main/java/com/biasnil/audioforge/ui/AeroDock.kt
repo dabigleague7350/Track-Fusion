@@ -63,7 +63,7 @@ fun AeroDock(
     // The bar has no background of its own: the sky, hills or cover show straight through it.
     val glass: Brush = Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
     val glassy = aero || win7 || mix
-    val onBar = if (glassy) Color.White else scheme.onSurface
+    val onBar = readableInk()
     val accent = if (glassy) Color.White else scheme.primary
 
     val barModifier = if (taskbar) {
@@ -84,7 +84,7 @@ fun AeroDock(
         barModifier
             .clip(shape)
             .background(glass)
-            .border(0.8.dp, Color.White.copy(alpha = 0.26f), shape)
+            .border(0.6.dp, Color.White.copy(alpha = 0.20f), shape)
             .then(if (taskbar) Modifier.navigationBarsPadding() else Modifier)
     ) {
         Row(
@@ -188,7 +188,7 @@ fun AeroDock(
                         text = label,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 11.5.sp,
-                            shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 1.5f), 4f),
+                            shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = if (glassy) 0.42f else 0.16f), Offset(0f, 1f), 3f),
                         ),
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                         color = if (isSelected) accent else onBar.copy(alpha = if (glassy) 0.80f else 0.70f),

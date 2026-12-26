@@ -115,6 +115,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -139,6 +140,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -341,6 +343,34 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         var swipeHold by remember { mutableStateOf<SettledCover?>(null) }
         var swiping by remember { mutableStateOf(false) }
         val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
+        var swipeWidthPx by remember { mutableFloatStateOf(900f) }
+        var swipeFlight by remember { mutableStateOf<Job?>(null) }
+        fun triggerSkip(forward: Boolean) {
+            swipeFlight?.cancel()
+            swipeFlight = swipeScope.launch {
+                val width = swipeWidthPx.coerceAtLeast(1f)
+                val leaving = settledCover.value
+                swipeHold = leaving
+                swiping = true
+                try {
+                    slideDir = if (forward) 1 else -1
+                    if (forward) playback.next() else playback.previous()
+                    if (playback.state.value.current?.uri != leaving.track.uri) {
+                        val outX = if (forward) -width * 1.1f else width * 1.1f
+                        coverSwipe.animateTo(outX, tween(150, easing = MotionTokens.crispExit))
+                        withTimeoutOrNull(700L) {
+                            snapshotFlow { settledCover.value }.first { it.track.uri != leaving.track.uri }
+                        }
+                        swipeHold = null
+                        coverSwipe.snapTo(if (forward) width * 1.1f else -width * 1.1f)
+                    }
+                    coverSwipe.animateTo(0f, spring(dampingRatio = 0.76f, stiffness = 320f))
+                } finally {
+                    swipeHold = null
+                    swiping = false
+                }
+            }
+        }
         // The pull gesture outlives a change of song, so it reads these through state.
         val trackNow by rememberUpdatedState(track)
         val backNow by rememberUpdatedState(onBack)
@@ -362,9 +392,9 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
             val compact = screen.screenHeightDp < 700 || screen.screenWidthDp < 360
             Controls(
                 state = state,
-                onPrevious = { slideDir = -1; playback.previous() },
+                onPrevious = { triggerSkip(forward = false) },
                 onPlayPause = playback::togglePlayPause,
-                onNext = { slideDir = 1; playback.next() },
+                onNext = { triggerSkip(forward = true) },
                 onBack5 = { skip(-3_000) },
                 onForward5 = { skip(3_000) },
                 // Start the track over (Round 7), now a small button under the transport (Round 8).
@@ -762,6 +792,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                                 }
                                 // Swipe left for the next song, right for the previous one. This sits before the
                                 // moving layer, so the finger's position doesn't shift under it.
+                                .onSizeChanged { if (it.width > 0) swipeWidthPx = it.width.toFloat() }
                                 .pointerInput(Unit) {
                                     var start = 0f // where the card was when the finger landed
                                     var moved = 0f // how far the finger itself has travelled
@@ -1780,7 +1811,8 @@ private fun Extras(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(30.dp))
-            .background(Color.Black.copy(alpha = 0.6f))
+            .background(Color.White.copy(alpha = 0.14f))
+            .border(0.6.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(30.dp))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1791,21 +1823,44 @@ private fun Extras(
                     var open by remember { mutableStateOf(false) }
                     ExtraSlot(slot, onHold = { openSettings("playback") }, onClick = { open = true }) {
                         Text(rateText(state.rate), color = if (state.rate == 1f) normal else accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-                        GlassMenu(expanded = open, onDismissRequest = { open = false }) {
-                            Row(Modifier.width(260.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Slider(value = state.rate.coerceIn(0.25f, 4f), onValueChange = { onRate(it) }, valueRange = 0.25f..4f, modifier = Modifier.weight(1f))
+                        DropdownMenu(
+                            expanded = open,
+                            onDismissRequest = { open = false },
+                            modifier = Modifier
+                                .background(Color(0xEB101826), RoundedCornerShape(18.dp))
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = "Speed",
+                                color = Color.White.copy(alpha = 0.72f),
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                            )
+                            Row(Modifier.width(240.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Slider(
+                                    value = state.rate.coerceIn(0.25f, 4f),
+                                    onValueChange = { onRate(it) },
+                                    valueRange = 0.25f..4f,
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = Color.White,
+                                        activeTrackColor = accent,
+                                        inactiveTrackColor = Color.White.copy(alpha = 0.22f),
+                                    ),
+                                    modifier = Modifier.weight(1f).height(28.dp),
+                                )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     rateText(state.rate),
+                                    color = Color.White,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier
-                                        .width(56.dp)
+                                        .width(52.dp)
                                         .clip(RoundedCornerShape(50))
-                                        .background(accent.copy(alpha = 0.18f))
+                                        .background(accent.copy(alpha = 0.26f))
                                         .clickable { onRate(1f) }
-                                        .padding(vertical = 6.dp),
+                                        .padding(vertical = 5.dp),
                                 )
                             }
                         }
@@ -1861,10 +1916,22 @@ private fun Extras(
                             modifier = Modifier.size(20.dp),
                             tint = if (state.volumePercent > 100) Color(0xFFFF9500) else normal,
                         )
-                        GlassMenu(expanded = menu, onDismissRequest = { menu = false; onVolumeDone() }) {
+                        DropdownMenu(
+                            expanded = menu,
+                            onDismissRequest = { menu = false; onVolumeDone() },
+                            modifier = Modifier
+                                .background(Color(0xEB101826), RoundedCornerShape(18.dp))
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.volume),
+                                color = Color.White.copy(alpha = 0.72f),
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                            )
                             // The app's own volume, up to 200% (above 100% boosts, and the bar turns orange).
                             Row(
-                                modifier = Modifier.width(260.dp).padding(horizontal = 14.dp),
+                                modifier = Modifier.width(240.dp).padding(horizontal = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Slider(
@@ -1875,7 +1942,7 @@ private fun Extras(
                                     colors = SliderDefaults.colors(
                                         thumbColor = Color.White,
                                         activeTrackColor = if (state.volumePercent > 100) Color(0xFFFF9500) else accent,
-                                        inactiveTrackColor = normal.copy(alpha = 0.2f),
+                                        inactiveTrackColor = normal.copy(alpha = 0.22f),
                                     ),
                                     modifier = Modifier.weight(1f).height(28.dp),
                                 )
@@ -1883,15 +1950,16 @@ private fun Extras(
                                 // The number is a button: tap it to put the sound back to 100%.
                                 Text(
                                     text = "${state.volumePercent}%",
+                                    color = Color.White,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier
-                                        .width(56.dp)
+                                        .width(52.dp)
                                         .clip(RoundedCornerShape(50))
-                                        .background(accent.copy(alpha = 0.18f))
+                                        .background(if (state.volumePercent > 100) Color(0x44FF9500) else accent.copy(alpha = 0.26f))
                                         .clickable { onVolume(if (state.volumePercent == 100) 0 else 100); onVolumeDone() }
-                                        .padding(vertical = 6.dp),
+                                        .padding(vertical = 5.dp),
                                 )
                             }
                         }

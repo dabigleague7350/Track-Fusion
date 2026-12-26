@@ -41,8 +41,8 @@ private val DarkColors = darkColorScheme(
     surfaceContainer = DarkRaised,
     surfaceContainerHigh = DarkRaisedHigh,
     surfaceContainerHighest = DarkRaisedHigh,
-    outline = DarkOutline,
-    outlineVariant = DarkOutline,
+    outline = Color.Transparent,
+    outlineVariant = Color.Transparent,
 )
 
 private val LightColors = lightColorScheme(
@@ -65,8 +65,8 @@ private val LightColors = lightColorScheme(
     surfaceContainer = LightRaised,
     surfaceContainerHigh = LightRaisedHigh,
     surfaceContainerHighest = LightRaisedHigh,
-    outline = LightOutline,
-    outlineVariant = LightOutline,
+    outline = Color.Transparent,
+    outlineVariant = Color.Transparent,
 )
 
 /** Settings -> Appearance's colour choices, as the theme needs them. */

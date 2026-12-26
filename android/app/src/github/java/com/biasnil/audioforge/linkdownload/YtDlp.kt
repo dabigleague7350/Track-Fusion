@@ -123,14 +123,21 @@ object YtDlp {
         workDir.mkdirs()
         val request = YoutubeDLRequest(cleaned).apply {
             addOption("--no-playlist")
+            addOption("--no-warnings")
+            addOption("--no-write-info-json")
+            addOption("--concurrent-fragments", "6")
+            addOption("--http-chunk-size", "10M")
+            addOption("--socket-timeout", "15")
+            addOption("--retries", "3")
+            addOption("--fragment-retries", "3")
             addOption("-o", "${workDir.absolutePath}/%(title).120B.%(ext)s")
-            // A single ready-made file first (nothing to merge), so this works even when FFmpeg is not found.
+            // Prefer a single ready-made 720p MP4 first (zero slow FFmpeg merge overhead), falling back cleanly.
             addOption(
                 "-f",
-                "b[height<=720][ext=mp4]/b[height<=720]/bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=1080]",
+                "b[height<=720][ext=mp4]/b[height<=480][ext=mp4]/b[height<=720]/bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=1080]",
             )
             addOption("--merge-output-format", "mp4/mkv")
-            addOption("--max-filesize", "350M")
+            addOption("--max-filesize", "250M")
             addOption("--windows-filenames")
             addOption("--no-overwrites")
             // "--download-sections" needs FFmpeg to cut the video, and failed with "ffmpeg is not installed", so the
@@ -157,6 +164,8 @@ object YtDlp {
         val request = YoutubeDLRequest(url.trim()).apply {
             addOption("--no-playlist")
             addOption("-f", "b[height<=720][ext=mp4][protocol^=http]/b[ext=mp4][protocol^=http]")
+            addOption("--no-warnings")
+            addOption("--socket-timeout", "12")
             addOption("--print", "%(duration)s|%(url)s")
         }
         val line = try {
@@ -204,6 +213,9 @@ object YtDlp {
                 addOption("--no-playlist")
             }
             addOption("-o", "${workDir.absolutePath}/%(title).150B.%(ext)s")
+            addOption("--concurrent-fragments", "4")
+            addOption("--http-chunk-size", "10M")
+            addOption("--no-warnings")
             addOption("-f", "bestaudio[ext=m4a]/bestaudio")
             addOption("-x")
             addOption("--audio-format", "m4a")

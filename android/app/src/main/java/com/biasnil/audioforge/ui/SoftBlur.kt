@@ -15,13 +15,13 @@ import kotlin.math.max
 object SoftBlur {
 
     /** Longest side of the small copy that gets blurred. */
-    const val SIDE = 96
+    const val SIDE = 64
 
     /** Blur radius in pixels of the small copy (about 1/20 of the screen's width). */
-    private const val RADIUS = 5
+    private const val RADIUS = 4
 
     /** Blurs [pixels] (ARGB, [w] x [h]) in place; [scratch] must be the same size. */
-    fun blur(pixels: IntArray, scratch: IntArray, w: Int, h: Int, radius: Int = RADIUS, passes: Int = 3) {
+    fun blur(pixels: IntArray, scratch: IntArray, w: Int, h: Int, radius: Int = RADIUS, passes: Int = 2) {
         if (radius < 1 || w < 2 || h < 2) return
         val r = minOf(radius, w - 1, h - 1)
         repeat(passes) {
@@ -86,14 +86,20 @@ object SoftBlur {
 
     /** A blurred, small copy of a cover picture, to draw scaled up. */
     fun fromCover(cover: Bitmap): ImageBitmap {
-        val source = if (cover.config == Bitmap.Config.HARDWARE) cover.copy(Bitmap.Config.ARGB_8888, false) else cover
-        val (w, h) = smallSize(source.width, source.height)
-        val small = Bitmap.createScaledBitmap(source, w, h, true)
-        val pixels = IntArray(w * h)
-        small.getPixels(pixels, 0, w, 0, 0, w, h)
-        blur(pixels, IntArray(w * h), w, h)
-        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        out.setPixels(pixels, 0, w, 0, 0, w, h)
-        return out.asImageBitmap()
+        val copied = cover.config == Bitmap.Config.HARDWARE
+        val source = if (copied) cover.copy(Bitmap.Config.ARGB_8888, false) else cover
+        try {
+            val (w, h) = smallSize(source.width, source.height)
+            val small = Bitmap.createScaledBitmap(source, w, h, true)
+            val pixels = IntArray(w * h)
+            small.getPixels(pixels, 0, w, 0, 0, w, h)
+            if (small !== source && small !== cover) small.recycle()
+            blur(pixels, IntArray(w * h), w, h)
+            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            out.setPixels(pixels, 0, w, 0, 0, w, h)
+            return out.asImageBitmap()
+        } finally {
+            if (copied && source !== cover) source.recycle()
+        }
     }
 }

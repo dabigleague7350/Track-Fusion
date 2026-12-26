@@ -132,7 +132,7 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
                 },
                 trailingContent = {
                     Row {
-                        TextButton(onClick = { timingId = entry.id }) { Text("Sync") }
+                        TextButton(onClick = { timingId = entry.id }) { Text("Pin / Sync") }
                         TextButton(onClick = { onOpenPage(Page.WallpaperTracks(entryId = entry.id, newVideoUri = null)) }) {
                             Text(stringResource(R.string.wallpaper_edit_songs))
                         }
@@ -170,12 +170,12 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
             fun fmt(ms: Long) = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
             AlertDialog(
                 onDismissRequest = { timingId = null },
-                title = { Text("Wallpaper Sync & Part") },
+                title = { Text("Fix / Sync Wallpaper Part") },
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = sync, onCheckedChange = { sync = it })
-                            Text("Sync video timeline to song")
+                            Text("Sync video timeline to song (YouTube-style)")
                         }
                         Text("Video starts at: ${fmt(offsetMs)}", style = MaterialTheme.typography.labelLarge)
                         Row {

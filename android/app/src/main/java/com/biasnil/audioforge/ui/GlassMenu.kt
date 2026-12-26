@@ -41,7 +41,7 @@ internal fun GlassMenu(
                     .clickable(remember { MutableInteractionSource() }, null) {},
                 shape = RoundedCornerShape(28.dp),
                 color = AlertDialogDefaults.containerColor,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
             ) {
                 Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
                     if (title != null) {
