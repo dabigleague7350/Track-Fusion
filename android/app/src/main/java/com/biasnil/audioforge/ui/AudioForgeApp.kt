@@ -609,24 +609,24 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
                                         initialScale = 0.94f,
                                     )) togetherWith
                                     (slideOutHorizontally(pageSlide) { -dir * it / 10 } +
-                                        fadeOut(tween(MotionTokens.exitMs, easing = MotionTokens.crispExit)))
+                                        fadeOut(tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit)))
                             closing && detailMove ->
                                 ((slideInHorizontally(pageSlide) { -dir * it / 10 } +
                                     fadeIn(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding))) togetherWith
                                     (slideOutHorizontally(pageSlide) { dir * it / 3 } +
-                                        fadeOut(tween(MotionTokens.exitMs, easing = MotionTokens.crispExit)) +
+                                        fadeOut(tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit)) +
                                         androidx.compose.animation.scaleOut(
-                                            tween(MotionTokens.exitMs, easing = MotionTokens.crispExit),
+                                            tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit),
                                             targetScale = 0.94f,
                                         ))).apply { targetContentZIndex = -1f }
                             opening ->
                                 (slideInHorizontally(pageSlide) { dir * it } +
-                                    fadeIn(tween(MotionTokens.quickMs, easing = MotionTokens.softLanding))) togetherWith
+                                    fadeIn(tween(MotionTokens.microMs, easing = MotionTokens.softLanding))) togetherWith
                                     ExitTransition.None
                             closing ->
                                 (EnterTransition.None togetherWith
                                     (slideOutHorizontally(pageSlide) { dir * it } +
-                                        fadeOut(tween(MotionTokens.exitMs, easing = MotionTokens.crispExit))))
+                                        fadeOut(tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit))))
                                     .apply { targetContentZIndex = -1f }
                             else ->
                                 fadeIn(MotionTokens.quickTween()) togetherWith fadeOut(MotionTokens.quickTween())
