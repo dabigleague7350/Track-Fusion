@@ -349,9 +349,13 @@ internal fun DrawScope.drawBubbleField(bubbles: List<Bubble>, tb: Float, animate
             return@forEachIndexed
         }
         val calmScale = if (AeroBubbles.bubbleLook == 1) 0.56f else 1f
-        val r = b.size.dp.toPx() / 2f * calmScale
-        val x = r + bounce(b.xPhase + tb * b.xCycles) * (w - 2f * r).coerceAtLeast(0f)
-        val y = r + bounce(b.yPhase + tb * b.yCycles) * (h - 2f * r).coerceAtLeast(0f)
+        val rBase = b.size.dp.toPx() / 2f * calmScale
+        val dockReserve = minOf(h * 0.22f, 170.dp.toPx())
+        val playH = (h - dockReserve).coerceAtLeast(rBase * 2.5f)
+        val x = rBase + bounce(b.xPhase + tb * b.xCycles) * (w - 2f * rBase).coerceAtLeast(0f)
+        val y = rBase + bounce(b.yPhase + tb * b.yCycles) * (playH - 2f * rBase).coerceAtLeast(0f)
+        val edgeScale = ((playH - y) / (rBase * 1.4f)).coerceIn(0.62f, 1f)
+        val r = rBase * edgeScale
         val c = Offset(x, y)
         val age = now - AeroBubbles.poppedAt[index]
         val popped = AeroBubbles.poppedAt[index] != 0L

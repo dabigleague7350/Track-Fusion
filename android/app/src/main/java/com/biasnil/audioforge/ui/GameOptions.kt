@@ -13,7 +13,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -79,6 +83,68 @@ internal object GameOptions {
         val choice = i.coerceIn(0, 3)
         NoteMap.density = choice
         store.update { it.copy(beatDensity = choice) }
+    }
+
+    /** Plain-English hint under each option card so every setting delivers what it promises. */
+    fun difficultyHints(): List<String> = listOf(
+        "Fewer notes · wide hit window · no bombs",
+        "Balanced chart · fair timing",
+        "More notes · faster pace · tighter",
+        "Full chart · sharp timing · max score",
+    )
+
+    fun focusHints(): List<String> = listOf(
+        "Lead vocals & main melody",
+        "Bass, drums & beat hits",
+        "Balanced blend of both",
+        "All parts & faint tunes too",
+    )
+
+    fun approachHints(): List<String> = listOf(
+        "Long warning time · calm",
+        "Standard ring / fall speed",
+        "Quick arrivals · snappy",
+        "Ultra fast reaction speed",
+    )
+
+    fun densityHints(): List<String> = listOf(
+        "Only the strongest hits",
+        "Comfortable steady chart",
+        "Busy packed stream",
+        "Every detected tune kept",
+    )
+
+    private const val PREFS = "minigame_prefs"
+    private const val KEY_POWER_UPS = "power_ups_on"
+    private const val KEY_RELAX = "relax_mode_on"
+    private var prefsLoaded = false
+
+    /** Special power-up notes (Star Nova, Shield, Slow-Time) across all 3 minigames. */
+    var powerUpsOn by mutableStateOf(true)
+        private set
+
+    /** Relaxed / No-fail mode: misses never break your combo or end a run abruptly. */
+    var relaxMode by mutableStateOf(false)
+        private set
+
+    fun ensureLoaded(context: Context) {
+        if (prefsLoaded) return
+        prefsLoaded = true
+        val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        powerUpsOn = p.getBoolean(KEY_POWER_UPS, true)
+        relaxMode = p.getBoolean(KEY_RELAX, false)
+    }
+
+    fun setPowerUps(context: Context, on: Boolean) {
+        powerUpsOn = on
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_POWER_UPS, on).apply()
+    }
+
+    fun setRelaxMode(context: Context, on: Boolean) {
+        relaxMode = on
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_RELAX, on).apply()
     }
 }
 

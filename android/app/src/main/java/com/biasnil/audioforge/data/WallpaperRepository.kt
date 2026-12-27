@@ -77,12 +77,7 @@ class WallpaperRepository(private val context: Context, private val store: AppSt
 
     fun addEntry(videoUri: Uri, trackUris: List<String>, syncToSong: Boolean = false) {
         keepAccess(videoUri)
-        val entry = WallpaperEntry(
-            id = UUID.randomUUID().toString(),
-            videoUri = videoUri.toString(),
-            trackUris = trackUris,
-            syncToSong = syncToSong,
-        )
+        val entry = WallpaperEntry(UUID.randomUUID().toString(), videoUri.toString(), trackUris, syncToSong = syncToSong)
         store.update { it.copy(wallpapers = it.wallpapers + entry) }
     }
 
@@ -109,10 +104,8 @@ class WallpaperRepository(private val context: Context, private val store: AppSt
     /** Where downloaded wallpaper clips live: the app's own storage, so they never show up in the gallery. */
     fun privateDir(): File = File(context.filesDir, "wallpapers").apply { mkdirs() }
 
-    fun setEntryTracks(id: String, trackUris: List<String>, syncToSong: Boolean? = null) = store.update { settings ->
-        settings.copy(wallpapers = settings.wallpapers.map { entry ->
-            if (entry.id == id) entry.copy(trackUris = trackUris, syncToSong = syncToSong ?: entry.syncToSong) else entry
-        })
+    fun setEntryTracks(id: String, trackUris: List<String>) = store.update { settings ->
+        settings.copy(wallpapers = settings.wallpapers.map { if (it.id == id) it.copy(trackUris = trackUris) else it })
     }
 
     fun removeEntry(id: String) {

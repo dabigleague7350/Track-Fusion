@@ -111,13 +111,20 @@ fun AudioForgeTheme(
  * which used to keep the default blue and clashed with the cover's colour.
  */
 private fun ColorScheme.withAccent(accent: Color, dark: Boolean): ColorScheme {
-    val argb = accent.toArgb()
+    val safeAccent = if (dark && contrastRatio(accent.toArgb(), 0xFF101218.toInt()) < 3.0f) {
+        androidx.compose.ui.graphics.lerp(accent, Color.White, 0.28f)
+    } else if (!dark && contrastRatio(accent.toArgb(), 0xFFF5F7FA.toInt()) < 3.0f) {
+        androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.30f)
+    } else {
+        accent
+    }
+    val argb = safeAccent.toArgb()
     val tones = accentTones(argb, dark)
     val onAccent = if (contrastRatio(argb, 0xFFFFFFFF.toInt()) >= contrastRatio(argb, 0xFF000000.toInt())) Color.White else Color.Black
     return copy(
-        primary = accent,
+        primary = safeAccent,
         onPrimary = onAccent,
-        secondary = accent,
+        secondary = safeAccent,
         onSecondary = onAccent,
         primaryContainer = Color(tones.container),
         onPrimaryContainer = Color(tones.onContainer),
@@ -135,7 +142,7 @@ private fun ColorScheme.withReadableText(dark: Boolean): ColorScheme {
     return copy(
         onBackground = text,
         onSurface = text,
-        onSurfaceVariant = text.copy(alpha = if (dark) 0.72f else 0.62f),
+        onSurfaceVariant = text.copy(alpha = if (dark) 0.78f else 0.68f),
     )
 }
 

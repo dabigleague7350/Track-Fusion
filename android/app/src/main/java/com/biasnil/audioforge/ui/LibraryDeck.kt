@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -215,6 +214,7 @@ fun DeckLetter(letter: String) {
 /** Three little bars that dance while the song plays (zero layout passes, zero ticks when paused). */
 @Composable
 fun PlayingBars(color: Color, playing: Boolean, modifier: Modifier = Modifier) {
+    val container = LocalAppContainer.current
     val transition = if (playing) rememberInfiniteTransition(label = "deckBars") else null
     val a = transition?.animateFloat(
         initialValue = 0.3f, targetValue = 1f,
@@ -230,6 +230,28 @@ fun PlayingBars(color: Color, playing: Boolean, modifier: Modifier = Modifier) {
     )
     val resting = arrayOf(0.5f, 0.8f, 0.4f)
     val animated = arrayOf(a, b, c)
+    val liveLevels = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(FloatArray(3)) }
+    androidx.compose.runtime.DisposableEffect(playing) {
+        if (playing) container.playback.acquireVisualizer()
+        onDispose { if (playing) container.playback.releaseVisualizer() }
+    }
+    androidx.compose.runtime.LaunchedEffect(playing) {
+        if (!playing) {
+            liveLevels.value = FloatArray(3)
+            return@LaunchedEffect
+        }
+        while (true) {
+            val fft = container.playback.visualizer.levels()
+            if (fft.size >= 3) {
+                val n = fft.size
+                val low = (0 until n / 3).map { fft[it] }.average().toFloat()
+                val mid = (n / 3 until (n * 2) / 3).map { fft[it] }.average().toFloat()
+                val high = ((n * 2) / 3 until n).map { fft[it] }.average().toFloat()
+                liveLevels.value = floatArrayOf(low, mid, high)
+            }
+            kotlinx.coroutines.delay(55L)
+        }
+    }
     Row(
         modifier.height(16.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -244,7 +266,9 @@ fun PlayingBars(color: Color, playing: Boolean, modifier: Modifier = Modifier) {
                     .fillMaxHeight()
                     .graphicsLayer {
                         transformOrigin = TransformOrigin(0.5f, 1f)
-                        scaleY = state?.value ?: rest
+                        val lv = liveLevels.value[i]
+                        scaleY = if (playing && lv > 0.02f) (0.22f + lv * 0.95f).coerceIn(0.18f, 1f)
+                                 else state?.value ?: rest
                     }
                     .clip(RoundedCornerShape(50))
                     .background(color),

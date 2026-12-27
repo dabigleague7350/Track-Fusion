@@ -355,43 +355,73 @@ fun AuroraCurtainBackground(
         val t = if (animated) clock.value else 0.1f
         drawRect(
             Brush.verticalGradient(
-                if (light) listOf(Color(0xFFD9ECFF), Color(0xFFEFF6FF), Color(0xFFFFEFF4))
-                else listOf(Color(0xFF02040D), Color(0xFF071228), Color(0xFF0D1B3A)),
+                if (light) listOf(Color(0xFFC8E3FF), Color(0xFFE8F4FF), Color(0xFFFCE8F5))
+                else listOf(Color(0xFF02040D), Color(0xFF07152E), Color(0xFF0D2142)),
             ),
+        )
+        // Soft curved atmospheric horizon halo.
+        drawCircle(
+            Brush.radialGradient(
+                listOf(
+                    tintMix(if (light) Color(0xFF7BE9FF) else Color(0xFF28E7B4), tint, 0.22f).copy(alpha = if (light) 0.22f else 0.20f),
+                    Color.Transparent,
+                ),
+                center = Offset(w * 0.5f, h * 0.82f),
+                radius = maxOf(w, h) * 0.72f,
+            ),
+            radius = maxOf(w, h) * 0.72f,
+            center = Offset(w * 0.5f, h * 0.82f),
         )
         if (!light) {
             stars.forEach { s ->
                 val twinkle = 0.3f + 0.7f * (0.5f + 0.5f * wv(t, s.cycles * 4f, s.phase))
-                drawCircle(Color.White.copy(alpha = 0.85f * twinkle), radius = s.size.dp.toPx() * 0.7f, center = Offset(s.x * w, s.y * h))
+                drawCircle(Color.White.copy(alpha = 0.88f * twinkle), radius = s.size.dp.toPx() * 0.7f, center = Offset(s.x * w, s.y * h * 0.84f))
+            }
+            // Subtle drifting shooting-star glint across the upper night sky.
+            val cometP = fract(t * 2.5f)
+            if (cometP < 0.16f) {
+                val q = cometP / 0.16f
+                val head = Offset(w * (0.12f + 0.68f * q), h * (0.09f + 0.18f * q))
+                val tail = Offset(head.x - 68.dp.toPx(), head.y - 18.dp.toPx())
+                val a = (1f - abs(q * 2f - 1f)).coerceIn(0f, 1f) * 0.70f
+                drawLine(
+                    Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = a)), start = tail, end = head),
+                    start = tail, end = head, strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round,
+                )
             }
         }
-        // three curtains of light: tall soft columns whose top edge waves and whose strength ripples sideways
-        val colours = listOf(Color(0xFF39FFA0), Color(0xFF2FD6FF), Color(0xFF9D6BFF))
-        val step = 12.dp.toPx()
+        // Three rich curtains of light (vivid aurora at night, iridescent pastel silk by day).
+        val colours = if (light) {
+            listOf(Color(0xFF19C69A), Color(0xFF2FA8FF), Color(0xFF9F6CFF))
+        } else {
+            listOf(Color(0xFF39FFA0), Color(0xFF2FD6FF), Color(0xFFAA70FF))
+        }
+        val step = 11.dp.toPx()
         for (k in 0 until 3) {
-            val c = tintMix(colours[k], tint, 0.14f)
-            val base = h * (0.16f + 0.10f * k)
+            val c = tintMix(colours[k], tint, 0.18f)
+            val base = h * (0.14f + 0.10f * k)
             var x = 0f
             while (x <= w) {
                 val u = x / w
-                val y0 = base + h * 0.05f * wv(t, 1f + k, u * 1.3f + k * 0.2f)
-                val len = h * (0.20f + 0.10f * (0.5f + 0.5f * wv(t, 2f, u * 2.1f + k * 0.4f)))
+                val y0 = base + h * 0.055f * wv(t, 1f + k, u * 1.3f + k * 0.2f)
+                val len = h * (0.22f + 0.11f * (0.5f + 0.5f * wv(t, 2f, u * 2.1f + k * 0.4f)))
                 val ripple = 0.35f + 0.65f * (0.5f + 0.5f * wv(t, 3f, u * 3f + k * 0.5f))
                 for (s in 0 until 3) {
                     val a0 = y0 + len * s / 3f
                     val a1 = y0 + len * (s + 1) / 3f
-                    val alpha = (if (light) 0.20f else 0.34f) * (0.30f + 0.32f * s) * ripple
+                    val alpha = (if (light) 0.24f else 0.38f) * (0.32f + 0.34f * s) * ripple
                     drawLine(c.copy(alpha = alpha), Offset(x, a0), Offset(x, a1), strokeWidth = step)
                 }
                 x += step
             }
         }
-        // a snowy ridge, black against the night and white against the day
+        // Snowy ridge with crisp luminous rim highlight.
         val ridge = if (light) Color(0xFFFFFFFF) else Color(0xFF03060C)
         waveFill(path, w, h * 0.86f, h, 16.dp.toPx(), 1.7f, 0f, 0f, 0.35f)
         drawPath(path, ridge.copy(alpha = 0.96f))
+        drawPath(path, tintMix(colours[1], Color.White, 0.45f).copy(alpha = if (light) 0.50f else 0.38f), style = Stroke(1.6.dp.toPx()))
         waveFill(path, w, h * 0.93f, h, 9.dp.toPx(), 2.3f, 0f, 0f, 0.8f)
-        drawPath(path, if (light) Color(0xFFE6F0FA) else Color(0xFF070D18))
+        drawPath(path, if (light) Color(0xFFE3EEF9) else Color(0xFF070D18))
         drawRect(veil)
         drawBackdropTouchEffect()
     }
@@ -666,14 +696,15 @@ fun SynthwaveBackground(
             val y = horizon + (h - horizon) * p.pow(2.2f)
             drawLine(cyan.copy(alpha = (if (light) 0.55f else 0.70f) * p.coerceIn(0.1f, 1f)), Offset(0f, y), Offset(w, y), strokeWidth = (0.6f + 1.8f * p).dp.toPx())
         }
-        // a glow where the road meets the sky
-        // The sunset shimmering on the floor.
+        // A crisp glowing cyan-neon beam along the horizon plus sunset shimmer on the road.
+        drawLine(cyan.copy(alpha = if (light) 0.55f else 0.82f), Offset(0f, horizon), Offset(w, horizon), strokeWidth = 2.6.dp.toPx())
+        drawLine(Color.White.copy(alpha = if (light) 0.60f else 0.55f), Offset(0f, horizon), Offset(w, horizon), strokeWidth = 1.dp.toPx())
         for (k in 0 until 10) {
             val y = horizon + (k + 1) * (h - horizon) * 0.035f
-            val half = r * (0.9f - k * 0.07f) * (0.9f + 0.1f * wv(t, 30f, k * 0.23f))
-            drawLine(lerp(Color(0xFFFF7A59), neon, k / 10f).copy(alpha = 0.45f - k * 0.035f), Offset(w * 0.5f - half, y), Offset(w * 0.5f + half, y), (2f + k * 0.5f).dp.toPx(), StrokeCap.Round)
+            val half = r * (0.95f - k * 0.072f) * (0.9f + 0.1f * wv(t, 30f, k * 0.23f))
+            drawLine(lerp(Color(0xFFFF7A59), neon, k / 10f).copy(alpha = 0.48f - k * 0.036f), Offset(w * 0.5f - half, y), Offset(w * 0.5f + half, y), (2.2f + k * 0.52f).dp.toPx(), StrokeCap.Round)
         }
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, neon.copy(alpha = 0.35f), Color.Transparent), startY = horizon - h * 0.05f, endY = horizon + h * 0.06f), topLeft = Offset(0f, horizon - h * 0.05f), size = Size(w, h * 0.11f))
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, neon.copy(alpha = if (light) 0.28f else 0.40f), Color.Transparent), startY = horizon - h * 0.055f, endY = horizon + h * 0.065f), topLeft = Offset(0f, horizon - h * 0.055f), size = Size(w, h * 0.12f))
         drawRect(veil)
         drawBackdropTouchEffect()
     }

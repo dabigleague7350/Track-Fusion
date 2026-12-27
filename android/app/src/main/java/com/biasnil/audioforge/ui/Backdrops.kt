@@ -472,7 +472,7 @@ fun EcoBackground(
     }
     val blades = remember {
         val random = Random(5)
-        val greens = listOf(Color(0xFF3F9D3A), Color(0xFF55B847), Color(0xFF2E8B3E), Color(0xFF6CCB52))
+        val greens = listOf(Color(0x664BB552), Color(0x706FD163), Color(0x553A9F4B), Color(0x668CE07A))
         List(52) { Blade(random.nextFloat(), 34f + random.nextFloat() * 52f, random.nextFloat(), greens[random.nextInt(greens.size)]) }
     }
     val frond = remember {

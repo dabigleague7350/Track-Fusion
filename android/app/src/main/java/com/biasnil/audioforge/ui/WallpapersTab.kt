@@ -1,18 +1,14 @@
 package com.biasnil.audioforge.ui
 
 import androidx.compose.material3.Switch
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -83,6 +79,13 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Video follows the song", style = MaterialTheme.typography.titleMedium)
+                Text("On: it seeks with the music, like a YouTube video. Off: it loops on its own.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(checked = settings.videoFollowsSong, onCheckedChange = { on -> container.store.update { it.copy(videoFollowsSong = on) } })
+        }
         SectionHeader(stringResource(R.string.wallpaper_global))
         Text(
             text = stringResource(R.string.wallpaper_global_explanation),
@@ -109,23 +112,6 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
             wallpapers.setGlobal(uri)
             AeroSounds.play(AeroSounds.Kind.AlbumOpen)
         }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("Sync global video to the song", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "Applies only when a song has no dedicated wallpaper. When off, the global video loops normally.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Switch(
-                checked = settings.videoFollowsSong,
-                onCheckedChange = { enabled -> container.store.update { it.copy(videoFollowsSong = enabled) } },
-            )
-        }
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         SectionHeader(stringResource(R.string.wallpaper_per_song))
         if (settings.wallpapers.isEmpty()) {
@@ -142,9 +128,12 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
                     Text(wallpapers.displayName(entry.videoUri), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
                 supportingContent = {
+                    val rowContext = androidx.compose.ui.platform.LocalContext.current
+                    val rowFit = remember(entry.videoUri) { readWallpaperFit(rowContext, entry.videoUri) }
                     val cue = buildString {
                         append(trackCountText(entry.trackUris.size))
                         if (entry.syncToSong) append(" · Synced")
+                        if (rowFit) append(" · Fit")
                         if (entry.songStartMs > 0L || entry.songEndMs > 0L) {
                             val from = "%d:%02d".format(entry.songStartMs / 60000, entry.songStartMs / 1000 % 60)
                             val to = if (entry.songEndMs > 0L) "%d:%02d".format(entry.songEndMs / 60000, entry.songEndMs / 1000 % 60) else "end"
@@ -186,7 +175,9 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
     timingId?.let { id ->
         val entry = settings.wallpapers.firstOrNull { it.id == id }
         if (entry != null) {
+            val dlgContext = androidx.compose.ui.platform.LocalContext.current
             var sync by remember(entry.id) { mutableStateOf(entry.syncToSong) }
+            var fitWhole by remember(entry.id) { mutableStateOf(readWallpaperFit(dlgContext, entry.videoUri)) }
             var offsetMs by remember(entry.id) { mutableStateOf(entry.startOffsetMs) }
             var startMs by remember(entry.id) { mutableStateOf(entry.songStartMs) }
             var endMs by remember(entry.id) { mutableStateOf(entry.songEndMs) }
@@ -198,7 +189,11 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = sync, onCheckedChange = { sync = it })
-                            Text("Sync video timeline to song (YouTube-style)")
+                            Text("Follow song timeline (YouTube-style)")
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = fitWhole, onCheckedChange = { fitWhole = it })
+                            Text("Fit whole video (no cropping)")
                         }
                         Text("Video starts at: ${fmt(offsetMs)}", style = MaterialTheme.typography.labelLarge)
                         Row {
@@ -226,6 +221,7 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
                 },
                 confirmButton = {
                     TextButton(onClick = {
+                        saveWallpaperFit(dlgContext, entry.videoUri, fitWhole)
                         wallpapers.updateEntryTiming(entry.id, sync, offsetMs, startMs, endMs)
                         timingId = null
                     }) { Text("Save") }
@@ -462,89 +458,48 @@ private fun LevelShowcase() {
 @Composable
 fun WallpaperTracksPage(entryId: String?, newVideoUri: String?, onBack: () -> Unit) {
     val container = LocalAppContainer.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val settings by container.store.settings.collectAsStateWithLifecycle()
     val entry = entryId?.let { id -> settings.wallpapers.firstOrNull { it.id == id } }
     if (entry == null && newVideoUri == null) {
         LaunchedEffect(Unit) { onBack() } // assignment was removed
         return
     }
-    val videoUri = entry?.videoUri ?: newVideoUri.orEmpty()
-    val videoName = remember(entry, newVideoUri) { container.wallpapers.displayName(videoUri) }
-    var syncToSong by remember(entry?.id, newVideoUri) { mutableStateOf(entry?.syncToSong ?: false) }
-    var previewOpen by rememberSaveable { mutableStateOf(false) }
-    var previewFailed by rememberSaveable { mutableStateOf(false) }
-
+    val targetUri = entry?.videoUri ?: newVideoUri.orEmpty()
+    val videoName = remember(entry, newVideoUri) {
+        container.wallpapers.displayName(targetUri)
+    }
+    var followSong by remember(targetUri) { mutableStateOf(entry?.syncToSong ?: settings.videoFollowsSong) }
+    var fitWhole by remember(targetUri) { mutableStateOf(readWallpaperFit(ctx, targetUri)) }
     SongChecklistPage(
         title = videoName,
         initial = entry?.trackUris.orEmpty(),
         allowNone = entry != null,
         onBack = onBack,
-        headerContent = {
+        header = {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Sync video to this song", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        "The video seeks with the song timeline, like a music video. Turn it off for normal looping.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Row(Modifier.weight(1f).clickable { followSong = !followSong }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = followSong, onCheckedChange = { followSong = it })
+                    Text("Follow song", style = MaterialTheme.typography.labelLarge)
                 }
-                Switch(checked = syncToSong, onCheckedChange = { syncToSong = it })
+                Row(Modifier.weight(1f).clickable { fitWhole = !fitWhole }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = fitWhole, onCheckedChange = { fitWhole = it })
+                    Text("Fit whole video", style = MaterialTheme.typography.labelLarge)
+                }
             }
-            OutlinedButton(
-                onClick = { previewFailed = false; previewOpen = true },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            ) { Text("Preview video before applying") }
-            Text(
-                "Choose the songs below, check the crop in Preview, then tap Done.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
         },
     ) { chosen ->
+        saveWallpaperFit(ctx, targetUri, fitWhole)
         if (entry != null) {
-            container.wallpapers.setEntryTracks(entry.id, chosen, syncToSong)
+            container.wallpapers.setEntryTracks(entry.id, chosen)
+            container.wallpapers.updateEntryTiming(entry.id, followSong, entry.startOffsetMs, entry.songStartMs, entry.songEndMs)
         } else if (newVideoUri != null) {
-            container.wallpapers.addEntry(Uri.parse(newVideoUri), chosen, syncToSong)
+            container.wallpapers.addEntry(Uri.parse(newVideoUri), chosen, syncToSong = followSong)
         }
-    }
-
-    if (previewOpen) {
-        AlertDialog(
-            onDismissRequest = { previewOpen = false },
-            title = { Text("Wallpaper preview") },
-            text = {
-                Column {
-                    Box(
-                        Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(18.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (!previewFailed) {
-                            VideoWallpaper(
-                                videoUri = videoUri,
-                                opacity = 1f,
-                                onFailed = { previewFailed = true },
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                        if (previewFailed) {
-                            Text("This video could not be previewed. Check that the file is still available.")
-                        }
-                    }
-                    Text(
-                        "Muted preview · same fill/crop behaviour as Now Playing",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-            },
-            confirmButton = { TextButton(onClick = { previewOpen = false }) { Text(stringResource(R.string.done)) } },
-        )
     }
 }
 
@@ -559,7 +514,7 @@ fun SongChecklistPage(
     initial: List<String>,
     allowNone: Boolean,
     onBack: () -> Unit,
-    headerContent: @Composable ColumnScope.() -> Unit = {},
+    header: (@Composable () -> Unit)? = null,
     onDone: (List<String>) -> Unit,
 ) {
     val container = LocalAppContainer.current
@@ -586,7 +541,7 @@ fun SongChecklistPage(
         },
     ) { innerPadding ->
         Column(Modifier.padding(innerPadding)) {
-            headerContent()
+            header?.invoke()
             SearchField(
                 query = query,
                 onQueryChange = { query = it },

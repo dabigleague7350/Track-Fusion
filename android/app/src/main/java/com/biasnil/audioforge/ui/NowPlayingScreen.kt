@@ -910,10 +910,10 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             frames = backdropFrames,
                             onFailed = { failed -> failedVideos = failedVideos + failed },
                             onShowing = { videoShowing = it },
-                            fit = false,
+                            fit = remember(videoUri) { readWallpaperFit(context, videoUri) },
                             onAspect = { videoAspect = it },
                             songPosition = positionState,
-                            syncToSong = activeWallpaper?.syncToSong ?: settings.videoFollowsSong,
+                            syncToSong = settings.videoFollowsSong || activeWallpaper?.syncToSong == true,
                             videoOffsetMs = activeWallpaper?.startOffsetMs ?: 0L,
                             songStartMs = activeWallpaper?.songStartMs ?: 0L,
                             // The wallpaper opacity setting: 100% is the video as it is, lower lets the cover show through.
@@ -1149,29 +1149,36 @@ private fun TitleBlock(
 ) {
     val type = MaterialTheme.typography
     Column(
-        modifier,
+        modifier.height(if (large) 64.dp else 52.dp),
         horizontalAlignment = if (large) Alignment.CenterHorizontally else Alignment.Start,
-        verticalArrangement = Arrangement.spacedBy(if (large) 4.dp else 2.dp),
+        verticalArrangement = Arrangement.spacedBy(if (large) 4.dp else 2.dp, Alignment.CenterVertically),
     ) {
-        TitleButton(title, if (large) type.titleLarge else type.titleMedium, FontWeight.Bold, onTitle)
+        TitleButton(title, if (large) type.titleLarge else type.titleMedium, FontWeight.Bold, onTitle, fixedHeight = if (large) 34.dp else 28.dp)
         TitleButton(
             artist.ifEmpty { stringResource(R.string.unknown_artist) },
             if (large) type.bodyLarge else type.bodyMedium,
             FontWeight.SemiBold,
             onArtist,
+            fixedHeight = if (large) 26.dp else 22.dp,
         )
     }
 }
 
-/** One line of the song's name; a pill when it opens something. */
+/** One fixed-height line of the song's name; a pill when it opens something. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TitleButton(text: String, style: androidx.compose.ui.text.TextStyle, weight: FontWeight, onClick: (() -> Unit)?) {
+private fun TitleButton(
+    text: String,
+    style: androidx.compose.ui.text.TextStyle,
+    weight: FontWeight,
+    onClick: (() -> Unit)?,
+    fixedHeight: androidx.compose.ui.unit.Dp,
+) {
     val pill = if (onClick == null) Modifier else Modifier
         .clip(RoundedCornerShape(50))
         .background(Color.Black.copy(alpha = 0.26f))
         .clickable(onClick = onClick)
-    Row(pill.padding(horizontal = 14.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(pill.height(fixedHeight).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = style, fontWeight = weight, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f, fill = false).basicMarquee())
     }
 }

@@ -57,7 +57,7 @@ fun BeatGamePage(onBack: () -> Unit, onOpenTiles: () -> Unit, onCloseAll: () -> 
     }
     val status = remember(notes, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity) {
         notes?.let { found ->
-            val picked = GameBalance.chart(NoteMap.pickForFlow(found, settings.beatTuneFocus, settings.beatDensity), settings.beatDifficulty)
+            val picked = GameBalance.chart(NoteMap.pickForFlow(found, settings.beatTuneFocus, settings.beatDensity), settings.beatDifficulty, settings.beatDensity)
             val tempo = found.bpm?.let { " \u00B7 %.0f BPM".format(it) } ?: ""
             val holdCount = picked.holdMs.count { it > 0 }
             "${picked.timesMs.size} bubbles \u00B7 $holdCount holds$tempo"

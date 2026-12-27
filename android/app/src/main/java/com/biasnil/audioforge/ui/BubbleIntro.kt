@@ -98,7 +98,7 @@ fun BubbleIntroOverlay() {
     var progress by remember { mutableFloatStateOf(0f) }
     val bubbles = remember {
         val random = Random(1999)
-        val list = ArrayList<TransitBubble>(568)
+        val list = ArrayList<TransitBubble>(840)
         // A thick stream, and every single bubble starts *below* the bottom edge (Round 8: they used to
         // begin halfway up the screen, so the stream looked like it came out of the middle). Each one waits
         // its own depth under the screen, so they arrive in a long, steady column instead of all at once.
@@ -148,6 +148,38 @@ fun BubbleIntroOverlay() {
                     start = 1.3f + random.nextFloat() * 2.5f,
                     travel = 1f + random.nextFloat() * 0.05f,
                     depth = 0.35f + random.nextFloat() * 0.65f,
+                )
+            )
+        }
+        // Center-weighted core column so no empty gap ever opens down the middle of the climb.
+        for (k in 0 until 260) {
+            val big = random.nextFloat()
+            val spread = (random.nextFloat() + random.nextFloat() - 1f) * 0.34f
+            list.add(
+                TransitBubble(
+                    x = (0.5f + spread).coerceIn(0.14f, 0.86f),
+                    size = 11f + big * big * 84f,
+                    amp = 2f + random.nextFloat() * 8f,
+                    freq = 0.7f + random.nextFloat() * 1.4f,
+                    phase = random.nextFloat(),
+                    start = random.nextFloat() * 2.65f,
+                    travel = 1.04f + random.nextFloat() * 0.72f,
+                    depth = 0.38f + random.nextFloat() * 0.62f,
+                )
+            )
+        }
+        // Extra hero bubbles drifting straight through the middle corridor for a fuller curtain.
+        for (k in 0 until 12) {
+            list.add(
+                TransitBubble(
+                    x = (0.30f + random.nextFloat() * 0.40f),
+                    size = 76f + random.nextFloat() * 88f,
+                    amp = 5f + random.nextFloat() * 8f,
+                    freq = 0.25f + random.nextFloat() * 0.25f,
+                    phase = random.nextFloat(),
+                    start = 0.10f + random.nextFloat() * 1.90f,
+                    travel = 1.12f + random.nextFloat() * 0.42f,
+                    depth = 0.92f + random.nextFloat() * 0.08f,
                 )
             )
         }

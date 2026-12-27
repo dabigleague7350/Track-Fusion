@@ -702,7 +702,7 @@ object NoteMap {
         val n = notes.size
         if (notes.bands.size < VOICES) return pickLegacy(notes, focus, density)
         // Everything lets the parts crowd closer; Every takes the gaps away altogether.
-        val gapScale = if (density >= 3) 0f else if (focus == 3) 0.8f else 1f
+        val gapScale = if (density >= 3) 0f else if (focus == 3) 0.65f else 1f
         val w = VOICE_WEIGHTS[focus]
         val score = FloatArray(n)
         for (v in 0 until VOICES) {
@@ -711,7 +711,7 @@ object NoteMap {
                 if (notes.fill[i]) 0f
                 else notes.bands[v][i] * w[v] * (0.55f + 0.25f * notes.grid[i] + 0.20f * notes.phrase[i])
             }
-            for (i in chooseIdx(notes.timesMs, catchy, (VOICE_GAP_MS[v] * gapScale).toInt(), if (focus == 3) 0.05f else 0.10f)) score[i] = max(score[i], catchy[i])
+            for (i in chooseIdx(notes.timesMs, catchy, (VOICE_GAP_MS[v] * gapScale).toInt(), if (density >= 3 || focus == 3) 0.03f else 0.10f)) score[i] = max(score[i], catchy[i])
         }
         for (i in 0 until n) if (notes.fill[i] && i % fillMod == fillRem) score[i] = 0.12f
         // Every: each tune that was detected gets its own bubble, however faint.

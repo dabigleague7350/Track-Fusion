@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,9 +46,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -80,6 +80,8 @@ fun GameStartScreen(
     onBack: () -> Unit,
 ) {
     val container = LocalAppContainer.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { GameOptions.ensureLoaded(context) }
     val settings by container.store.settings.collectAsStateWithLifecycle()
     val white = Color.White
     val soft = Color.White.copy(alpha = 0.72f)
@@ -91,16 +93,7 @@ fun GameStartScreen(
     }
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    Box(Modifier.fillMaxSize()) {
-        if (tab == 1) {
-            TestAlbumBackdrop()
-        } else {
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.30f), Color.Black.copy(alpha = 0.55f)))
-                )
-            )
-        }
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.30f), Color.Black.copy(alpha = 0.55f))))) {
         Column(
             Modifier
                 .align(Alignment.TopCenter)
@@ -133,14 +126,12 @@ fun GameStartScreen(
             // Keep Play / Settings in one fixed position; it should not jump when the page changes.
             GameStartTabs(tab, accent) { tab = it }
 
-            // The page content crossfades and moves only a few pixels: no spring overshoot or layout jump.
+            // Calm crossfade only so tabs stay locked in place with zero vertical bounce.
             androidx.compose.animation.AnimatedContent(
                 targetState = tab,
                 transitionSpec = {
-                    (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) +
-                        androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) { it / 24 }) togetherWith
-                    (androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(MotionTokens.microMs)) +
-                        androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(MotionTokens.microMs)) { -it / 32 })
+                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160, easing = MotionTokens.softLanding)) togetherWith
+                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
                 },
                 label = "gameStartTabContent",
             ) { currentTab ->
@@ -189,8 +180,6 @@ fun GameStartScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                // Keep the bundled test-song artwork completely original: no tint, crop overlay,
-                // glass shards, or generated replacement is applied to the source image.
                 Box(
                     Modifier
                         .size(216.dp)
@@ -245,6 +234,7 @@ fun GameStartScreen(
                     selected = settings.beatDifficulty,
                     accent = accent,
                     
+                    lines = GameOptions.difficultyHints(),
                     onPick = { GameOptions.setDifficulty(container.store, it) },
                 )
                 Text(stringResource(R.string.game_combo_multiplier_ceiling, GameOptions.maximumComboMultiplier(settings.beatDifficulty)), color = soft, fontSize = 12.sp)
@@ -258,6 +248,7 @@ fun GameStartScreen(
                     selected = settings.beatTuneFocus,
                     accent = accent,
                     
+                    lines = GameOptions.focusHints(),
                     onPick = { GameOptions.setFocus(container.store, it) },
                 )
                 Text(
@@ -273,6 +264,7 @@ fun GameStartScreen(
                     labels = GameOptions.approachLabels(),
                     selected = settings.beatApproach,
                     accent = accent,
+                    lines = GameOptions.approachHints(),
                     onPick = { GameOptions.setApproach(container.store, it) },
                 )
                 Spacer(Modifier.height(4.dp))
@@ -282,6 +274,7 @@ fun GameStartScreen(
                     selected = settings.beatDensity,
                     accent = accent,
                     
+                    lines = GameOptions.densityHints(),
                     onPick = { GameOptions.setDensity(container.store, it) },
                 )
             }
@@ -313,6 +306,21 @@ fun GameStartScreen(
                 ScreenToggle(stringResource(R.string.game_result_card), stringResource(R.string.game_result_card_hint), settings.beatResultCard, white, soft, accent) { on ->
                     container.store.update { it.copy(beatResultCard = on) }
                 }
+            }
+
+            // Extras: special power-ups and relaxed practice mode.
+            Column(card, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Gameplay extras", color = white, fontWeight = FontWeight.SemiBold)
+                ScreenToggle(
+                    "Special power-ups",
+                    "Spawn Star Nova (2×), Shield and Slow-Time notes in every minigame",
+                    GameOptions.powerUpsOn, white, soft, accent,
+                ) { GameOptions.setPowerUps(context, it) }
+                ScreenToggle(
+                    "Relaxed mode",
+                    "Misses keep your combo alive so you can enjoy any song stress-free",
+                    GameOptions.relaxMode, white, soft, accent,
+                ) { GameOptions.setRelaxMode(context, it) }
             }
 
             // Lyrics.
@@ -353,15 +361,14 @@ private fun GameStartTabs(selected: Int, accent: Color, onSelect: (Int) -> Unit)
                 label = "gameTabLabel",
             )
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(50))
+                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(50))
                     .background(tabFill)
                     .clickable {
                         if (!isSelected) {
                             AeroSounds.play(AeroSounds.Kind.Tap)
                             onSelect(index)
                         }
-                    }
-                    .padding(vertical = 10.dp),
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, color = labelColour, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, softWrap = false)
@@ -369,59 +376,6 @@ private fun GameStartTabs(selected: Int, accent: Color, onSelect: (Int) -> Unit)
         }
     }
 }
-
-/** The original bundled photo, graded as a dark violet/blue glass-album scene. */
-@Composable
-private fun TestAlbumBackdrop() {
-    val midnightGrade = remember {
-        ColorFilter.colorMatrix(ColorMatrix().apply {
-            setToSaturation(0.78f)
-        })
-    }
-    Box(Modifier.fillMaxSize().background(Color(0xFF080912))) {
-        Image(
-            painter = painterResource(R.drawable.minigame_cover),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            colorFilter = midnightGrade,
-            modifier = Modifier.fillMaxSize().alpha(0.30f),
-        )
-        Canvas(Modifier.fillMaxSize()) {
-            val navy = Color(0xFF080912)
-            drawRect(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        navy.copy(alpha = 0.42f),
-                        Color(0xFF11152C).copy(alpha = 0.62f),
-                        Color(0xFF190E2B).copy(alpha = 0.80f),
-                    ),
-                    startY = 0f,
-                    endY = size.height,
-                )
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0xFF8A5BEA).copy(alpha = 0.24f), Color.Transparent),
-                    center = Offset(size.width * 0.82f, size.height * 0.18f),
-                    radius = size.maxDimension * 0.58f,
-                ),
-                radius = size.maxDimension * 0.58f,
-                center = Offset(size.width * 0.82f, size.height * 0.18f),
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0xFF4A6FD0).copy(alpha = 0.18f), Color.Transparent),
-                    center = Offset(size.width * 0.10f, size.height * 0.78f),
-                    radius = size.maxDimension * 0.46f,
-                ),
-                radius = size.maxDimension * 0.46f,
-                center = Offset(size.width * 0.10f, size.height * 0.78f),
-            )
-        }
-    }
-}
-
-/** Test-song artwork is rendered directly from the bundled original resource above. */
 
 @Composable
 internal fun GameButton(text: String, filled: Boolean, accent: Color, onClick: () -> Unit) {

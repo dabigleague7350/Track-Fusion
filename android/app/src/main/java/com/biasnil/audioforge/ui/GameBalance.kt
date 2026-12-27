@@ -13,36 +13,51 @@ internal data class RunRules(val difficulty: Int, val focus: Int, val density: I
  * 0 Easy, 1 Normal, 2 Hard, 3 Extreme.
  */
 internal object GameBalance {
-    /** Share of the song's notes (as Note density left them) that a level plays: about 1.3x more per step. */
-    private val NOTE_SHARE = floatArrayOf(0.48f, 0.62f, 0.80f, 1f)
-    /** Never two notes closer than this, in ms of the song. */
-    private val MIN_GAP_MS = longArrayOf(360L, 250L, 170L, 100L)
+    /** Share of the song's notes (as Note density left them) that a level plays. */
+    private val NOTE_SHARE = floatArrayOf(0.40f, 0.62f, 0.82f, 1f)
+    /** Never two notes closer than this, in ms of the song (ignored when density is "Every note"). */
+    private val MIN_GAP_MS = longArrayOf(420L, 250L, 160L, 95L)
+    /** Minimal gap when "Every note" is picked so simultaneous spam still stays playable on touchscreens. */
+    private val EVERY_MIN_GAP_MS = longArrayOf(90L, 65L, 45L, 0L)
     /** Orbit: how long a bubble takes to arrive, compared with Normal. */
-    private val TRAVEL = floatArrayOf(1.12f, 1f, 0.92f, 0.85f)
+    private val TRAVEL = floatArrayOf(1.26f, 1.04f, 0.88f, 0.76f)
     /** Orbit bombs per note. */
-    private val HAZARD_SHARE = floatArrayOf(0f, 0.04f, 0.07f, 0.10f)
+    private val HAZARD_SHARE = floatArrayOf(0f, 0.035f, 0.07f, 0.11f)
     /** The room between two notes that a bomb goes into, and the tightest used when a chart has too little. */
-    private val HAZARD_GAP_MS = longArrayOf(Long.MAX_VALUE, 650L, 520L, 340L)
-    private val HAZARD_TIGHT_MS = longArrayOf(Long.MAX_VALUE, 500L, 340L, 340L)
+    private val HAZARD_GAP_MS = longArrayOf(Long.MAX_VALUE, 680L, 520L, 340L)
+    private val HAZARD_TIGHT_MS = longArrayOf(Long.MAX_VALUE, 520L, 340L, 300L)
     /** Tiles Bubbles: two-lane chords per note, and the room a chord needs before it. */
-    private val CHORD_SHARE = floatArrayOf(0f, 0.04f, 0.09f, 0.15f)
+    private val CHORD_SHARE = floatArrayOf(0f, 0.04f, 0.10f, 0.16f)
     private const val CHORD_GAP_MS = 300L
-    /** Tiles Bubbles hit windows, ms either side of the pad: 300, 100 and 50 (past the last one is a miss). */
-    private val TILE_PERFECT_MS = longArrayOf(130L, 105L, 85L, 65L)
-    private val TILE_GOOD_MS = longArrayOf(220L, 180L, 145L, 115L)
-    private val TILE_OK_MS = longArrayOf(300L, 250L, 200L, 160L)
+    /** Tiles Bubbles hit windows, ms either side of the pad (past the last one is a miss). */
+    private val TILE_PERFECT_MS = longArrayOf(165L, 115L, 85L, 65L)
+    private val TILE_GOOD_MS = longArrayOf(260L, 195L, 145L, 115L)
+    private val TILE_OK_MS = longArrayOf(340L, 265L, 205L, 160L)
 
     /** Orbit: a note this strong is golden. */
     private const val GOLD_STRENGTH = 0.90f
 
     private fun at(difficulty: Int) = difficulty.coerceIn(0, 3)
 
-    /** The notes a level plays. Held notes come first, but only up to a third of them: weaker ones past that are taps. */
-    fun chart(picked: NoteMap.Picked, difficulty: Int): NoteMap.Picked {
+    /**
+     * The notes a level plays. When [density] is 3 ("Every note"), 100% of detected notes stay
+     * (only a tiny playable gap on Easy–Hard), so "Every" truly means every tune detected.
+     * Holds keep up to 60% of the strongest long notes so holds feel rewarding instead of rare.
+     */
+    fun chart(picked: NoteMap.Picked, difficulty: Int, density: Int = NoteMap.density): NoteMap.Picked {
         val level = at(difficulty)
-        val kept = picked.keep(NoteMap.spread(picked.timesMs, picked.strength, picked.holdMs, NOTE_SHARE[level], MIN_GAP_MS[level]))
+        val every = density >= 3
+        val share = if (every) 1f else NOTE_SHARE[level]
+        val minGap = if (every) EVERY_MIN_GAP_MS[level] else MIN_GAP_MS[level]
+        val kept = if (every && minGap <= 0L) picked else picked.keep(NoteMap.spread(picked.timesMs, picked.strength, picked.holdMs, share, minGap))
         val holds = kept.holdMs.copyOf()
-        holds.indices.filter { holds[it] > 0 }.sortedByDescending { kept.strength[it] }.drop(holds.size / 3).forEach { holds[it] = 0 }
+        val activeHolds = holds.indices.filter { holds[it] > 0 }.sortedByDescending { kept.strength[it] }
+        val keepHolds = when {
+            every -> activeHolds.size
+            level == 0 -> (activeHolds.size * 2) / 5
+            else -> (activeHolds.size * 3) / 5
+        }
+        activeHolds.drop(keepHolds).forEach { holds[it] = 0 }
         return NoteMap.Picked(kept.timesMs, kept.strength, holds, kept.band)
     }
 

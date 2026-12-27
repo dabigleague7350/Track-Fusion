@@ -157,15 +157,17 @@ internal fun GameMenuCard(title: String, intro: Boolean, onStart: () -> Unit, on
                 // Round 12: the same options as the start screen's Settings tab (GameOptions), as full-width
                 // grids under left-aligned headings; the old centred chip rows overflowed the card.
                 val accent = Color(0xFF167CF1)
+                val menuCtx = androidx.compose.ui.platform.LocalContext.current
+                androidx.compose.runtime.LaunchedEffect(Unit) { GameOptions.ensureLoaded(menuCtx) }
                 GameOptionHeading(stringResource(R.string.game_difficulty))
-                GameOptionGrid(GameOptions.difficultyLabels(), settings.beatDifficulty, accent, { GameOptions.setDifficulty(container.store, it) })
+                GameOptionGrid(GameOptions.difficultyLabels(), settings.beatDifficulty, accent, { GameOptions.setDifficulty(container.store, it) }, lines = GameOptions.difficultyHints())
                 Text(stringResource(R.string.game_combo_multiplier_ceiling, GameOptions.maximumComboMultiplier(settings.beatDifficulty)), color = Color.White.copy(alpha = 0.76f), style = MaterialTheme.typography.labelSmall)
                 GameOptionHeading(stringResource(R.string.game_bubbles_follow))
-                GameOptionGrid(GameOptions.focusLabels(), settings.beatTuneFocus, accent, { GameOptions.setFocus(container.store, it) })
+                GameOptionGrid(GameOptions.focusLabels(), settings.beatTuneFocus, accent, { GameOptions.setFocus(container.store, it) }, lines = GameOptions.focusHints())
                 GameOptionHeading(stringResource(R.string.game_approach_speed))
-                GameOptionGrid(GameOptions.approachLabels(), settings.beatApproach, accent, { GameOptions.setApproach(container.store, it) })
+                GameOptionGrid(GameOptions.approachLabels(), settings.beatApproach, accent, { GameOptions.setApproach(container.store, it) }, lines = GameOptions.approachHints())
                 GameOptionHeading(stringResource(R.string.game_note_density))
-                GameOptionGrid(GameOptions.densityLabels(), settings.beatDensity, accent, { GameOptions.setDensity(container.store, it) })
+                GameOptionGrid(GameOptions.densityLabels(), settings.beatDensity, accent, { GameOptions.setDensity(container.store, it) }, lines = GameOptions.densityHints())
                 var syncOffset by remember(settings.beatSyncMs) { mutableFloatStateOf(settings.beatSyncMs.toFloat()) }
                 Text(
                     stringResource(R.string.game_sound_timing, (if (syncOffset.toInt() > 0) "+" else "") + syncOffset.toInt()),
@@ -186,6 +188,8 @@ internal fun GameMenuCard(title: String, intro: Boolean, onStart: () -> Unit, on
                 )
                 // Display switches live on the menu before a game, not in the pause menu.
                 if (intro) {
+                    Toggle("Special power-ups", GameOptions.powerUpsOn) { on -> GameOptions.setPowerUps(menuCtx, on) }
+                    Toggle("Relaxed mode (no combo breaks)", GameOptions.relaxMode) { on -> GameOptions.setRelaxMode(menuCtx, on) }
                     Toggle(stringResource(R.string.game_toggle_score), settings.beatShowHud) { on -> container.store.update { it.copy(beatShowHud = on) } }
                     Toggle(stringResource(R.string.game_toggle_judgement), settings.beatShowJudgement) { on -> container.store.update { it.copy(beatShowJudgement = on) } }
                     Toggle(stringResource(R.string.game_toggle_result), settings.beatResultCard) { on -> container.store.update { it.copy(beatResultCard = on) } }
