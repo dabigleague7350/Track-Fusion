@@ -913,7 +913,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             fit = false,
                             onAspect = { videoAspect = it },
                             songPosition = positionState,
-                            syncToSong = activeWallpaper?.syncToSong == true,
+                            syncToSong = activeWallpaper?.syncToSong ?: settings.videoFollowsSong,
                             videoOffsetMs = activeWallpaper?.startOffsetMs ?: 0L,
                             songStartMs = activeWallpaper?.songStartMs ?: 0L,
                             // The wallpaper opacity setting: 100% is the video as it is, lower lets the cover show through.

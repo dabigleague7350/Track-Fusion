@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,8 +45,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -91,7 +91,16 @@ fun GameStartScreen(
     }
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.30f), Color.Black.copy(alpha = 0.55f))))) {
+    Box(Modifier.fillMaxSize()) {
+        if (tab == 1) {
+            TestAlbumBackdrop()
+        } else {
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.30f), Color.Black.copy(alpha = 0.55f)))
+                )
+            )
+        }
         Column(
             Modifier
                 .align(Alignment.TopCenter)
@@ -180,6 +189,8 @@ fun GameStartScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
+                // Keep the bundled test-song artwork completely original: no tint, crop overlay,
+                // glass shards, or generated replacement is applied to the source image.
                 Box(
                     Modifier
                         .size(216.dp)
@@ -358,6 +369,59 @@ private fun GameStartTabs(selected: Int, accent: Color, onSelect: (Int) -> Unit)
         }
     }
 }
+
+/** The original bundled photo, graded as a dark violet/blue glass-album scene. */
+@Composable
+private fun TestAlbumBackdrop() {
+    val midnightGrade = remember {
+        ColorFilter.colorMatrix(ColorMatrix().apply {
+            setToSaturation(0.78f)
+        })
+    }
+    Box(Modifier.fillMaxSize().background(Color(0xFF080912))) {
+        Image(
+            painter = painterResource(R.drawable.minigame_cover),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            colorFilter = midnightGrade,
+            modifier = Modifier.fillMaxSize().alpha(0.30f),
+        )
+        Canvas(Modifier.fillMaxSize()) {
+            val navy = Color(0xFF080912)
+            drawRect(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        navy.copy(alpha = 0.42f),
+                        Color(0xFF11152C).copy(alpha = 0.62f),
+                        Color(0xFF190E2B).copy(alpha = 0.80f),
+                    ),
+                    startY = 0f,
+                    endY = size.height,
+                )
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0xFF8A5BEA).copy(alpha = 0.24f), Color.Transparent),
+                    center = Offset(size.width * 0.82f, size.height * 0.18f),
+                    radius = size.maxDimension * 0.58f,
+                ),
+                radius = size.maxDimension * 0.58f,
+                center = Offset(size.width * 0.82f, size.height * 0.18f),
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0xFF4A6FD0).copy(alpha = 0.18f), Color.Transparent),
+                    center = Offset(size.width * 0.10f, size.height * 0.78f),
+                    radius = size.maxDimension * 0.46f,
+                ),
+                radius = size.maxDimension * 0.46f,
+                center = Offset(size.width * 0.10f, size.height * 0.78f),
+            )
+        }
+    }
+}
+
+/** Test-song artwork is rendered directly from the bundled original resource above. */
 
 @Composable
 internal fun GameButton(text: String, filled: Boolean, accent: Color, onClick: () -> Unit) {

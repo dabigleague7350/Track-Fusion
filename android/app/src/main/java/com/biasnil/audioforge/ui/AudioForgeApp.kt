@@ -827,8 +827,8 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
         // Round 8: no cover art behind a minigame or in Clear mode any more. The game keeps the look's own
         // background, so the bubbles sit on the theme and nothing loud is going on behind them.
         //
-        // Ray tracing: a lit-scene pass over whatever look is on -- a still light, volumetric rays, specular
-        // reflections, a lens flare and bounce light. It never repaints the screen; it only adds light on top of it.
+        // Ray tracing-style lighting pass over the selected look: a moving light, volumetric rays, specular
+        // reflections, lens flare and bounce light. Uses AGSL where supported and a Compose canvas fallback elsewhere.
         NeoLightOverlay(
             light = light,
             accent = accent,

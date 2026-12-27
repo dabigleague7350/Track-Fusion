@@ -304,13 +304,14 @@ private fun WallpaperLayer(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Feeds the soft "mirror" backdrop: a tiny copy of the current frame, about 12 times a second.
+    // Feeds the soft "mirror" backdrop: a tiny copy of the current frame, sampled at about 8 fps.
+    // This keeps the live blur visibly moving without repeatedly readback-blurring the TextureView on the UI thread.
     if (frames != null) {
         LaunchedEffect(frames, playerView, firstFrameShown) {
             val view = playerView ?: return@LaunchedEffect
             if (!firstFrameShown) return@LaunchedEffect
             while (true) {
-                delay(80)
+                delay(125)
                 val texture = view.videoSurfaceView as? TextureView ?: continue
                 val size = player.videoSize
                 if (!texture.isAvailable || size.width <= 0 || size.height <= 0) continue

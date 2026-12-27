@@ -612,6 +612,12 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
                 checked = settings.neoLight,
                 onCheckedChange = { on -> store.update { it.copy(neoLight = on) } },
             )
+            Text(
+                "Adds a moving light source, volumetric rays, glass reflections and touch-responsive highlights over your active theme.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
         }
         if (settings.neoLight) {
             SettingAnchor("appearance.neo_light_quality") {
