@@ -2,6 +2,8 @@ package com.biasnil.audioforge.ui
 
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.layout.Layout
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import android.graphics.Bitmap
@@ -435,7 +437,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             skipPulse = skipPulse,
                             skipDirection = skipDirection,
                             skipTargetMs = skipTargetMs,
-                            footer = { TimeRow(state, seekUi, positionState) },
+                            footer = { BottomScaled { TimeRow(state, seekUi, positionState) } },
                             overlay = if (mix) controls else null,
                         )
                     }
@@ -446,7 +448,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
             }
         }
         val extrasRow: @Composable () -> Unit = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            BottomScaled { Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Extras(
                 keys = extraKeys,
                 onOpenPage = onOpenPage,
@@ -468,7 +470,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                 landscapeOn = NowPlayingRotation.landscape,
                 onToggleLandscape = { NowPlayingRotation.landscape = !NowPlayingRotation.landscape },
             )
-            }
+            } }
         }
 
         // The song's name, sliding the way you skipped. Portrait and landscape show the same block.
@@ -505,7 +507,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
             )
         }
         val bottomNav: @Composable () -> Unit = {
-            BottomNav(
+            BottomScaled { BottomNav(
                 albumEnabled = !track.isRadio,
                 onEqualizer = { onOpenPage(Page.Equalizer) },
                 onAlbum = { onOpenPage(Page.AlbumDetail(track.album)) },
@@ -513,7 +515,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                 gameEnabled = !track.isRadio,
                 onGame = { gamePicker = true },
                 onFind = { showSourceLinks = true },
-            )
+            ) }
         }
 
         // The controls take the live wallpaper's colour while one plays (else the cover's, as before).
@@ -728,7 +730,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     modifier = outer,
                     contentAlignment = Alignment.Center,
                 ) {
-                    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = if (landscape) Alignment.Center else BiasAlignment(0f, -0.6f)) {
                         // Always a 1:1 square, as large as the stage allows, whatever the cover or video shape.
                         val square = minOf(maxWidth - 56.dp, maxHeight) * frameScale
                         // Double tap swaps the square card for the picture's own shape: the video's if one is showing, else the cover's.
@@ -1008,20 +1010,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
 
         if (sleepPicker) SleepTimerDialog { sleepPicker = false }
 
-        if (gamePicker) {
-            AlertDialog(
-                onDismissRequest = { gamePicker = false },
-                title = { Text("Minigames") },
-                text = {
-                    Column {
-                        TextButton(onClick = { gamePicker = false; onOpenPage(Page.BeatGame) }) { Text("Bubbles Beat") }
-                        TextButton(onClick = { gamePicker = false; onOpenPage(Page.BeatTiles) }) { Text("Tiles Bubbles") }
-                        TextButton(onClick = { gamePicker = false; onOpenPage(Page.BeatCatch) }) { Text("Bubbles Orbit") }
-                    }
-                },
-                confirmButton = { TextButton(onClick = { gamePicker = false }) { Text("Close") } },
-            )
-        }
+        if (gamePicker) MinigamesSheet(onDismiss = { gamePicker = false }, onOpenGame = onOpenPage)
 
         if (showSourceLinks) {
             AlertDialog(
@@ -1352,6 +1341,16 @@ private fun SkipButton(icon: ImageVector, description: String, onClick: () -> Un
 /** The playback buttons and their icons are drawn at this share of their base size (6% under the old 0.95). */
 private const val CONTROL_SCALE = 0.893f
 
+/** The time pills, the dock and the bottom bar are drawn this much bigger. */
+private const val BOTTOM_SCALE = 1.05f
+
+/** Draws [content] with every dp and sp in it multiplied by [BOTTOM_SCALE]. */
+@Composable
+private fun BottomScaled(content: @Composable () -> Unit) {
+    val base = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(base.density * BOTTOM_SCALE, base.fontScale), content = content)
+}
+
 /**
  * One transport button: a flat, see-through black disc. It sinks while it is held (a
  * spring, so it overshoots on the way back) and [nudge] makes the icon hop toward where the button takes you.
@@ -1383,8 +1382,7 @@ private fun TransportButton(
                 scaleY = s
             }
             .clip(CircleShape)
-            .background(if (strong) Color.White.copy(alpha = 0.14f) else Color.Transparent)
-            .then(if (strong) Modifier.border(1.5.dp, Color.White.copy(alpha = 0.65f), CircleShape) else Modifier)
+            .background(Color.Black.copy(alpha = if (strong) 0.90f else 0.80f))
             .clickable(interactionSource = interaction, indication = null) {
                 if (nudge != 0.dp) kicked = true
                 onClick()
@@ -1483,7 +1481,7 @@ private fun Controls(
             modifier = Modifier
                 .size((if (dense) 36.dp else 40.dp) * CONTROL_SCALE)
                 .clip(CircleShape)
-                .background(Color.Transparent)
+                .background(ghost)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
@@ -1811,8 +1809,7 @@ private fun Extras(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(30.dp))
-            .background(Color.White.copy(alpha = 0.14f))
-            .border(0.6.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(30.dp))
+            .background(Color.Black.copy(alpha = 0.6f))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

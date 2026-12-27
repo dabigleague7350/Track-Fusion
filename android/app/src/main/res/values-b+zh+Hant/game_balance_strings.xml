@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_run_keeps_rules">本局仍為「%1$s」難度，音符不變。重新開始即可套用新選項。</string>
+</resources>

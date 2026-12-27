@@ -81,18 +81,23 @@ object BeatBubbles {
     const val MIN_NOTES = 10
 
     /**
-     * 0 Easy, 1 Normal, 2 Hard. 3 Expert. Harder levels give more notes, smaller and more scattered bubbles and tighter hit windows.
+     * 0 Easy, 1 Normal, 2 Hard, 3 Extreme. Harder levels give more notes (GameBalance.chart), smaller and more
+     * scattered bubbles and tighter hit windows. This is the setting; a run going on keeps [rules].
      */
     @Volatile
     var difficulty = 0
 
-    private val level get() = difficulty.coerceIn(0, 3)
+    /** The rules of the run going on: a change in the pause menu waits for the next run. */
+    internal var rules by mutableStateOf(RunRules(0, 2, 1))
+        private set
+    private val level get() = if (sessionActive) rules.difficulty else difficulty.coerceIn(0, 3)
+
+    /** Fixes this run's difficulty, notes and density (on Start, after the intro menu). */
+    internal fun lockRules(next: RunRules) { rules = next }
 
     /** Hit windows, measured from the moment the ring closes on the bubble (the same on every level). */
     private val PERFECT_MS: Long get() = when (level) { 0 -> 210L; 1 -> 165L; 3 -> 95L; else -> 125L }
     private val GOOD_MS: Long get() = when (level) { 0 -> 420L; 1 -> 340L; 3 -> 230L; else -> 280L }
-    /** Least time between two bubbles of one playfield; 0 keeps every note. */
-    internal val noteGap: Long get() = when (level) { 0 -> 380L; 1 -> 230L; 3 -> 0L; else -> 120L }
     /** How long the approach ring takes to close (quick: the bubbles are planned from the analysed song). */
     /** 0 slow, 1 normal, 2 fast: how early a bubble shows before its note. */
     @Volatile var approach = 1
@@ -340,12 +345,16 @@ object BeatBubbles {
         return live == 0 || (live == 1 && youngest >= 150L) || (live == 2 && youngest >= 420L)
     }
 
-    /** A hold may come even while another bubble is still out (the one a hold starts after is nearly done). */
-    fun canSpawnHold(side: Int): Boolean {
-        if ((0 until MAX).any { alive[it] && holding[it] && sideOf[it] == side }) return false
+    /**
+     * A planned note does not wait for the bubbles still out: the chart has already thinned the song for the level,
+     * so a slow approach speed (bubbles stay out longer) must not quietly drop notes. Nothing comes over a slide,
+     * and the cap only stops a pile-up.
+     */
+    fun canSpawnNote(side: Int, now: Long): Boolean {
+        if ((0 until MAX).any { alive[it] && holding[it] && sideOf[it] == side }) return false // nothing over a slide
         var live = 0
-        for (j in 0 until MAX) if (alive[j] && born[j] != 0L && sideOf[j] == side && !holding[j]) live++
-        return live <= 1
+        for (j in 0 until MAX) if (alive[j] && born[j] != 0L && sideOf[j] == side && now - born[j] < lifeOf(j)) live++
+        return live < if (rules.density >= 3) 12 else 8
     }
 
     // Where the last bubble of each playfield was (as a share of the field) and which way the path was heading:
@@ -428,6 +437,7 @@ object BeatBubbles {
         n50 = 0
         misses = 0
         holds = 0
+        rules = RunRules(difficulty.coerceIn(0, 3), tuneFocus.coerceIn(0, 3), NoteMap.density.coerceIn(0, 3))
         sessionTitle = title
         sessionActive = true
         for (k in 0..2) { lastXs[k] = 0.5f; lastYs[k] = 0.45f; pathAngles[k] = 0.6f; streamOn[k] = false }
@@ -499,7 +509,7 @@ object BeatBubbles {
         ys[i] = endY[i]
         poppedAt[i] = now
         val bonus = 150 + holdLen[i] / 8
-        score += bonus + bonus * GameOptions.comboBonus(combo, difficulty)
+        score += bonus + bonus * GameOptions.comboBonus(combo, level)
         combo++
         if (combo > maxCombo) maxCombo = combo
         comboPopAt = now
@@ -549,7 +559,7 @@ object BeatBubbles {
         private set
 
     /** The score's combo multiplier; its ceiling follows difficulty from 3x (Easy) up to 10x (Extreme). */
-    val multiplier: Float get() = GameOptions.comboMultiplier(combo, difficulty)
+    val multiplier: Float get() = GameOptions.comboMultiplier(combo, level)
 
     /** The play area: below the score pills and above the Show buttons pill. */
     private const val TOP_FRACTION = 0.17f
@@ -689,7 +699,7 @@ object BeatBubbles {
         val speedBonus = (50f * (1f - (reactionMs / (ringOf(i) * 1.1f)).coerceIn(0f, 1f))).toInt()
         lastHitKind = kind
         lastSpeedBonus = speedBonus
-        score += base + base * GameOptions.comboBonus(combo, difficulty) + speedBonus
+        score += base + base * GameOptions.comboBonus(combo, level) + speedBonus
         combo++
         if (combo > maxCombo) maxCombo = combo
         when (kind) { 3 -> n300++; 2 -> n100++; else -> n50++ }
@@ -855,7 +865,7 @@ private class OnsetDetector {
 private const val DEAD_ZONE_DP = 48
 
 /** The planned notes of one playfield, and how far through them the song is. [side] 0 whole screen, 1 left half, 2 right half. */
-private class BeatLane(val picked: NoteMap.Picked, val side: Int) { var next = 0; var last = -100_000L }
+private class BeatLane(val picked: NoteMap.Picked, val side: Int) { var next = 0 }
 
 /** A note inside a fast passage (a neighbour closer than [BeatBubbles.rushGap]) is part of a stream. */
 private fun isRushNote(times: LongArray, k: Int): Boolean {
@@ -1009,13 +1019,14 @@ private fun BeatBubbleLayer() {
                     val dead = with(density) { DEAD_ZONE_DP.dp.toPx() }
                     BeatBubbles.deadLo = if (land) width / 2f - dead / 2f else Float.NaN
                     BeatBubbles.deadHi = if (land) width / 2f + dead / 2f else Float.NaN
-                    val key = BeatBubbles.tuneFocus.coerceIn(0, 3) * 10 + NoteMap.density * 100 + (if (land) 1 else 0)
+                    val rules = BeatBubbles.rules
+                    val key = rules.focus * 10 + rules.density * 100 + rules.difficulty * 1000 + (if (land) 1 else 0)
                     if (lanes.isEmpty() || key != planKey || found !== lastNotes) {
                         lanes = if (land) {
-                            val (melody, backing) = NoteMap.pickSides(found)
-                            listOf(BeatLane(melody, 1), BeatLane(backing, 2))
+                            val (melody, backing) = NoteMap.pickSides(found, rules.density)
+                            listOf(BeatLane(GameBalance.chart(melody, rules.difficulty), 1), BeatLane(GameBalance.chart(backing, rules.difficulty), 2))
                         } else {
-                            listOf(BeatLane(NoteMap.pick(found, BeatBubbles.tuneFocus.coerceIn(0, 3)), 0))
+                            listOf(BeatLane(GameBalance.chart(NoteMap.pick(found, rules.focus, rules.density), rules.difficulty), 0))
                         }
                         planKey = key
                         lastNotes = found
@@ -1037,15 +1048,12 @@ private fun BeatBubbleLayer() {
                         while (lane.next < times.size &&
                             times[lane.next] - (if (isRushNote(times, lane.next)) rushLeadMs else leadMs) <= pos) {
                             val fast = isRushNote(times, lane.next)
-                            // Easier levels thin the notes out. abs() keeps this right after a seek back.
-                            if (kotlin.math.abs(times[lane.next] - lane.last) < BeatBubbles.noteGap) { lane.next++; continue }
-                            lane.last = times[lane.next]
                             // A long note is a hold: tap as the ring closes and keep the finger on it (amber, dashed).
                             val holdSong = lane.picked.hold(lane.next)
                             val radius = with(density) { (25.dp + 11.dp * lane.picked.strength[lane.next]).toPx() } * BeatBubbles.SIZE_SCALE * BeatBubbles.sizeJitterFactor() * (if (fast) 0.82f else 1f)
                             val (left, right) = fieldOf(lane.side, width, dead)
                             // A held note keeps sounding for [holdSong] ms of the song, which is that much real time divided by the speed.
-                            if (BeatBubbles.canSpawn(lane.side, now, fast) || holdSong > 0 && BeatBubbles.canSpawnHold(lane.side)) {
+                            if (BeatBubbles.canSpawnNote(lane.side, now)) {
                                 BeatBubbles.spawn(width, areaSize.height.toFloat(), radius, left, right, lane.side, (holdSong / rate).toInt(), fast)
                             }
                             lane.next++

@@ -1206,7 +1206,7 @@ private fun MoreList(tabs: List<LibraryTab>, onOpen: (LibraryTab) -> Unit, onOpe
             MoreTile(icon, title, caption, tint, { AeroSounds.play(AeroSounds.Kind.Tap); onOpenPage(page) }, modifier)
         }
     val core = pages + moreSettingsEntries(onOpenPage) +
-        extra("page-Games", "Rhythm games", "Pop bubbles to your songs", AppIcons.Gamepad, Page.BeatGame)
+        extra("page-Games", "Rhythm games", "Pop bubbles to your songs", AppIcons.Gamepad, Page.GameHub)
     val uneven = core.count { MorePageLayout.sectionKey(it.key) == "discover" } % 2 == 1
     val withStats = if (uneven) core + extra("page-Stats", "Listening stats", "What you play most", AppIcons.MusicNote, Page.ListeningStats) else core
     val entries = withStats

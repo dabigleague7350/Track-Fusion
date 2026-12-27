@@ -90,14 +90,9 @@ object BeatCascade {
     var onRunEnded: ((BeatResult) -> Unit)? = null
 
     const val LANES = 4
-    private val windowScale get() = when (BeatBubbles.difficulty.coerceIn(0, 3)) { 0 -> 1.3f; 1 -> 1.1f; 3 -> 0.72f; else -> 0.86f }
-    /** Hit windows in ms either side of the pad: 300 / 100 / 50. */
-    internal val PERFECT_MS: Long get() = (75 * windowScale).toLong()
-    internal val GOOD_MS: Long get() = (140 * windowScale).toLong()
-    internal val OK_MS: Long get() = (210 * windowScale).toLong()
     /** The ring starts closing this long before a tile lands (the same cue as Beat Bubbles). */
     internal const val RING_MS = 460L
-    /** How long a tile takes from the top of the screen to its pad, by difficulty (0 Easy, 1 Normal, 2 Hard). */
+    /** How long a tile takes from the top of the screen to its pad, by difficulty (0 Easy to 3 Extreme). */
     internal fun approachMs(level: Int): Long {
         val base = when (level) { 0 -> 1500L; 1 -> 1250L; 3 -> 800L; else -> 1000L }
         return base * when (BeatBubbles.approach) { 0 -> 135L; 1 -> 115L; 3 -> 82L; else -> 100L } / 100L
@@ -118,7 +113,9 @@ private class CascadePlan(val times: LongArray, val lanes: IntArray, val strengt
 }
 
 /** One run: what has been hit or missed so far and the score. */
-private class CascadeRun(val plan: CascadePlan, val level: Int, val title: String) {
+private class CascadeRun(val plan: CascadePlan, val rules: RunRules, val title: String) {
+    /** Fixed for the whole run: windows, fall time and multiplier all follow the level it started on. */
+    val level: Int get() = rules.difficulty
     val n = plan.times.size
     /** 0 waiting, 1 hit, 2 missed, 3 being held. */
     val state = IntArray(n)
@@ -171,13 +168,13 @@ private fun milestoneFor(c: Int): String = when (c) {
 }
 
 /**
- * Turns the song's catchy notes into falling tiles. Easy thins them out and keeps neighbouring lanes (a calm flow),
- * Normal uses any lane, Hard keeps nearly every note and adds two-lane chords on the strongest ones. Tiles never
- * start before the first one has had its fall.
+ * Turns the song's catchy notes into falling tiles. How many notes a level plays comes from GameBalance, as in
+ * the other games. Easy keeps to neighbouring lanes (a calm flow); the other levels use any lane and add
+ * two-lane chords, more of them the harder it gets. Tiles never start before the first one has had its fall.
  */
-private fun buildPlan(notes: NoteMap.Notes, level: Int, seed: Int, focus: Int): CascadePlan {
-    val picked = NoteMap.pickForFlow(notes, focus.coerceIn(0, 3))
-    val gap = if (NoteMap.density >= 3 && level >= 2) 40L else when (level) { 0 -> 400L; 1 -> 240L; 3 -> 80L; else -> 125L }
+private fun buildPlan(notes: NoteMap.Notes, level: Int, seed: Int, focus: Int, density: Int): CascadePlan {
+    val picked = GameBalance.chart(NoteMap.pickForFlow(notes, focus, density), level)
+    val chord = GameBalance.chordsOn(picked, level)
     val earliest = BeatCascade.approachMs(level) + 500L
     val rng = Random(seed)
     val times = ArrayList<Long>()
@@ -186,17 +183,16 @@ private fun buildPlan(notes: NoteMap.Notes, level: Int, seed: Int, focus: Int): 
     val holds = ArrayList<Int>()
     // A lane that is holding a long tile has nothing else in it until the hold is over.
     val busyUntil = LongArray(BeatCascade.LANES) { -1L }
-    var last = -100_000L
     var prevLane = rng.nextInt(BeatCascade.LANES)
     var repeats = 0
     for (i in picked.timesMs.indices) {
         val tm = picked.timesMs[i]
-        if (tm < earliest || tm - last < gap) continue
+        if (tm < earliest) continue
         val s = picked.strength[i]
         var lane: Int
         var tries = 0
         do {
-            lane = if (level <= 1) (prevLane + rng.nextInt(3) - 1).coerceIn(0, BeatCascade.LANES - 1) else rng.nextInt(BeatCascade.LANES)
+            lane = if (level == 0) (prevLane + rng.nextInt(3) - 1).coerceIn(0, BeatCascade.LANES - 1) else rng.nextInt(BeatCascade.LANES)
             tries++
         } while ((busyUntil[lane] > tm - 120L || (lane == prevLane && repeats >= 1)) && tries < 10)
         if (busyUntil[lane] > tm - 120L) continue
@@ -204,9 +200,7 @@ private fun buildPlan(notes: NoteMap.Notes, level: Int, seed: Int, focus: Int): 
         val hold = picked.hold(i)
         times += tm; lanes += lane; strengths += s; holds += hold
         if (hold > 0) busyUntil[lane] = tm + hold + 200L
-        // A chord on a very strong note (Hard, and rarely Normal), never right after another one or on a hold.
-        val chordAt = if (level >= 3) 0.62f else if (level == 2) 0.78f else if (level == 1) 0.95f else 2f
-        if (hold == 0 && s >= chordAt && tm - last >= gap * 2) {
+        if (chord[i]) {
             var other = rng.nextInt(BeatCascade.LANES)
             if (other == lane) other = (lane + 2) % BeatCascade.LANES
             if (busyUntil[other] <= tm - 120L) {
@@ -214,7 +208,6 @@ private fun buildPlan(notes: NoteMap.Notes, level: Int, seed: Int, focus: Int): 
             }
         }
         prevLane = lane
-        last = tm
     }
     return CascadePlan(times.toLongArray(), lanes.toIntArray(), strengths.toFloatArray(), holds.toIntArray())
 }
@@ -248,7 +241,7 @@ fun BeatCascadePage(onBack: () -> Unit) {
         if (playable && notes == null && track != null) notes = NoteMap.get(appContext, track.uri)
         analysisFinished = true
     }
-    val plan = remember(notes, level, settings.beatTuneFocus, settings.beatDensity) { notes?.let { buildPlan(it, level, track?.uri.hashCode(), settings.beatTuneFocus) } }
+    val plan = remember(notes, level, settings.beatTuneFocus, settings.beatDensity) { notes?.let { buildPlan(it, level, track?.uri.hashCode(), settings.beatTuneFocus, settings.beatDensity) } }
 
     // 0 = ready screen, 1 = playing, 2 = results.
     var phase by remember { mutableIntStateOf(0) }
@@ -309,7 +302,7 @@ fun BeatCascadePage(onBack: () -> Unit) {
         val p = plan ?: return
         val t = track ?: return
         AeroSounds.play(AeroSounds.Kind.Tap)
-        run = CascadeRun(p, level, t.title)
+        run = CascadeRun(p, RunRules(level, settings.beatTuneFocus, settings.beatDensity), t.title)
         result = null
         paused = false
         playback.seekTo(0L)
@@ -349,7 +342,7 @@ fun BeatCascadePage(onBack: () -> Unit) {
             }
             while (r.firstPending < r.n && r.state[r.firstPending] != 0) r.firstPending++
             var i = r.firstPending
-            while (i < r.n && r.plan.times[i] + delayMs + BeatCascade.OK_MS < pos) {
+            while (i < r.n && r.plan.times[i] + delayMs + GameBalance.tileOkMs(r.level) < pos) {
                 if (r.state[i] == 0) {
                     if (r.shield) {
                         r.shield = false
@@ -398,20 +391,21 @@ fun BeatCascadePage(onBack: () -> Unit) {
         val delayMs = 70L + BeatBubbles.syncMs
         r.padFlash[lane] = now
         // The earliest waiting tile of this lane that is inside the windows.
+        val okMs = GameBalance.tileOkMs(r.level)
         var hit = -1
         var i = r.firstPending
         while (i < r.n) {
             val at = r.plan.times[i] + delayMs
-            if (at - BeatCascade.OK_MS > pos) break
-            if (r.state[i] == 0 && r.plan.lanes[i] == lane && abs(pos - at) <= BeatCascade.OK_MS) { hit = i; break }
+            if (at - okMs > pos) break
+            if (r.state[i] == 0 && r.plan.lanes[i] == lane && abs(pos - at) <= okMs) { hit = i; break }
             i++
         }
         if (hit < 0) return // an empty tap costs nothing
         val off = abs(pos - (r.plan.times[hit] + delayMs))
-        val kind = if (off <= BeatCascade.PERFECT_MS) 3 else if (off <= BeatCascade.GOOD_MS) 2 else 1
+        val kind = if (off <= GameBalance.tilePerfectMs(r.level)) 3 else if (off <= GameBalance.tileGoodMs(r.level)) 2 else 1
         val base = when (kind) { 3 -> 300; 2 -> 100; else -> 50 }
         // Speed tiles pay half as much again, and a hit close to the line earns up to 30 more, like a quick bubble.
-        val closeBonus = (30f * (1f - (off / BeatCascade.OK_MS.toFloat()).coerceIn(0f, 1f))).toInt()
+        val closeBonus = (30f * (1f - (off / okMs.toFloat()).coerceIn(0f, 1f))).toInt()
         var pts = base + base * GameOptions.comboBonus(r.combo, r.level) + closeBonus
         if (r.plan.isSpeed(hit)) pts = pts * 3 / 2
         if (r.plan.strength[hit] >= 0.88f) pts += 120
@@ -534,6 +528,7 @@ fun BeatCascadePage(onBack: () -> Unit) {
                     onStart = { paused = false; playback.play() },
                     onRestart = { start() },
                     onQuit = { finish(showCard = true, forceCard = true, stopPlayback = true) },
+                    running = liveRun.rules,
                 )
             }
         } else if (phase == 0) {
@@ -701,7 +696,7 @@ private fun DrawScope.drawCascade(
                 if (y > -r * 2f) {
                     val holdLen = run.plan.holds[i]
                     if (holdLen > 0) drawHoldBar(cx, padY - (ahead + holdLen) / approach * (padY + r), y, r, accent, 0.26f, ring)
-                    val inWindow = abs(ahead) <= BeatCascade.PERFECT_MS
+                    val inWindow = abs(ahead) <= GameBalance.tilePerfectMs(run.level)
                     // The ring closes in over the last RING_MS, like a Beat Bubbles bubble.
                     val ringQ = (1f - ahead / BeatCascade.RING_MS.toFloat()).coerceIn(0f, 1f)
                     if (ahead <= BeatCascade.RING_MS) {

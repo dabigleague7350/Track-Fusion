@@ -137,7 +137,7 @@ internal fun ColourSynced(
             },
     ) {
         if (hasLegacyBase) {
-            LegacySpecialBackdrop(scene, light, null)
+            Box(Modifier.fillMaxSize().cachedLayer()) { LegacySpecialBackdrop(scene, light, null) }
             LiveLayer(light, content)
         } else {
             // Dark Aurora already delegates to its original rich AuroraBackground.

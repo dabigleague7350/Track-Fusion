@@ -104,7 +104,7 @@ fun MetroScene(
     }
 
     Canvas(Modifier.fillMaxSize()) {
-        val t = if (animated) clock.value else 0.3f
+        val t = clock.value
         val w = size.width
         val h = size.height
         val now = sceneNow()
@@ -141,7 +141,7 @@ fun MetroScene(
         // Capsule clouds drifting across.
         val cloud = if (light) Color.White.copy(alpha = 0.92f) else Color(0xFF3A3F86).copy(alpha = 0.85f)
         clouds.take(if (life == 2) 4 else if (life == 1) 3 else 2).forEach { c ->
-            val u = fract(c.x + t * 0.5f)
+            val u = fract(c.x + t)
             val x = -c.size * 2f + (w + c.size * 4f) * u
             val y = h * c.y
             val s = c.size.dp.toPx()
@@ -182,7 +182,7 @@ fun MetroScene(
 
         // Chevron birds.
         if (life > 0) birds.take(if (life == 1) 3 else 5).forEach { b ->
-            val u = fract(t * b.cycles * 0.5f + b.phase)
+            val u = fract(t * ((b.cycles + 1) / 2) + b.phase)
             val base = Offset(-30f + (w + 60f) * u, h * b.y + wv(t, 4f, b.phase) * h * 0.012f)
             val c = base + shy(base, 26.dp.toPx(), now)
             val s = b.size.dp.toPx()
@@ -288,7 +288,7 @@ fun TechnozenScene(
     }
 
     Canvas(Modifier.fillMaxSize()) {
-        val t = if (animated) clock.value else 0.3f
+        val t = clock.value
         val w = size.width
         val h = size.height
         val floorY = h * 0.72f
@@ -381,7 +381,7 @@ fun TechnozenScene(
 
         // Green butterflies.
         if (life > 0) flies.take(if (life == 1) 2 else 4).forEach { b ->
-            val u = fract(t * b.cycles * 0.5f + b.phase)
+            val u = fract(t * ((b.cycles + 1) / 2) + b.phase)
             val base = Offset(w * (0.1f + 0.8f * u) , h * (b.y + wv(t, 3f, b.phase) * 0.05f))
             val c = base + shy(base, 26.dp.toPx(), now)
             butterfly(c, b.size.dp.toPx(), wv(t, 40f, b.phase), if (light) Color(0xFF7ED321) else Color(0xFFB6FF5A))

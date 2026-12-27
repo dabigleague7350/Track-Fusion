@@ -99,10 +99,10 @@ private const val NOVA_MS = 7000L
  * spoke and reaches the ring on its note. The angles never ask for more than a thumb can sweep in the time between
  * two notes. Notes in a fast passage form a sweep: small bubbles on neighbouring angles, tighter on Hard.
  */
-private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, seed: Int): OrbitPlan {
-    val picked = NoteMap.pickForFlow(notes, focus.coerceIn(0, 3))
+private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, density: Int, seed: Int): OrbitPlan {
     val level = difficulty.coerceIn(0, 3)
-    val minGap = if (NoteMap.density >= 3) 40L else when (level) { 0 -> 205L; 1 -> 150L; 3 -> 80L; else -> 105L }
+    val song = NoteMap.pickForFlow(notes, focus, density)
+    val picked = GameBalance.chart(song, level)
     val maxJump = when (level) { 0 -> 1.2f; 1 -> 2.0f; 3 -> 3.4f; else -> 2.9f }
     val rng = Random(seed)
     val times = ArrayList<Long>()
@@ -114,7 +114,6 @@ private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, se
     var dir = 1f
     for (i in picked.timesMs.indices) {
         val tm = picked.timesMs[i]
-        if (tm - last < minGap) continue
         val gapSec = if (times.isEmpty()) 1.5f else (tm - last) / 1000f
         if (tm - last < BeatBubbles.rushGap && times.isNotEmpty()) {
             angle = wrapAngle(angle + 0.46f * dir) // a sweep along the ring
@@ -137,10 +136,10 @@ private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, se
         val after = if (k + 1 < n) times[k + 1] - times[k] else Long.MAX_VALUE
         before < gap || after < gap
     }
-    // Extras: some bubbles spiral in, and bombs fill longer gaps right where the shell just was (catch, then get out).
+    // Extras: some bubbles spiral in, and bombs go into gaps right where the shell just was (catch, then get out).
     val swirlChance = when (level) { 0 -> 0.10f; 1 -> 0.22f; 3 -> 0.50f; else -> 0.35f }
-    val bombChance = when (level) { 0 -> 0.25f; 1 -> 0.40f; 3 -> 0.70f; else -> 0.55f }
-    val bombGap = if (level == 0) 1100L else 700L
+    val bombAfter = GameBalance.hazardsAfter(times.toLongArray(), holds.toIntArray(), level, rng)
+    val goldFrom = GameBalance.goldFrom(song.strength, strengths.toFloatArray())
     val outTimes = ArrayList<Long>()
     val outAngles = ArrayList<Float>()
     val outSpeed = ArrayList<Boolean>()
@@ -153,12 +152,11 @@ private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, se
     }
     for (k in 0 until n) {
         val holdLen = holds[k]
-        val gold = strengths[k] >= 0.90f
+        val gold = strengths[k] >= goldFrom
         val swirl = if (holdLen > 0) 0f else if (gold || rng.nextFloat() < swirlChance) (if (rng.nextBoolean()) 1.3f else -1.3f) else 0f
         add(times[k], angles[k], speed[k] && holdLen == 0, gold, false, swirl, holdLen)
-        val after = times[k] + holdLen
-        if (k >= 3 && k + 1 < n && times[k + 1] - after >= bombGap && rng.nextFloat() < bombChance) {
-            add((after + times[k + 1]) / 2L, angles[k], false, false, true, 0f, 0)
+        if (bombAfter[k]) {
+            add((times[k] + holdLen + times[k + 1]) / 2L, angles[k], false, false, true, 0f, 0)
         }
     }
     return OrbitPlan(
@@ -168,7 +166,7 @@ private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, se
 }
 
 /** One run: what has been caught or missed so far, and the score. */
-private class OrbitRun(val plan: OrbitPlan, val title: String) {
+private class OrbitRun(val plan: OrbitPlan, val title: String, val rules: RunRules) {
     val n = plan.times.size
     /** 0 waiting, 1 caught, 2 missed. */
     val state = IntArray(n)
@@ -245,7 +243,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
     }
     // The plan is only rebuilt when something it depends on changes (and is cheap: it never touches the audio).
     val plan = remember(notes, track?.uri, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity) {
-        notes?.let { buildOrbitPlan(it, settings.beatDifficulty, settings.beatTuneFocus, track?.uri.hashCode()) }
+        notes?.let { buildOrbitPlan(it, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, track?.uri.hashCode()) }
     }
 
     var phase by remember { mutableIntStateOf(0) } // 0 ready, 1 playing, 2 result
@@ -291,7 +289,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
         val p = plan ?: return
         if (p.times.isEmpty()) return
         result = null
-        run = OrbitRun(p, track?.title.orEmpty())
+        run = OrbitRun(p, track?.title.orEmpty(), RunRules(settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity))
         phase = 1
         paused = false
         intro = false
@@ -310,7 +308,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
     fun caught(r: OrbitRun, i: Int, kind: Int, now: Long) {
         when (kind) { 3 -> r.n300++; 2 -> r.n100++; else -> r.n50++ }
         val base = when (kind) { 3 -> 300; 2 -> 100; else -> 50 }
-        var points = base + base * GameOptions.comboBonus(r.combo, settings.beatDifficulty)
+        var points = base + base * GameOptions.comboBonus(r.combo, r.rules.difficulty)
         if (r.plan.speed[i]) points = points * 3 / 2
         if (r.plan.gold[i]) { points *= 2; r.shakeAt = now; r.shakeDp = 6f }
         if (r.inFlow) points = points * 3 / 2
@@ -379,7 +377,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
             val pos = playback.positionMs()
             val now = SystemClock.uptimeMillis()
             val sync = settings.beatSyncMs
-            val half = shellHalf(settings.beatDifficulty)
+            val half = shellHalf(live.rules.difficulty)
             // Update active hold note in Bubbles Orbit
             val hIdx = live.holdActiveIdx
             if (hIdx >= 0) {
@@ -497,8 +495,8 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                 BackHandler(onBack = onBack)
             }
         } else if (phase == 1 && live != null) {
-            val approachMs = when (settings.beatApproach.coerceIn(0, 3)) { 0 -> 1550f; 1 -> 1250f; 3 -> 760f; else -> 980f }
-            val half = shellHalf(settings.beatDifficulty)
+            val approachMs = (when (settings.beatApproach.coerceIn(0, 3)) { 0 -> 1550f; 1 -> 1250f; 3 -> 760f; else -> 980f }) * GameBalance.travel(live.rules.difficulty)
+            val half = shellHalf(live.rules.difficulty)
             val sync = settings.beatSyncMs
             Canvas(
                 Modifier.fillMaxSize().pointerInput(live) {
@@ -833,6 +831,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                     onStart = { paused = false; playback.play() },
                     onRestart = { startRun() },
                     onQuit = { finish(true) },
+                    running = live.rules,
                 )
             }
             BackHandler(enabled = paused) { finish(true) }

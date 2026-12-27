@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_run_keeps_rules">Questa partita resta su %1$s con le sue note. Riavvia per usare le nuove scelte.</string>
+</resources>

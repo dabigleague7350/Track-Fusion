@@ -81,6 +81,14 @@ object NoteMap {
     ) {
         fun hold(i: Int): Int = if (i < holdMs.size) holdMs[i] else 0
         fun band(i: Int): Int = if (i < band.size) band[i] else 2
+
+        /** Only the notes at [indices], which are in time order. */
+        fun keep(indices: IntArray): Picked = Picked(
+            timesMs = LongArray(indices.size) { timesMs[indices[it]] },
+            strength = FloatArray(indices.size) { strength[indices[it]] },
+            holdMs = IntArray(indices.size) { hold(indices[it]) },
+            band = IntArray(indices.size) { band(indices[it]) },
+        )
     }
 
     private val cache = object : LinkedHashMap<String, Notes>(8, 0.75f, true) {
@@ -534,17 +542,22 @@ object NoteMap {
      * Every part of the sound (bass, body, melody, highs) picks its own catchy notes against its own scale, so no
      * single instrument takes over; the parts are then put together. Notes added for the stretches where the song
      * plays on without any peak ([Notes.fill]) are always kept, so the bubbles do not stop while there is sound.
-     * Long notes become holds (see [Picked.holdMs]). The difficulty does not thin the notes out.
+     * Long notes become holds (see [Picked.holdMs]). The difficulty is not applied here: each game thins this
+     * with GameBalance.chart.
      */
-    fun pick(notes: Notes, focus: Int): Picked = pickPart(notes, focus.coerceIn(0, 3), 1, 0)
+    fun pick(notes: Notes, focus: Int, density: Int = this.density): Picked =
+        pickPart(notes, focus.coerceIn(0, 3), 1, 0, density.coerceIn(0, 3))
 
     /**
      * Flow-tuned picker for Bubbles Orbit and Tiles Bubbles (Bubbles Beat keeps [pick] unchanged).
      * Lowers the hold floor so real vocal/synth sustains become playable holds, and turns strong
      * phrase notes separated by a clean gap into rhythmic holds when a song would otherwise spawn few.
      */
-    fun pickForFlow(notes: Notes, focus: Int): Picked {
-        val base = pickPart(notes, focus.coerceIn(0, 3), 1, 0)
+    fun pickForFlow(notes: Notes, focus: Int, density: Int = this.density): Picked {
+        val dense = density.coerceIn(0, 3)
+        // Sparse thins Normal's flow, holds and all: choosing holds after thinning would turn many taps into holds.
+        if (dense == 0) return pickForFlow(notes, focus, 1).let { it.keep(spread(it.timesMs, it.strength, it.holdMs, SPARSE_SHARE, 0L)) }
+        val base = pickPart(notes, focus.coerceIn(0, 3), 1, 0, dense)
         val n = base.timesMs.size
         if (n == 0) return base
         val holds = base.holdMs.copyOf()
@@ -560,7 +573,7 @@ object NoteMap {
             val strong = base.strength[i] >= 0.48f
             if (strong && gap >= 680L) {
                 // Create a satisfying rhythmic hold that ends cleanly before the next note.
-                val maxLen = if (density >= 3) gap - 180L else gap - 220L
+                val maxLen = if (dense >= 3) gap - 180L else gap - 220L
                 val len = maxLen.coerceIn(0L, 1450L).toInt()
                 if (len >= 420) {
                     holds[i] = len
@@ -575,15 +588,97 @@ object NoteMap {
     @Volatile
     var density = 1
 
-    /** Shrinks or stretches the least time between notes: sparse thins them, dense and Everything let more through. */
-    private fun gapScale(focus: Int): Float {
-        val d = when (density.coerceIn(0, 3)) { 0 -> 1.35f; 2 -> 0.72f; 3 -> 0f; else -> 1f }
-        return if (focus == 3) d * 0.7f else d
+    /** Sparse keeps this share of Normal's notes; Dense has this many times as many. */
+    private const val SPARSE_SHARE = 0.70f
+    private const val DENSE_SHARE = 1.25f
+    /** A note Dense adds is at least this far from the ones already there. */
+    private const val DENSE_GAP_MS = 100L
+    /** Notes are weighed in runs of this many, so a busy part of a song stays busier than a quiet one. */
+    private const val SPREAD_BLOCK = 8
+
+    /**
+     * Indices, in time order, of [share] of the notes: taken run by run so the song keeps its shape, holds first
+     * and then the strongest, and never two closer than [minGapMs].
+     */
+    internal fun spread(times: LongArray, strength: FloatArray, holds: IntArray, share: Float, minGapMs: Long): IntArray {
+        val n = times.size
+        val taken = BooleanArray(n)
+        fun held(i: Int) = i < holds.size && holds[i] > 0
+        fun clear(i: Int): Boolean {
+            var j = i - 1
+            while (j >= 0 && times[i] - times[j] < minGapMs) { if (taken[j]) return false; j-- }
+            j = i + 1
+            while (j < n && times[j] - times[i] < minGapMs) { if (taken[j]) return false; j++ }
+            return true
+        }
+        // Holds before anything else, so a note taken just ahead of one can never push it out.
+        for (i in 0 until n) if (held(i) && clear(i)) taken[i] = true
+        var owed = 0f
+        for (start in 0 until n step SPREAD_BLOCK) {
+            val end = min(start + SPREAD_BLOCK, n)
+            owed += (end - start) * share - (start until end).count { taken[it] }
+            val order = (start until end).filter { !taken[it] }.sortedByDescending { strength[it] }
+            for (i in order) {
+                if (owed < 0.5f) break
+                if (!clear(i)) continue
+                taken[i] = true
+                owed -= 1f
+            }
+            // What the gap would not let in is not saved up for a burst later on.
+            if (owed > 1f) owed = 1f
+        }
+        return (0 until n).filter { taken[it] }.toIntArray()
     }
 
-    private fun pickPart(notes: Notes, focus: Int, fillMod: Int, fillRem: Int): Picked {
+    /**
+     * Normal is the plan as found. Sparse keeps the strongest 70% of it and Dense adds up to a quarter more from
+     * what Normal left out, so each Note density setting is a real step. (Changing the gap between notes alone
+     * left Sparse, Normal and Dense within a few notes of each other.)
+     */
+    private fun pickPart(notes: Notes, focus: Int, fillMod: Int, fillRem: Int, density: Int): Picked = when (density) {
+        0 -> detectPart(notes, focus, fillMod, fillRem, 1).let { it.keep(spread(it.timesMs, it.strength, it.holdMs, SPARSE_SHARE, 0L)) }
+        2 -> denser(detectPart(notes, focus, fillMod, fillRem, 1), detectPart(notes, focus, fillMod, fillRem, 3))
+        else -> detectPart(notes, focus, fillMod, fillRem, density)
+    }
+
+    /** [base] plus the strongest notes of [all] that fit between its own, outside its holds. */
+    private fun denser(base: Picked, all: Picked): Picked {
+        val have = base.timesMs.size
+        // A quarter more, but still clearly short of Every when a song has little to spare.
+        var need = (min(have * DENSE_SHARE, have + (all.timesMs.size - have) * 0.7f) - have).toInt()
+        val used = java.util.TreeSet<Long>()
+        for (t in base.timesMs) used.add(t)
+        val holds = base.timesMs.indices.filter { base.hold(it) > 0 }
+        val extra = ArrayList<Int>()
+        for (j in all.timesMs.indices.sortedByDescending { all.strength[it] }) {
+            if (need <= 0) break
+            val t = all.timesMs[j]
+            val before = used.floor(t)
+            val after = used.ceiling(t)
+            if (before != null && t - before < DENSE_GAP_MS) continue
+            if (after != null && after - t < DENSE_GAP_MS) continue
+            if (holds.any { t >= base.timesMs[it] && t < base.timesMs[it] + base.hold(it) + 160L }) continue
+            used.add(t)
+            extra.add(j)
+            need--
+        }
+        // (index, true) is a note of [base]; (index, false) one of [all].
+        val merged = (base.timesMs.indices.map { it to true } + extra.map { it to false })
+            .sortedBy { (i, own) -> if (own) base.timesMs[i] else all.timesMs[i] }
+        return Picked(
+            timesMs = LongArray(merged.size) { val (i, own) = merged[it]; if (own) base.timesMs[i] else all.timesMs[i] },
+            strength = FloatArray(merged.size) { val (i, own) = merged[it]; if (own) base.strength[i] else all.strength[i] },
+            holdMs = IntArray(merged.size) { val (i, own) = merged[it]; if (own) base.hold(i) else 0 },
+            band = IntArray(merged.size) { val (i, own) = merged[it]; if (own) base.band(i) else all.band(i) },
+        )
+    }
+
+    /** The notes of one playfield as found: [density] 1 keeps them apart, 3 lets every one through. */
+    private fun detectPart(notes: Notes, focus: Int, fillMod: Int, fillRem: Int, density: Int): Picked {
         val n = notes.size
-        if (notes.bands.size < VOICES) return pickLegacy(notes, focus)
+        if (notes.bands.size < VOICES) return pickLegacy(notes, focus, density)
+        // Everything lets the parts crowd closer; Every takes the gaps away altogether.
+        val gapScale = if (density >= 3) 0f else if (focus == 3) 0.8f else 1f
         val w = VOICE_WEIGHTS[focus]
         val score = FloatArray(n)
         for (v in 0 until VOICES) {
@@ -592,7 +687,7 @@ object NoteMap {
                 if (notes.fill[i]) 0f
                 else notes.bands[v][i] * w[v] * (0.55f + 0.25f * notes.grid[i] + 0.20f * notes.phrase[i])
             }
-            for (i in chooseIdx(notes.timesMs, catchy, (VOICE_GAP_MS[v] * gapScale(focus)).toInt(), if (focus == 3) 0.05f else 0.10f)) score[i] = max(score[i], catchy[i])
+            for (i in chooseIdx(notes.timesMs, catchy, (VOICE_GAP_MS[v] * gapScale).toInt(), if (focus == 3) 0.05f else 0.10f)) score[i] = max(score[i], catchy[i])
         }
         for (i in 0 until n) if (notes.fill[i] && i % fillMod == fillRem) score[i] = 0.12f
         // Every: each tune that was detected gets its own bubble, however faint.
@@ -650,7 +745,7 @@ object NoteMap {
     }
 
     /** Notes made without the parts (cannot happen with notes from [find]): the old lead / backing mix. */
-    private fun pickLegacy(notes: Notes, focus: Int): Picked {
+    private fun pickLegacy(notes: Notes, focus: Int, density: Int): Picked {
         val n = notes.size
         val catchy = FloatArray(n) { i ->
             val base = when (focus) {
@@ -699,8 +794,8 @@ object NoteMap {
      * Landscape: two playfields, each with its own tune. The left plays the melody (and the body of the chords),
      * the right the rhythm (bass and highs); the notes added for quiet stretches alternate between the two.
      */
-    fun pickSides(notes: Notes): Pair<Picked, Picked> =
-        pickPart(notes, 0, 2, 0) to pickPart(notes, 1, 2, 1)
+    fun pickSides(notes: Notes, density: Int = this.density): Pair<Picked, Picked> =
+        pickPart(notes, 0, 2, 0, density.coerceIn(0, 3)) to pickPart(notes, 1, 2, 1, density.coerceIn(0, 3))
 
     private const val MIN_GAP_MS = 95
     private const val MIN_CATCHY = 0.03f

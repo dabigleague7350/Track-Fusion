@@ -176,16 +176,20 @@ fun ThemeSettings() {
         ) {
             THEME_PACKS.forEach { pack ->
                 val picked = settings.colourStyle == ColourStyle.Custom &&
-                    (settings.accentColor and 0x00FFFFFF) == (pack.accent and 0x00FFFFFF)
+                    (settings.accentColor and 0x00FFFFFF) == (pack.accent and 0x00FFFFFF) &&
+                    settings.extraLook == pack.extraLook &&
+                    settings.frutigerAero == (pack.look == 1) &&
+                    settings.aquaLook == (pack.look == 2) &&
+                    settings.ecoLook == (pack.look == 3)
                 Column(
                     modifier = Modifier
                         .width(104.dp)
                         .clip(RoundedCornerShape(18.dp))
-                        .background(Brush.linearGradient(listOf(Color(pack.accent).copy(alpha = 0.85f), Color(pack.accent).copy(alpha = 0.32f))))
+                        .background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(Color(pack.accent), Color.Black, 0.45f), androidx.compose.ui.graphics.lerp(Color(pack.second), Color.Black, 0.7f))))
                         .aeroGloss(18.dp, strength = 0.7f)
                         .border(
                             width = if (picked) 2.dp else 1.dp,
-                            color = if (picked) Color.White.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.22f),
+                            color = if (picked) Color.White.copy(alpha = 0.9f) else Color.Transparent,
                             shape = RoundedCornerShape(18.dp),
                         )
                         .clickable {

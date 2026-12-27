@@ -107,8 +107,8 @@ fun AuroraScene(
     }
 
     Canvas(Modifier.fillMaxSize()) {
-        val t = if (animated) clock.value else 0.3f
-        val tb = if (animated) bubbleClock.value else 0.2f
+        val t = clock.value
+        val tb = bubbleClock.value
         val w = size.width
         val h = size.height
         val horizon = h * 0.74f
@@ -143,7 +143,7 @@ fun AuroraScene(
 
         // Birds drifting across, scattering from a touch.
         if (life > 0) birds.take(if (life == 1) 3 else 5).forEach { b ->
-            val u = fract(t * b.cycles * 0.5f + b.phase)
+            val u = fract(t * ((b.cycles + 1) / 2) + b.phase)
             val base = Offset(-30f + (w + 60f) * u, h * b.y + wv(t, 4f, b.phase) * h * 0.012f)
             val c = base + shy(base, 24.dp.toPx(), now)
             val s = b.size.dp.toPx()
@@ -166,7 +166,7 @@ fun AuroraScene(
 
         // Snow drifting down and twinkles in the sky.
         if (life > 0) snow.take(if (life == 1) 24 else 46).forEach { m ->
-            val y = h * fract(m.y + t * m.cycles * 0.4f)
+            val y = h * fract(m.y + t * ((m.cycles + 1) / 2))
             val x = w * (m.x + wv(t, 3f, m.phase) * 0.02f)
             drawCircle(Color.White.copy(alpha = 0.8f), radius = m.size.dp.toPx() * 0.8f, center = Offset(x, y))
         }
@@ -276,8 +276,8 @@ fun DarkAeroScene(
     }
 
     Canvas(Modifier.fillMaxSize()) {
-        val t = if (animated) clock.value else 0.3f
-        val tb = if (animated) bubbleClock.value else 0.2f
+        val t = clock.value
+        val tb = bubbleClock.value
         val w = size.width
         val h = size.height
         val horizon = h * 0.62f
@@ -326,7 +326,7 @@ fun DarkAeroScene(
         }
         // Motes rising from the floor.
         if (life > 0) motes.take(if (life == 1) 18 else 36).forEach { m ->
-            val y = h * (1f - fract(m.y + t * m.cycles * 0.5f) * 0.8f)
+            val y = h * (1f - fract(m.y + t * ((m.cycles + 1) / 2)) * 0.8f)
             val x = w * (m.x + wv(t, 2f, m.phase) * 0.015f)
             drawCircle(p.beam.copy(alpha = if (light) 0.5f else 0.55f * (0.5f + 0.5f * wv(t, 5f, m.phase))), radius = m.size.dp.toPx() * 0.7f, center = Offset(x, y))
         }

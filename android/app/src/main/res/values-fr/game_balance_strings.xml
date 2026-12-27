@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_run_keeps_rules">Cette partie reste en %1$s avec ses notes de départ. Recommencer applique tes nouveaux choix.</string>
+</resources>

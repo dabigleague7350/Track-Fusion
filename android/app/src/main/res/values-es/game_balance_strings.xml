@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_run_keeps_rules">Esta partida sigue en %1$s con las mismas notas. Pulsa Reiniciar para usar tus nuevos ajustes.</string>
+</resources>

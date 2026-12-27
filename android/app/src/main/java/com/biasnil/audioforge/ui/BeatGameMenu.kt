@@ -90,6 +90,7 @@ fun BeatGameMenu() {
         BubbleGameMenu.paused = false
     }
     fun start(fromBeginning: Boolean) {
+        BeatBubbles.lockRules(RunRules(settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity))
         BubbleGameMenu.intro = false
         BubbleGameMenu.paused = false
         if (fromBeginning) playback.seekTo(0L)
@@ -122,12 +123,13 @@ fun BeatGameMenu() {
             start(true)
         },
         onQuit = { quit() },
+        running = BeatBubbles.rules.takeIf { !intro },
     )
 }
 
-/** The intro / pause card all the bubble games share. */
+/** The intro / pause card all the bubble games share. [running] is the paused run's rules (null before a run). */
 @Composable
-internal fun GameMenuCard(title: String, intro: Boolean, onStart: () -> Unit, onRestart: () -> Unit, onQuit: () -> Unit, about: String = "") {
+internal fun GameMenuCard(title: String, intro: Boolean, onStart: () -> Unit, onRestart: () -> Unit, onQuit: () -> Unit, about: String = "", running: RunRules? = null) {
     val container = LocalAppContainer.current
     val settings by container.store.settings.collectAsStateWithLifecycle()
     Box(
@@ -187,6 +189,12 @@ internal fun GameMenuCard(title: String, intro: Boolean, onStart: () -> Unit, on
                     Toggle(stringResource(R.string.game_toggle_score), settings.beatShowHud) { on -> container.store.update { it.copy(beatShowHud = on) } }
                     Toggle(stringResource(R.string.game_toggle_judgement), settings.beatShowJudgement) { on -> container.store.update { it.copy(beatShowJudgement = on) } }
                     Toggle(stringResource(R.string.game_toggle_result), settings.beatResultCard) { on -> container.store.update { it.copy(beatResultCard = on) } }
+                }
+                if (running != null && running != RunRules(settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity)) {
+                    Text(
+                        stringResource(R.string.game_run_keeps_rules, GameOptions.difficultyLabels()[running.difficulty.coerceIn(0, 3)]),
+                        color = Color(0xFFFFE27A), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+                    )
                 }
                 Button(
                     onClick = onStart,

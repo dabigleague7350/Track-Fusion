@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_run_keeps_rules">Эта игра продолжается на уровне «%1$s» с прежними нотами. Нажмите «Перезапустить», чтобы применить новые настройки.</string>
+</resources>

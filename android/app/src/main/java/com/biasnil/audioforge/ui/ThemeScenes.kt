@@ -556,14 +556,13 @@ fun SynthwaveBackground(
     tint: Color? = null,
 ) {
     BackdropTouchTimer()
-    val animated = LocalBackdropAnimated.current
     val (clock, _) = rememberSceneClocks("synthwave")
     val path = remember { Path() }
     val stars = remember { starField(77, 46) }
     Canvas(modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        val t = if (animated) clock.value else 0.1f
+        val t = clock.value // holds its frame while paused
         val horizon = h * 0.60f
         val neon = tintMix(if (light) Color(0xFFD6188F) else Color(0xFFFF3D9A), tint, 0.18f)
         val cyan = if (light) Color(0xFF2D6BFF) else Color(0xFF3DE3FF)
@@ -586,7 +585,7 @@ fun SynthwaveBackground(
             }
         }
         // the sun: yellow to pink, the lower half cut into stripes that thin out toward the bottom
-        val r = w * 0.27f
+        val r = minOf(w * 0.27f, h * 0.2f)
         val cy = horizon - r * 0.30f
         val c = Offset(w * 0.5f, cy)
         val sunBrush = Brush.verticalGradient(
@@ -609,6 +608,23 @@ fun SynthwaveBackground(
         path.lineTo(w, horizon)
         path.close()
         drawPath(path, if (light) Color(0xFFE9A3CF) else Color(0xFF1E0541))
+        // palm silhouettes either side of the sun, swaying
+        val palm = if (light) Color(0xFF7A1F6B) else Color(0xFF14002E)
+        for (side in listOf(0.12f, 0.88f)) {
+            val x = w * side
+            val top = Offset(x + w * 0.012f * wv(t, 6f, side), horizon - h * 0.17f)
+            path.reset()
+            path.moveTo(x, horizon + h * 0.05f)
+            path.quadraticBezierTo(x - w * 0.025f, horizon - h * 0.05f, top.x, top.y)
+            drawPath(path, palm, style = Stroke(6.dp.toPx(), cap = StrokeCap.Round))
+            for (k in 0 until 6) {
+                val dx = w * (-0.13f + k * 0.052f)
+                path.reset()
+                path.moveTo(top.x, top.y)
+                path.quadraticBezierTo(top.x + dx * 0.5f, top.y - h * 0.045f, top.x + dx, top.y + h * (if (k in 2..3) -0.02f else 0.025f))
+                drawPath(path, palm, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
+            }
+        }
         // the road: lines run to the vanishing point, and cross lines roll toward the viewer
         drawLine(neon.copy(alpha = 0.9f), Offset(0f, horizon), Offset(w, horizon), strokeWidth = 2.dp.toPx())
         for (i in -10..10) {
@@ -618,7 +634,7 @@ fun SynthwaveBackground(
         }
         val rows = 12
         for (j in 0 until rows) {
-            val p = fract(j / rows.toFloat() + t)
+            val p = fract(j / rows.toFloat() + t * 10f)
             val y = horizon + (h - horizon) * p.pow(2.2f)
             drawLine(cyan.copy(alpha = (if (light) 0.55f else 0.70f) * p.coerceIn(0.1f, 1f)), Offset(0f, y), Offset(w, y), strokeWidth = (0.6f + 1.8f * p).dp.toPx())
         }

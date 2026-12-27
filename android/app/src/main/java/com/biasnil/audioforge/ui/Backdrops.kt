@@ -419,9 +419,9 @@ fun EcoBackground(
     if (listenToTouch) BackdropTouchTimer()
     val turbines = remember {
         listOf(
-            Turbine(0.16f, 0f, 0.17f, 1.0f, 0.0f),
-            Turbine(0.52f, 0f, 0.22f, 1.3f, 0.3f),
-            Turbine(0.85f, 0f, 0.15f, 0.8f, 0.6f),
+            Turbine(0.16f, 0f, 0.17f, 8f, 0.0f),
+            Turbine(0.52f, 0f, 0.22f, 10f, 0.3f),
+            Turbine(0.85f, 0f, 0.15f, 7f, 0.6f),
         )
     }
     val leaves = remember {
@@ -517,6 +517,15 @@ fun EcoBackground(
             }
             drawPath(crest, Color.White.copy(alpha = 0.22f), style = Stroke(2.dp.toPx()))
         }
+        // Wildflowers on the front meadow, painted once so they cost nothing per frame.
+        val petals = listOf(Color.White, Color(0xFFFFE45E), Color(0xFFFF8FB8))
+        for (i in 0 until 46) {
+            val u = (i * 0.618f) % 1f
+            val c = Offset(u * w, (ecoHill(2, u) + 0.015f + 0.075f * ((i * 0.377f) % 1f)) * h)
+            val r = (2 + i % 3).dp.toPx()
+            for (k in 0 until 5) drawCircle(petals[i % 3], r, Offset(c.x + cos(k * 1.2566f) * r, c.y + sin(k * 1.2566f) * r))
+            drawCircle(Color(0xFFFFB300), r * 0.7f, c)
+        }
         if (tint != null) drawRect(tint.copy(alpha = 0.22f))
         if (!light && dimBackground) drawRect(Color(0xFF020F1C).copy(alpha = 0.45f))
     }
@@ -536,7 +545,7 @@ fun EcoBackground(
                 val tb = bubbleClock.value
         val sun = Offset(w * 0.78f, h * 0.17f)
         // The sun's rays, turning very slowly.
-        rotate(degrees = t * 60f, pivot = sun) {
+        rotate(degrees = t * 80f, pivot = sun) {
             for (k in 0 until 9) {
                 val a0 = (k * 40f) * (PI / 180f).toFloat()
                 val a1 = (k * 40f + 13f) * (PI / 180f).toFloat()
@@ -579,9 +588,11 @@ fun EcoBackground(
             shape.lineTo(baseX - 1.5.dp.toPx(), hub.y)
             shape.close()
             drawPath(shape, Color.White.copy(alpha = 0.9f))
+            drawLine(Color(0xFFB9CED8), Offset(baseX + 1.dp.toPx(), baseY), Offset(hub.x + 0.5.dp.toPx(), hub.y), strokeWidth = 1.5.dp.toPx())
+            drawLine(Color(0xFFD5E6EE), hub, Offset(hub.x + 10.dp.toPx(), hub.y + 1.dp.toPx()), strokeWidth = 6.dp.toPx(), cap = StrokeCap.Round)
             val blade = height * 0.55f
             for (k in 0 until 3) {
-                val angle = 2.0 * PI * (t * 6f * turbine.speed + turbine.phase + k / 3.0)
+                val angle = 2.0 * PI * (t * turbine.speed + turbine.phase + k / 3.0)
                 val dx = cos(angle).toFloat()
                 val dy = sin(angle).toFloat()
                 shape.reset()
@@ -600,7 +611,7 @@ fun EcoBackground(
             val cy = h * fall
             val s = leaf.size.dp.toPx()
             translate(cx, cy) {
-                rotate(degrees = (t * 360f * leaf.spin + leaf.phase * 360f), pivot = Offset.Zero) {
+                rotate(degrees = (t * 360f * leaf.spin.toInt() + leaf.phase * 360f), pivot = Offset.Zero) {
                     scale(s * 0.5f, s, pivot = Offset.Zero) {
                         drawPath(unitLeaf, Brush.verticalGradient(listOf(lerp(leaf.green, Color.White, 0.40f), leaf.green, lerp(leaf.green, Color.Black, 0.35f)), startY = -1f, endY = 1f), alpha = 0.95f)
                     }

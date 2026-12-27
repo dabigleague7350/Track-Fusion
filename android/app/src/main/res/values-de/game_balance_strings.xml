@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_run_keeps_rules">Diese Runde bleibt auf %1$s mit ihren bisherigen Noten. „Neu starten“ übernimmt deine neue Auswahl.</string>
+</resources>

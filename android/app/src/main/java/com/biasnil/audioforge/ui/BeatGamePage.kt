@@ -55,9 +55,9 @@ fun BeatGamePage(onBack: () -> Unit, onOpenTiles: () -> Unit, onCloseAll: () -> 
         analysisFinished = true
         NoteMap.get(appContext, MinigamePreview.URI)
     }
-    val status = remember(notes, settings.beatTuneFocus, settings.beatDensity) {
+    val status = remember(notes, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity) {
         notes?.let { found ->
-            val picked = NoteMap.pick(found, settings.beatTuneFocus.coerceIn(0, 3))
+            val picked = GameBalance.chart(NoteMap.pick(found, settings.beatTuneFocus, settings.beatDensity), settings.beatDifficulty)
             val tempo = found.bpm?.let { " \u00B7 %.0f BPM".format(it) } ?: ""
             "${picked.timesMs.size} bubbles$tempo"
         } ?: if (shown != null) "This song can't be analysed: the game follows the live sound." else ""
