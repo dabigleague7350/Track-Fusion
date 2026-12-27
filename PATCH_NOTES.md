@@ -1,35 +1,32 @@
-# Track Fusion — final patch (repository-root layout)
+# Track Fusion — corrected final patch (GitHub Actions compatible)
 
-## Exact target
+## Target
 - Repository: https://github.com/dabigleague7350/Track-Fusion
-- Branch: `main`
-- Verified base commit: `3e9f1b5219b4bfefcc1e6f5a8159f2e8ff941113`
-- Repository root contains `android/` directly. All paths in `patch.diff` and the overlay ZIP are relative to that root.
+- Branch/base checked: `main`
+- Repository root contains `android/` directly. All overlay paths are relative to that root.
 
-## Apply from the repository root
-Run:
+## Important: duplicate intro resource fix
+The repository's `Build APK` workflow unpacks `patch.zip` as an overlay; it does not execute `patch.diff` or process `DELETE_THESE_FILES.txt`. The overlay adds `android/app/src/main/res/raw/bubble_intro.wav`, while the checked-out repository still contains `bubble_intro.mp3`. Android maps both to `R.raw.bubble_intro`, causing the duplicate-resource error.
 
-```bash
-git apply --check /path/to/patch.diff
-git apply /path/to/patch.diff
-```
+This archive now includes a root-level `cleanup_unused.sh`. The existing workflow automatically runs that script after unpacking and before Gradle, removes `android/app/src/main/res/raw/bubble_intro.mp3`, then commits the deletion. The WAV remains as the single `bubble_intro` resource.
 
-Do not put this ZIP or its contents inside a new `Track-Fusion-final-combined-patch/` directory. The source overlay starts at `android/` and belongs directly in the repository root. `patch.diff` includes the deletion of the old MP3 resource and addition of the WAV resource.
+## Installation
+- For the repository's GitHub Actions workflow: place this archive at the repository root as `patch.zip`, then run the Build APK workflow. The workflow unpacks it and runs `cleanup_unused.sh` automatically.
+- For manual local installation: unzip at the repository root, then run `sh cleanup_unused.sh` before building.
+- `patch.diff` remains included for normal `git apply` workflows and contains the tracked-file deletion.
 
 ## Included changes
-- Original richer bubble intro restored, including the layered 568-bubble sequence and timing improvements.
-- Background/ray-light work from the initial patch: responsive light effects, reflections and a lighter fallback path for older Android devices.
-- Wallpaper sync and preview behavior from the initial patch.
-- Sonic album action controls aligned to a consistent accent, shape, fill, outline and icon sizing.
-- Song-row equalizer animation uses the existing audio FFT/visualizer feed rather than timer-only pulsing.
-- Test album cover remains the original `minigame_cover.webp` from the repository. No shattered-glass overlay, recolor or replacement artwork is applied to the cover. Its separate dark violet/blue backdrop remains.
-- Intro audio replaced with a 3.160-second, 44.1 kHz stereo WAV with a softened final 300 ms; the animation duration is synchronized to 3.160 seconds.
-- Removes `android/app/src/main/res/raw/bubble_intro.mp3` and adds `android/app/src/main/res/raw/bubble_intro.wav`. Do not retain both resources with the same Android resource name.
+- Restored richer 568-bubble intro sequence and synchronized intro timing.
+- Responsive background/ray-light effects and a lighter fallback path.
+- Wallpaper sync and preview behavior.
+- Sonic album action-control consistency.
+- Audio-reactive song-row equalizer.
+- Original test-album cover preserved unchanged; separate violet/blue background retained.
+- Intro audio changed to the softened 3.160-second WAV.
+- Explicit removal of the old MP3 resource before Gradle resource merging.
 
 ## Verification
-- The ten edited source files' base Git blob SHAs match the current repository `main` branch as read during preparation.
-- Patch paths start with `android/`, not `Track-Fusion-main/android/`.
-- `git apply --check` passed against a clean extraction of the exact source snapshot.
-- Applying the patch reproduced the final project tree byte-for-byte (443 files); `git diff --check` passed.
-- ZIP integrity test passed.
-- Full Android Gradle build was not run in this environment; Gradle distribution download was unavailable.
+- Confirmed the repository workflow unpacks ZIP overlays and later runs a root `cleanup_unused.sh`.
+- Simulated the exact unpack + cleanup sequence: MP3 removed, WAV retained.
+- ZIP integrity check passed.
+- Full Android build has not yet been rerun after this correction.
