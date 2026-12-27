@@ -567,13 +567,13 @@ fun SynthwaveBackground(
         val neon = tintMix(if (light) Color(0xFFD6188F) else Color(0xFFFF3D9A), tint, 0.18f)
         val cyan = if (light) Color(0xFF2D6BFF) else Color(0xFF3DE3FF)
         // the sky, deep violet to hot pink at the horizon (pastel by day)
-        val skyTop = if (light) Color(0xFFFFEAF6) else Color(0xFF0B0021)
-        val skyMid = if (light) Color(0xFFFFC7E3) else Color(0xFF38095F)
-        val skyLow = if (light) Color(0xFFFFD9A8) else tintMix(Color(0xFFFF3D8B), tint, 0.12f)
+        val skyTop = if (light) Color(0xFF7B4EC9) else Color(0xFF08001A)
+        val skyMid = if (light) Color(0xFFDF6DA8) else Color(0xFF310758)
+        val skyLow = if (light) Color(0xFFFFA96E) else tintMix(Color(0xFFFF3686), tint, 0.12f)
         drawRect(Brush.verticalGradient(listOf(skyTop, skyMid, skyLow), startY = 0f, endY = horizon), size = Size(w, horizon))
         drawRect(
             Brush.verticalGradient(
-                if (light) listOf(Color(0xFFFFE3F1), Color(0xFFFFF4FA)) else listOf(Color(0xFF1C0038), Color(0xFF0B0021)),
+                if (light) listOf(Color(0xFFFFBBE2), Color(0xFFE3D5FF)) else listOf(Color(0xFF1B0036), Color(0xFF08001A)),
                 startY = horizon, endY = h,
             ),
             topLeft = Offset(0f, horizon), size = Size(w, h - horizon),
@@ -592,6 +592,11 @@ fun SynthwaveBackground(
             listOf(Color(0xFFFFE45E), Color(0xFFFF7A59), neon),
             startY = cy - r, endY = cy + r,
         )
+        drawCircle(
+            Brush.radialGradient(listOf(neon.copy(alpha = if (light) 0.42f else 0.48f), Color(0xFFFFA95E).copy(alpha = 0.18f), Color.Transparent), center = c, radius = r * 2.15f),
+            radius = r * 2.15f,
+            center = c,
+        )
         clipRect(0f, cy - r, w, cy) { drawCircle(sunBrush, radius = r, center = c) }
         val sliceH = (horizon - cy) / 6f
         for (k in 0 until 6) {
@@ -608,21 +613,33 @@ fun SynthwaveBackground(
         path.lineTo(w, horizon)
         path.close()
         drawPath(path, if (light) Color(0xFFE9A3CF) else Color(0xFF1E0541))
-        // palm silhouettes either side of the sun, swaying
-        val palm = if (light) Color(0xFF7A1F6B) else Color(0xFF14002E)
-        for (side in listOf(0.12f, 0.88f)) {
+        // fuller palm silhouettes either side of the sun with tapered curved fronds
+        val palm = if (light) Color(0xFF53135C) else Color(0xFF110029)
+        for (side in listOf(0.11f, 0.89f)) {
             val x = w * side
-            val top = Offset(x + w * 0.012f * wv(t, 6f, side), horizon - h * 0.17f)
+            val lean = if (side < 0.5f) -1f else 1f
+            val top = Offset(x + lean * w * 0.02f + w * 0.010f * wv(t, 6f, side), horizon - h * 0.18f)
             path.reset()
-            path.moveTo(x, horizon + h * 0.05f)
-            path.quadraticBezierTo(x - w * 0.025f, horizon - h * 0.05f, top.x, top.y)
-            drawPath(path, palm, style = Stroke(6.dp.toPx(), cap = StrokeCap.Round))
-            for (k in 0 until 6) {
-                val dx = w * (-0.13f + k * 0.052f)
+            path.moveTo(x - 6.dp.toPx(), horizon + h * 0.05f)
+            path.quadraticBezierTo(x + lean * w * 0.03f, horizon - h * 0.06f, top.x - 2.5.dp.toPx(), top.y)
+            path.lineTo(top.x + 2.5.dp.toPx(), top.y)
+            path.quadraticBezierTo(x + lean * w * 0.03f + 4.dp.toPx(), horizon - h * 0.06f, x + 6.dp.toPx(), horizon + h * 0.05f)
+            path.close()
+            drawPath(path, palm)
+            val frondAngles = listOf(-155f, -125f, -95f, -55f, -25f, 10f, 32f)
+            for (k in frondAngles.indices) {
+                val rad = (frondAngles[k] + wv(t, 4f, side + k * 0.13f) * 3f) * (Math.PI / 180.0).toFloat()
+                val flen = w * (if (k % 2 == 0) 0.15f else 0.125f)
+                val tipX = top.x + kotlin.math.cos(rad) * flen
+                val tipY = top.y + kotlin.math.sin(rad) * flen + flen * 0.28f
+                val ctrlX = top.x + kotlin.math.cos(rad) * flen * 0.5f
+                val ctrlY = top.y + kotlin.math.sin(rad) * flen * 0.55f - flen * 0.16f
                 path.reset()
                 path.moveTo(top.x, top.y)
-                path.quadraticBezierTo(top.x + dx * 0.5f, top.y - h * 0.045f, top.x + dx, top.y + h * (if (k in 2..3) -0.02f else 0.025f))
-                drawPath(path, palm, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
+                path.quadraticBezierTo(ctrlX, ctrlY, tipX, tipY)
+                path.quadraticBezierTo(ctrlX, ctrlY + 10.dp.toPx(), top.x, top.y + 3.dp.toPx())
+                path.close()
+                drawPath(path, palm)
             }
         }
         // the road: lines run to the vanishing point, and cross lines roll toward the viewer

@@ -59,7 +59,7 @@ fun NeoLightOverlay(light: Boolean, accent: Color, strength: Float, modifier: Mo
     }
     // The light grows on a curve, and a light window needs a little more of it to show at all.
     val s = strength.coerceIn(0f, 1f)
-    val lit = (s * s * 0.62f * (if (light) 1.25f else 1f)).coerceAtMost(0.7f)
+    val lit = (s * s * 0.44f * (if (light) 0.90f else 1f)).coerceAtMost(0.55f)
     val path = remember { Path() }
     // The light holds still, so it is painted once and that picture is reused. Moving it meant repainting dozens
     // of screen-sized gradients many times a second, which was a large part of the interface lag.
@@ -78,7 +78,7 @@ fun NeoLightOverlay(light: Boolean, accent: Color, strength: Float, modifier: Mo
 
 /** Where the light is: high up and a little right of centre. */
 private fun rayLightPosition(w: Float, h: Float): Offset =
-    Offset(x = w * (0.5f + 0.08f * sin(1.3f)), y = h * (0.15f + 0.06f * sin(0.8f)))
+    Offset(x = w * 0.78f, y = -h * 0.06f)
 
 /** A tiny glass facet: where it is, which way it faces (a unit normal) and how big its flare is. */
 private class Glint(val x: Float, val y: Float, val nx: Float, val ny: Float, val nz: Float, val size: Float, val warm: Boolean)
@@ -122,16 +122,15 @@ private fun DrawScope.drawRayTracedLight(
     val ghosts = when (q) { 0 -> 2; 1 -> 3; 2 -> 4; else -> 5 }
     drawCornerShadow(w, h, light, lit)
     drawBounceLight(source, w, h, accent, warm, lit)
-    drawRayFan(source, w, h, time, warm, lit, rays, path)
+    drawRayFan(source, w, h, time, warm, lit, rays.coerceAtMost(12), path)
     drawBloom(source, w, core, lit)
-    drawGlints(source, w, h, accent, lit, glints)
-    if (q >= 1) drawGhosts(source, w, h, lit, ghosts)
-    if (q >= 2) drawGlassReflection(source, w, h, warm, lit, time)
+    drawGlints(source, w, h, accent, lit, glints.coerceAtMost(24))
+    if (q >= 2) drawGhosts(source, w, h, lit * 0.55f, ghosts.coerceAtMost(3))
 }
 
 private fun DrawScope.drawCornerShadow(w: Float, h: Float, light: Boolean, lit: Float) {
     val k = (lit / 0.62f).coerceIn(0f, 1f)
-    val edge = if (light) 0.07f else 0.22f
+    val edge = if (light) 0.05f else 0.16f
     drawRect(
         Brush.radialGradient(
             0f to Color.Transparent,
@@ -193,7 +192,7 @@ private fun DrawScope.drawRayFan(l: Offset, w: Float, h: Float, time: Float, col
         path.lineTo(l.x + cos(theta - half) * reach, l.y + sin(theta - half) * reach)
         path.lineTo(l.x + cos(theta + half) * reach, l.y + sin(theta + half) * reach)
         path.close()
-        drawPath(path, brush = brush, alpha = a * 0.55f, blendMode = BlendMode.Screen)
+        drawPath(path, brush = brush, alpha = a * 0.18f, blendMode = BlendMode.Screen)
     }
 }
 
@@ -214,19 +213,7 @@ private fun DrawScope.drawBloom(l: Offset, w: Float, colour: Color, lit: Float) 
         center = l,
         blendMode = BlendMode.Screen,
     )
-    val half = w * 0.75f
-    drawRect(
-        Brush.horizontalGradient(
-            0f to Color.Transparent,
-            0.5f to colour.copy(alpha = 0.55f * k),
-            1f to Color.Transparent,
-            startX = l.x - half,
-            endX = l.x + half,
-        ),
-        topLeft = Offset(l.x - half, l.y - 1.2.dp.toPx()),
-        size = Size(half * 2f, 2.4.dp.toPx()),
-        blendMode = BlendMode.Screen,
-    )
+    // Removed the razor-thin horizontal anamorphic streak that cut a visible white line across skies.
 }
 
 /**

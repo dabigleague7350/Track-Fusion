@@ -438,8 +438,11 @@ fun EcoBackground(
         }
     }
     val clouds = remember {
-        val random = Random(23)
-        List(4) { Puff(0.08f + random.nextFloat() * 0.34f, 60f + random.nextFloat() * 60f, random.nextFloat(), 0.22f + random.nextFloat() * 0.14f) }
+        listOf(
+            Puff(0.10f, 52f, 0.08f, 0.32f),
+            Puff(0.18f, 44f, 0.40f, 0.26f),
+            Puff(0.24f, 38f, 0.72f, 0.22f),
+        )
     }
     val pollen = remember {
         val random = Random(77)
@@ -498,36 +501,25 @@ fun EcoBackground(
             listOf(Color(0xFF58B94B), Color(0xFF2F9347)),
             listOf(Color(0xFF3AA043), Color(0xFF1C6B34)),
         )
-        for (layer in 0 until 3) {
-            val hill = Path()
-            val steps = 56
-            hill.moveTo(0f, h)
-            for (i in 0..steps) {
-                val u = i / steps.toFloat()
-                hill.lineTo(u * w, ecoHill(layer, u) * h)
-            }
-            hill.lineTo(w, h)
-            hill.close()
-            drawPath(hill, Brush.verticalGradient(hillColours[layer], startY = (ecoHill(layer, 0.5f) - 0.06f) * h, endY = h))
-            // A soft light along the crest of each hill.
-            val crest = Path()
-            for (i in 0..steps) {
-                val u = i / steps.toFloat()
-                if (i == 0) crest.moveTo(0f, ecoHill(layer, 0f) * h) else crest.lineTo(u * w, ecoHill(layer, u) * h)
-            }
-            drawPath(crest, Color.White.copy(alpha = 0.22f), style = Stroke(2.dp.toPx()))
+        // Draw only the far hill on layer 1; mid & front hills are painted over the turbine bases on layer 2.
+        val farHill = Path()
+        val steps = 56
+        farHill.moveTo(0f, h)
+        for (i in 0..steps) {
+            val u = i / steps.toFloat()
+            farHill.lineTo(u * w, ecoHill(0, u) * h)
         }
-        // Wildflowers on the front meadow, painted once so they cost nothing per frame.
-        val petals = listOf(Color.White, Color(0xFFFFE45E), Color(0xFFFF8FB8))
-        for (i in 0 until 46) {
-            val u = (i * 0.618f) % 1f
-            val c = Offset(u * w, (ecoHill(2, u) + 0.015f + 0.075f * ((i * 0.377f) % 1f)) * h)
-            val r = (2 + i % 3).dp.toPx()
-            for (k in 0 until 5) drawCircle(petals[i % 3], r, Offset(c.x + cos(k * 1.2566f) * r, c.y + sin(k * 1.2566f) * r))
-            drawCircle(Color(0xFFFFB300), r * 0.7f, c)
+        farHill.lineTo(w, h)
+        farHill.close()
+        drawPath(farHill, Brush.verticalGradient(hillColours[0], startY = (ecoHill(0, 0.5f) - 0.06f) * h, endY = h))
+        val farCrest = Path()
+        for (i in 0..steps) {
+            val u = i / steps.toFloat()
+            if (i == 0) farCrest.moveTo(0f, ecoHill(0, 0f) * h) else farCrest.lineTo(u * w, ecoHill(0, u) * h)
         }
-        if (tint != null) drawRect(tint.copy(alpha = 0.22f))
-        if (!light && dimBackground) drawRect(Color(0xFF020F1C).copy(alpha = 0.45f))
+        drawPath(farCrest, Color.White.copy(alpha = 0.22f), style = Stroke(2.dp.toPx()))
+        if (tint != null) drawRect(tint.copy(alpha = 0.14f))
+        if (!light && dimBackground) drawRect(Color(0xFF020F1C).copy(alpha = 0.22f))
     }
 
     // Layer 2: everything that moves.
@@ -540,6 +532,40 @@ fun EcoBackground(
                 center = Offset.Zero,
                 radius = 1f,
             )
+            val fgHillColours = listOf(
+                listOf(Color(0xFF58B94B), Color(0xFF2F9347)),
+                listOf(Color(0xFF3AA043), Color(0xFF1C6B34)),
+            )
+            val fgHills = (1..2).map { layer ->
+                val steps = 56
+                val hill = Path().apply {
+                    moveTo(0f, h)
+                    for (i in 0..steps) {
+                        val u = i / steps.toFloat()
+                        lineTo(u * w, ecoHill(layer, u) * h)
+                    }
+                    lineTo(w, h)
+                    close()
+                }
+                val crest = Path().apply {
+                    for (i in 0..steps) {
+                        val u = i / steps.toFloat()
+                        if (i == 0) moveTo(0f, ecoHill(layer, 0f) * h) else lineTo(u * w, ecoHill(layer, u) * h)
+                    }
+                }
+                val brush = Brush.verticalGradient(fgHillColours[layer - 1], startY = (ecoHill(layer, 0.5f) - 0.06f) * h, endY = h)
+                Triple(hill, crest, brush)
+            }
+            val fgCrestStroke = Stroke(2.dp.toPx())
+            val petals = listOf(Color.White, Color(0xFFFFE45E), Color(0xFFFF8FB8))
+            val flowers = List(42) { i ->
+                val u = (i * 0.618f) % 1f
+                Triple(
+                    Offset(u * w, (ecoHill(2, u) + 0.015f + 0.075f * ((i * 0.377f) % 1f)) * h),
+                    (2 + i % 3).dp.toPx(),
+                    petals[i % 3],
+                )
+            }
             onDrawBehind {
                 val t = clock.value
                 val tb = bubbleClock.value
@@ -558,27 +584,29 @@ fun EcoBackground(
                 drawPath(rayPath, Color(0xFFFFF8C8).copy(alpha = 0.10f))
             }
         }
-        // Clouds drifting across.
+        // Soft puffy clouds drifting smoothly across the upper sky.
         clouds.forEach { cloud ->
             val r = cloud.size.dp.toPx()
-            val x = ((cloud.phase + t) % 1f) * (w + 2f * r) - r
+            val span = w + r * 5.2f
+            val x = ((cloud.phase + t * 0.55f) % 1f) * span - r * 2.6f
             val y = cloud.y * h
             arrayOf(
-                Triple(x - r * 0.7f, y + r * 0.1f, r * 0.75f),
-                Triple(x, y, r),
-                Triple(x + r * 0.8f, y + r * 0.15f, r * 0.7f),
+                Triple(x - r * 1.0f, y + r * 0.14f, r * 0.62f),
+                Triple(x - r * 0.35f, y - r * 0.12f, r * 0.80f),
+                Triple(x + r * 0.35f, y - r * 0.18f, r * 0.86f),
+                Triple(x + r * 1.0f, y + r * 0.08f, r * 0.66f),
             ).forEach { (px, py, pr) ->
                 translate(px, py) {
-                    scale(pr, pr, pivot = Offset.Zero) {
+                    scale(pr, pr * 0.68f, pivot = Offset.Zero) {
                         drawCircle(unitCloudBrush, radius = 1f, center = Offset.Zero, alpha = cloud.alpha)
                     }
                 }
             }
         }
-        // Wind turbines turning on the far hill.
+        // Wind turbines seated deep behind the middle & front hills (poles never float in front of grass).
         turbines.forEach { turbine ->
             val baseX = turbine.x * w
-            val baseY = ecoHill(0, turbine.x) * h + 3.dp.toPx()
+            val baseY = ecoHill(0, turbine.x) * h + h * 0.08f
             val height = turbine.height * h
             val hub = Offset(baseX, baseY - height)
             shape.reset()
@@ -604,6 +632,16 @@ fun EcoBackground(
             }
             drawCircle(Color(0xFFE6F2F7), radius = 4.dp.toPx(), center = hub)
         }
+        // Paint middle & front hills OVER turbine bases so they anchor naturally behind the ridge.
+        fgHills.forEach { (hill, crest, brush) ->
+            drawPath(hill, brush)
+            drawPath(crest, Color.White.copy(alpha = 0.22f), style = fgCrestStroke)
+        }
+        flowers.forEach { (c, r, col) ->
+            for (k in 0 until 5) drawCircle(col, r, Offset(c.x + cos(k * 1.2566f) * r, c.y + sin(k * 1.2566f) * r))
+            drawCircle(Color(0xFFFFB300), r * 0.7f, c)
+        }
+        if (!light && dimBackground) drawRect(Color(0xFF020F1C).copy(alpha = 0.16f))
         // Leaves drifting down, turning as they fall.
         leaves.forEach { leaf ->
             val fall = -0.05f + ((t * leaf.cycles + leaf.phase) % 1f) * 1.1f

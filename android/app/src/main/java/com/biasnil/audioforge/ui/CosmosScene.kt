@@ -56,16 +56,21 @@ fun CosmosBackground(
         val w = size.width
         val h = size.height
         val sky = Brush.verticalGradient(
-            if (light) listOf(Color(0xFFF4EEFF), Color(0xFFE4D8FF), Color(0xFFFFE3D2))
-            else listOf(Color(0xFF05040F), Color(0xFF0E0B2A), Color(0xFF1B1245)),
+            if (light) listOf(Color(0xFFD9C7FF), Color(0xFFC6DCFF), Color(0xFFF4D0F0))
+            else listOf(Color(0xFF04030D), Color(0xFF0C092A), Color(0xFF1F124C)),
         )
         val clouds = listOf(cloudA, cloudB, cloudC)
         val cloudR = w * 0.62f
         val cloudBrushes = clouds.map { Brush.radialGradient(listOf(it.copy(alpha = if (light) 0.32f else 0.34f), Color.Transparent), center = Offset.Zero, radius = cloudR) }
-        val pr = minOf(w, h) * 0.10f
-        val planetLight = lerp(cloudB, Color.White, if (light) 0.55f else 0.25f)
-        val planetDark = if (light) lerp(cloudA, Color(0xFF5A3FA0), 0.45f) else lerp(cloudA, Color.Black, 0.6f)
-        val planetBrush = Brush.radialGradient(listOf(planetLight, planetDark), center = Offset(-pr * 0.4f, -pr * 0.4f), radius = pr * 1.7f)
+        val pr = minOf(w, h) * 0.115f
+        val planetHalo = Brush.radialGradient(
+            listOf(cloudB.copy(alpha = if (light) 0.45f else 0.48f), Color.Transparent),
+            center = Offset.Zero,
+            radius = pr * 2.2f,
+        )
+        val planetLight = lerp(cloudB, Color.White, if (light) 0.42f else 0.28f)
+        val planetDark = if (light) lerp(cloudA, Color(0xFF3E268A), 0.62f) else lerp(cloudA, Color(0xFF08041C), 0.72f)
+        val planetBrush = Brush.radialGradient(listOf(planetLight, planetDark), center = Offset(-pr * 0.4f, -pr * 0.4f), radius = pr * 1.85f)
         val glowCentre = Offset(w * 0.5f, h * 1.02f)
         val glow = Brush.radialGradient(listOf(cloudA.copy(alpha = if (light) 0.40f else 0.30f), Color.Transparent), center = glowCentre, radius = w * 0.9f)
         onDrawBehind {
@@ -103,7 +108,11 @@ fun CosmosBackground(
             // the back half of the ring
             drawOval(Color.White.copy(alpha = 0.22f), topLeft = Offset(pc.x - pr * 2.1f, pc.y - pr * 0.55f), size = Size(pr * 4.2f, pr * 1.1f), style = Stroke(pr * 0.20f))
         }
-        translate(pc.x, pc.y) { drawCircle(planetBrush, pr, Offset.Zero) }
+        translate(pc.x, pc.y) {
+            drawCircle(planetHalo, pr * 2.2f, Offset.Zero)
+            drawCircle(planetBrush, pr, Offset.Zero)
+            drawCircle(Color.White.copy(alpha = 0.28f), pr, Offset.Zero, style = Stroke(1.2.dp.toPx()))
+        }
         rotate(-18f, pc) {
             // the front half of the ring: a thin bright arc across the planet
             drawArc(

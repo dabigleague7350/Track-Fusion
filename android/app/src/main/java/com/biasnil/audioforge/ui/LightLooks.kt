@@ -85,14 +85,12 @@ fun PearlAeroBackground(modifier: Modifier = Modifier, veil: Color = Color.White
         val w = size.width
         val h = size.height
         fun mix(c: Color): Color = if (tint != null) lerp(c, tint, 0.20f) else c
-        drawRect(Brush.verticalGradient(listOf(Color(0xFFFFFFFF), mix(Color(0xFFDCE3EE)), Color(0xFFF4F6FA), mix(Color(0xFFC9D2E0)))))
-        // Glass drops in two corners.
-        for ((k, drop) in listOf(Offset(w * 0.96f, h * 0.06f) to Color(0xFF1E8CFF), Offset(w * 0.02f, h * 0.90f) to Color(0xFFB04CFF)).withIndex()) {
-            val r = w * 0.36f
-            val c = drop.first + Offset(0f, wv(t, 1, k * 0.5f) * h * 0.012f)
-            drawCircle(Brush.radialGradient(listOf(mix(drop.second).copy(alpha = 0.08f), mix(drop.second).copy(alpha = 0.62f)), center = c + Offset(-r * 0.2f, -r * 0.2f), radius = r * 1.3f), radius = r, center = c)
-            drawCircle(Color.White, radius = r, center = c, style = Stroke(2.dp.toPx()))
-            drawCircle(Color.White.copy(alpha = 0.85f), radius = r * 0.12f, center = c + Offset(-r * 0.45f, -r * 0.45f))
+        drawRect(Brush.verticalGradient(listOf(mix(Color(0xFFCEE3FF)), Color(0xFFEEF4FF), mix(Color(0xFFE0D5FF)), mix(Color(0xFFB9D4F6)))))
+        // Soft diffused glass light spheres in corners (no harsh white cutout circles).
+        for ((k, drop) in listOf(Offset(w * 0.92f, h * 0.10f) to Color(0xFF1A84FF), Offset(w * 0.08f, h * 0.88f) to Color(0xFF8B4BFF)).withIndex()) {
+            val r = w * 0.56f
+            val c = drop.first + Offset(0f, wv(t, 1, k * 0.5f) * h * 0.015f)
+            drawCircle(Brush.radialGradient(listOf(mix(drop.second).copy(alpha = 0.42f), mix(drop.second).copy(alpha = 0.12f), Color.Transparent), center = c, radius = r), radius = r, center = c)
         }
         // Silk waves.
         for (i in 0 until 16) {
@@ -128,9 +126,9 @@ fun PearlAeroBackground(modifier: Modifier = Modifier, veil: Color = Color.White
                 val ll = Offset(-0.87f, 0.5f)
                 val ul = Offset(-0.87f, -0.5f)
                 val mid = Offset(0f, 0f)
-                face(up, ur, mid, ul, Color.White, Color(0xFFE3EAF4))
-                face(ul, mid, down, ll, Color(0xFFC3CDDD), Color(0xFFF1F4F9))
-                face(mid, ur, lr, down, Color(0xFF7F8DA6), mix(if (k % 3 == 0) Color(0xFF7FDFFF) else Color(0xFFB7C2D4)))
+                face(up, ur, mid, ul, Color.White, mix(Color(0xFFCEE3FF)))
+                face(ul, mid, down, ll, mix(Color(0xFF6B93D6)), mix(Color(0xFFB9D2F2)))
+                face(mid, ur, lr, down, mix(if (k % 2 == 0) Color(0xFF2B7CE0) else Color(0xFF6C54D9)), mix(if (k % 2 == 0) Color(0xFF6EC8FF) else Color(0xFFC6A6FF)))
             }
         }
         drawRect(veil)

@@ -170,9 +170,61 @@ fun GameStartScreen(
                     SourceLinkButtons(artist = songArtist, title = songTitle, showNote = false)
                 }
             }
-            Spacer(Modifier.height(220.dp))
+            Spacer(Modifier.height(16.dp))
             }
             if (currentTab == 1) {
+            // Dedicated single-song album view for the bundled Audacity test track.
+            val coverShape = RoundedCornerShape(24.dp)
+            Column(
+                Modifier.fillMaxWidth().padding(top = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(
+                    Modifier
+                        .size(216.dp)
+                        .clip(coverShape)
+                        .background(accent.copy(alpha = 0.22f))
+                        .border(
+                            1.5.dp,
+                            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.85f), accent.copy(alpha = 0.55f))),
+                            coverShape,
+                        ),
+                ) {
+                    Image(
+                        painterResource(R.drawable.minigame_cover),
+                        contentDescription = "Audacity cover",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        stringResource(R.string.game_test_song_label),
+                        color = accent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.6.sp,
+                    )
+                    Text("Audacity", color = white, fontSize = 30.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                    Text("Track Fusion · 0:41", color = soft, fontSize = 14.sp, textAlign = TextAlign.Center)
+                }
+                Column(card, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.game_test_song_info), color = soft, fontSize = 12.sp)
+                        Text(gameName, color = lerp(accent, white, 0.55f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        GameStat(stringResource(R.string.game_best_score), if (settings.beatBestScore > 0) "%,d".format(settings.beatBestScore) else "–", white, soft)
+                        GameStat(stringResource(R.string.game_best_combo), if (settings.beatBestCombo > 0) "${settings.beatBestCombo}x" else "–", white, soft)
+                        GameStat(stringResource(R.string.game_best_rank), settings.beatBestRank.ifEmpty { "–" }, if (settings.beatBestRank.isEmpty()) white else rankColour(settings.beatBestRank), soft)
+                    }
+                }
+                GameButton(stringResource(R.string.game_test_action), true, accent) { onTest() }
+                Spacer(Modifier.height(16.dp))
+            }
+            }
+            if (currentTab == 2) {
             // Round 12: every option the in-game menu has, here too, from the same list (GameOptions), so the
             // two menus can never disagree. Cards wrap two per row instead of squeezing four names into one.
             Column(card, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -270,49 +322,14 @@ fun GameStartScreen(
                 }
             }
         }
-        // The test song, slid right down to the very end of the screen: it stays there however long the page is.
-        androidx.compose.animation.AnimatedVisibility(
-            visible = tab == 0,
-            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(MotionTokens.feedbackMs)) +
-                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(MotionTokens.feedbackMs)) { it / 8 },
-            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(MotionTokens.microMs)),
-        ) {
-            val coverShape = RoundedCornerShape(18.dp)
-            Column(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .widthIn(max = 560.dp)
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 10.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color.Black.copy(alpha = 0.62f))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(
-                        Modifier.size(56.dp).clip(coverShape)
-                            .border(1.5.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.8f), accent.copy(alpha = 0.6f))), coverShape),
-                    ) {
-                        Image(painterResource(R.drawable.minigame_cover), contentDescription = "Audacity cover", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.game_test_song_label), color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Text("Audacity \u00B7 Track Fusion", color = white, fontWeight = FontWeight.Bold)
-                        Text(stringResource(R.string.game_test_song_info), color = soft, fontSize = 12.sp)
-                    }
-                }
-                GameButton(stringResource(R.string.game_test_action), false, accent) { onTest() }
-            }
-        }
+        // Test song now lives inside its own dedicated album-style tab above — no floating overlap.
     }
 }
 
 @Composable
 private fun GameStartTabs(selected: Int, accent: Color, onSelect: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).padding(4.dp)) {
-        listOf(stringResource(R.string.game_tab_play), stringResource(R.string.game_tab_settings)).forEachIndexed { index, label ->
+        listOf(stringResource(R.string.game_tab_play), "Test song", stringResource(R.string.game_tab_settings)).forEachIndexed { index, label ->
             val isSelected = index == selected
             val tabFill by androidx.compose.animation.animateColorAsState(
                 targetValue = if (isSelected) accent.copy(alpha = 0.90f) else Color.Transparent,
@@ -336,7 +353,7 @@ private fun GameStartTabs(selected: Int, accent: Color, onSelect: (Int) -> Unit)
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, color = labelColour, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(label, color = labelColour, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, softWrap = false)
             }
         }
     }

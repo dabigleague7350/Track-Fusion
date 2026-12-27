@@ -163,52 +163,35 @@ private fun DrawScope.drawThemeObjects(
             }
         }
         ThemeObjectKind.AERO -> {
-            for (i in 0 until 3) {
-                val x = (cyc(t, 1, i * 0.33f) * 1.4f - 0.2f) * w
-                val y = h * (0.12f + 0.2f * i)
-                val c = shades[3].copy(alpha = 0.16f)
-                drawOval(c, Offset(x, y), Size(w * 0.34f, h * 0.045f))
-                drawOval(c, Offset(x + w * 0.07f, y - h * 0.02f), Size(w * 0.2f, h * 0.05f))
-            }
-            for (i in 0 until 12) {
+            // Subtle drifting sky sparkles only — FrutigerAeroBackground renders the soft upper-sky clouds.
+            for (i in 0 until 10) {
                 val tw = 0.5f + 0.5f * sin(tau * (t * 6f + i * 0.37f))
-                val c = Offset(w * spread(i, 12, 2f), h * ((i * 0.61f + 0.07f) % 1f))
-                val r = w * 0.012f * (0.5f + tw)
-                val col = shades[(i + 3) % 4].copy(alpha = 0.7f * tw)
-                drawLine(col, Offset(c.x - r, c.y), Offset(c.x + r, c.y), strokeWidth = 1.6f)
-                drawLine(col, Offset(c.x, c.y - r), Offset(c.x, c.y + r), strokeWidth = 1.6f)
+                val c = Offset(w * spread(i, 10, 2f), h * ((i * 0.57f + 0.06f) % 0.68f))
+                val r = w * 0.010f * (0.5f + tw)
+                val col = shades[(i + 3) % 4].copy(alpha = 0.55f * tw)
+                drawLine(col, Offset(c.x - r, c.y), Offset(c.x + r, c.y), strokeWidth = 1.4f, cap = StrokeCap.Round)
+                drawLine(col, Offset(c.x, c.y - r), Offset(c.x, c.y + r), strokeWidth = 1.4f, cap = StrokeCap.Round)
             }
         }
         ThemeObjectKind.AURORA -> {
-            for (i in 0 until 3) {
-                val x0 = w * (0.2f + 0.3f * i)
-                val sway = sin(tau * (t * 2f + i * 0.31f)) * w * 0.06f
-                drawRect(
-                    auroraBrushes[i],
-                    topLeft = Offset(x0 + sway - w * 0.09f, h * 0.05f),
-                    size = Size(w * 0.18f, h * 0.55f),
-                )
-            }
+            // Soft radial drift glow & delicate shooting stars (removed hard-edged vertical stripes).
             for (i in 0 until 2) {
                 val f = cyc(t, 3, i * 0.5f)
-                if (f < 0.25f) {
-                    val k = f / 0.25f
-                    val start = Offset(w * (0.9f - 0.5f * i) - k * w * 0.35f, h * (0.08f + 0.12f * i) + k * h * 0.12f)
-                    drawLine(shades[3].copy(alpha = 0.9f * (1f - k)), start, start + Offset(w * 0.10f, -h * 0.03f), strokeWidth = 2.4f, cap = StrokeCap.Round)
+                if (f < 0.24f) {
+                    val k = f / 0.24f
+                    val start = Offset(w * (0.92f - 0.45f * i) - k * w * 0.35f, h * (0.09f + 0.14f * i) + k * h * 0.12f)
+                    drawLine(shades[3].copy(alpha = 0.75f * (1f - k)), start, start + Offset(w * 0.09f, -h * 0.025f), strokeWidth = 2.0f, cap = StrokeCap.Round)
                 }
             }
         }
         ThemeObjectKind.DARK_AERO -> {
-            for (i in 0 until 7) {
+            // Delicate ambient dust motes for Synthwave (removed spinning squares over the sunset/palms).
+            for (i in 0 until 12) {
                 val f = cyc(t, 1 + i % 2, i * 0.14f)
-                val x = w * spread(i, 7, 3f) + sin(tau * (f + i)) * w * 0.03f
-                val y = h * (1.1f - f * 1.25f)
-                val s = w * (0.03f + 0.013f * (i % 3))
-                withTransform({ translate(x, y); rotate(f * 360f * (if (i % 2 == 0) 1f else -1f), Offset.Zero) }) {
-                    drawRect(shades[i % 4].copy(alpha = 0.14f), Offset(-s, -s), Size(s * 2f, s * 2f))
-                    drawRect(shades[(i + 3) % 4].copy(alpha = 0.7f), Offset(-s, -s), Size(s * 2f, s * 2f), style = Stroke(1.6f))
-                    drawLine(Color.White.copy(alpha = 0.5f), Offset(-s * 0.7f, -s * 0.7f), Offset(s * 0.2f, -s * 0.7f), strokeWidth = 1.4f)
-                }
+                val x = w * spread(i, 12, 3f) + sin(tau * (f + i)) * w * 0.02f
+                val y = h * (0.72f - f * 0.70f)
+                val tw = 0.4f + 0.6f * sin(tau * (t * 4f + i * 0.29f)).let { it * it }
+                drawCircle(shades[(i + 3) % 4].copy(alpha = 0.45f * tw), radius = (1.5f + (i % 3)).toFloat().dp.toPx(), center = Offset(x, y))
             }
         }
         ThemeObjectKind.TECHNOZEN -> {

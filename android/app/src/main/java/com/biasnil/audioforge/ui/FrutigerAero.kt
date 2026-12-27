@@ -420,8 +420,11 @@ fun FrutigerAeroBackground(
         List(9) { Bokeh(random.nextFloat(), random.nextFloat(), 16f + random.nextFloat() * 30f, 1 + random.nextInt(3), random.nextFloat()) }
     }
     val clouds = remember {
-        val random = Random(23)
-        List(3) { Cloud(0.05f + random.nextFloat() * 0.6f, 60f + random.nextFloat() * 70f, random.nextFloat(), 0.08f + random.nextFloat() * 0.08f) }
+        listOf(
+            Cloud(0.11f, 54f, 0.10f, 0.34f),
+            Cloud(0.19f, 46f, 0.46f, 0.28f),
+            Cloud(0.25f, 40f, 0.80f, 0.24f),
+        )
     }
     val ribbons = remember {
         listOf(
@@ -523,7 +526,7 @@ fun FrutigerAeroBackground(
                 drawOval(glossBrush, topLeft = Offset(-w * 0.1f, h * 0.86f), size = Size(w * 1.2f, h * 0.13f))
                 drawRect(hazeBrush, topLeft = Offset(0f, h * 0.62f), size = Size(w, h * 0.16f))
                 if (tint != null) drawRect(tint.copy(alpha = 0.22f))
-                if (!light && dimBackground) drawRect(Color(0xFF03122A).copy(alpha = 0.45f))
+                if (!light && dimBackground) drawRect(Color(0xFF03122A).copy(alpha = 0.24f))
             }
         },
     )
@@ -559,16 +562,19 @@ fun FrutigerAeroBackground(
                 val tb = bubbleClock.value
                 clouds.forEach { cloud ->
                     val r = cloud.size.dp.toPx()
-                    val x = ((cloud.phase + t) % 1f) * (w + 2f * r) - r
+                    val span = w + r * 5.2f
+                    val x = ((cloud.phase + t * 0.6f) % 1f) * span - r * 2.6f
                     val y = cloud.y * h
                     val puffs = arrayOf(
-                        Triple(x - r * 0.7f, y + r * 0.1f, r * 0.75f),
-                        Triple(x, y, r),
-                        Triple(x + r * 0.8f, y + r * 0.15f, r * 0.7f),
+                        Triple(x - r * 1.1f, y + r * 0.16f, r * 0.62f),
+                        Triple(x - r * 0.45f, y - r * 0.10f, r * 0.78f),
+                        Triple(x + r * 0.25f, y - r * 0.20f, r * 0.90f),
+                        Triple(x + r * 0.95f, y + r * 0.04f, r * 0.70f),
+                        Triple(x + r * 1.45f, y + r * 0.22f, r * 0.52f),
                     )
                     puffs.forEach { (px, py, pr) ->
                         translate(px, py) {
-                            scale(pr, pr, pivot = Offset.Zero) {
+                            scale(pr, pr * 0.68f, pivot = Offset.Zero) {
                                 drawCircle(unitCloudBrush, radius = 1f, center = Offset.Zero, alpha = cloud.alpha)
                             }
                         }

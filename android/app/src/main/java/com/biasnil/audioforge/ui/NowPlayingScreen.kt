@@ -556,8 +556,6 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     )
                 }
             }
-            // The subtle doodle texture follows the current song backdrop too.
-            CartoonDoodles()
             // A station has no cover to blur: give the page the theme's colour instead of a flat black screen.
             if (track.isRadio && cover == null) {
                 val wash = MaterialTheme.colorScheme.primary

@@ -254,70 +254,150 @@ private fun SettingsSectionContent(section: SettingsSection, onBack: () -> Unit,
     }
 }
 
-/** Games & extras: rhythm games and the Vocal-synth guest options. */
+/** Games & extras: shared rhythm-game preferences, calibration, stats and setup (games launch from the Games hub). */
 @Composable
 private fun ExtrasSettings(onOpenPage: (Page) -> Unit) {
     val store = LocalAppContainer.current.store
     val settings by store.settings.collectAsStateWithLifecycle()
+    val scheme = MaterialTheme.colorScheme
 
-    SettingsGroupLabel("Rhythm games")
-    SettingAnchor("extras.rhythm_games") {
-        SettingsLinkRow("Open Bubbles Beat") { onOpenPage(Page.BeatGame) }
-        SettingsLinkRow("Open Tiles Bubbles") { onOpenPage(Page.BeatTiles) }
-        SettingsLinkRow("Open Bubbles Orbit") { onOpenPage(Page.BeatCatch) }
-    }
-    SettingAnchor("extras.replay_welcome") {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Welcome setup", style = MaterialTheme.typography.titleSmall)
-            NoDescription("Replay language, Home layout and companion choices. Your library and playlists stay untouched.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedButton(
-                onClick = {
-                    store.update { it.copy(onboardingVersion = 0, onboardingComplete = false) }
-                    store.flush()
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("Replay welcome setup") }
+    SettingsGroupLabel("Best run")
+    SettingsGroup {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        if (settings.beatBestScore > 0) "%,d".format(settings.beatBestScore) else "\u2013",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Black,
+                        color = scheme.onSurface,
+                    )
+                    Text(stringResource(R.string.game_best_score), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        if (settings.beatBestCombo > 0) "${settings.beatBestCombo}x" else "\u2013",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Black,
+                        color = scheme.onSurface,
+                    )
+                    Text(stringResource(R.string.game_best_combo), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        settings.beatBestRank.ifEmpty { "\u2013" },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Black,
+                        color = if (settings.beatBestRank.isEmpty()) scheme.onSurface else scheme.primary,
+                    )
+                    Text(stringResource(R.string.game_best_rank), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                }
+            }
+            if (settings.beatBestScore > 0) {
+                HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant.copy(alpha = 0.4f))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(
+                        onClick = { store.update { it.copy(beatBestScore = 0, beatBestCombo = 0, beatBestRank = "") } },
+                    ) { Text("Reset best score") }
+                }
+            }
         }
     }
-    SettingAnchor("extras.beat_hud") {
-        SettingsSwitchRow(
-            label = stringResource(R.string.extras_beat_hud),
-            info = "Your score, combo and accuracy at the top of Clean screen while a song plays.",
-            checked = settings.beatShowHud,
-            onCheckedChange = { on -> store.update { it.copy(beatShowHud = on) } },
-        )
+
+    SettingsGroupLabel("Gameplay defaults")
+    SettingAnchor("extras.rhythm_games") {
+        SettingsGroup {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.game_difficulty), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                SettingsSegments(
+                    options = GameOptions.difficultyLabels(),
+                    selected = settings.beatDifficulty.coerceIn(0, 3),
+                    onSelect = { GameOptions.setDifficulty(store, it) },
+                )
+                HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant.copy(alpha = 0.35f))
+                Text(stringResource(R.string.game_bubbles_follow), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                SettingsSegments(
+                    options = GameOptions.focusLabels(),
+                    selected = settings.beatTuneFocus.coerceIn(0, 3),
+                    onSelect = { GameOptions.setFocus(store, it) },
+                )
+                HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant.copy(alpha = 0.35f))
+                Text(stringResource(R.string.game_approach_speed), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                SettingsSegments(
+                    options = GameOptions.approachLabels(),
+                    selected = settings.beatApproach.coerceIn(0, 3),
+                    onSelect = { GameOptions.setApproach(store, it) },
+                )
+                HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant.copy(alpha = 0.35f))
+                Text(stringResource(R.string.game_note_density), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                SettingsSegments(
+                    options = GameOptions.densityLabels(),
+                    selected = settings.beatDensity.coerceIn(0, 3),
+                    onSelect = { GameOptions.setDensity(store, it) },
+                )
+            }
+        }
     }
-    SettingAnchor("extras.beat_judgement") {
-        SettingsSwitchRow(
-            label = stringResource(R.string.extras_beat_judgement),
-            info = "A 300, 100, 50 or Miss floats up where a bubble was hit or missed.",
-            checked = settings.beatShowJudgement,
-            onCheckedChange = { on -> store.update { it.copy(beatShowJudgement = on) } },
-        )
+
+    SettingsGroupLabel("Audio timing")
+    SettingsGroup {
+        var sync by remember(settings.beatSyncMs) { androidx.compose.runtime.mutableFloatStateOf(settings.beatSyncMs.toFloat()) }
+        val shown = sync.toInt()
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(R.string.game_sound_timing, (if (shown > 0) "+" else "") + shown),
+                style = MaterialTheme.typography.titleSmall,
+                color = scheme.onSurface,
+            )
+            Slider(
+                value = sync,
+                onValueChange = { sync = (it / 10f).toInt() * 10f },
+                onValueChangeFinished = { store.update { it.copy(beatSyncMs = sync.toInt()) } },
+                valueRange = -300f..300f,
+            )
+            Text(
+                "Adjust if Bluetooth or headphones feel early or late.",
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+        }
     }
-    SettingAnchor("extras.beat_result") {
-        SettingsSwitchRow(
-            label = stringResource(R.string.extras_beat_result),
-            info = "When a song ends (or you leave Clean screen), a card shows your rank, score and accuracy.",
-            checked = settings.beatResultCard,
-            onCheckedChange = { on -> store.update { it.copy(beatResultCard = on) } },
-        )
+
+    SettingsGroupLabel("Display")
+    SettingsGroup {
+        SettingAnchor("extras.beat_hud") {
+            SettingsSwitchRow(
+                label = stringResource(R.string.extras_beat_hud),
+                checked = settings.beatShowHud,
+                onCheckedChange = { on -> store.update { it.copy(beatShowHud = on) } },
+            )
+        }
+        SettingsGroupDivider()
+        SettingAnchor("extras.beat_judgement") {
+            SettingsSwitchRow(
+                label = stringResource(R.string.extras_beat_judgement),
+                checked = settings.beatShowJudgement,
+                onCheckedChange = { on -> store.update { it.copy(beatShowJudgement = on) } },
+            )
+        }
+        SettingsGroupDivider()
+        SettingAnchor("extras.beat_result") {
+            SettingsSwitchRow(
+                label = stringResource(R.string.extras_beat_result),
+                checked = settings.beatResultCard,
+                onCheckedChange = { on -> store.update { it.copy(beatResultCard = on) } },
+            )
+        }
     }
-    Text(
-        text = if (settings.beatBestScore > 0) {
-            "Best: %,d \u00B7 %dx combo \u00B7 rank %s".format(settings.beatBestScore, settings.beatBestCombo, settings.beatBestRank.ifEmpty { "-" })
-        } else {
-            "No score yet. Play the preview from Home."
-        },
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-    )
-    if (settings.beatBestScore > 0) {
-        TextButton(
-            onClick = { store.update { it.copy(beatBestScore = 0, beatBestCombo = 0, beatBestRank = "") } },
-            modifier = Modifier.padding(horizontal = 8.dp),
-        ) { Text("Reset best score") }
+
+    SettingsGroupLabel("Setup")
+    SettingAnchor("extras.replay_welcome") {
+        SettingsGroup {
+            SettingsLinkRow("Replay welcome setup") {
+                store.update { it.copy(onboardingVersion = 0, onboardingComplete = false) }
+                store.flush()
+            }
+        }
     }
 }
 

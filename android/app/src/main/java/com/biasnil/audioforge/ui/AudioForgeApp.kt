@@ -713,13 +713,10 @@ private fun PageBackdrop(page: Page?) {
         else -> null
     }
     if (group != null) {
-        Box(Modifier.fillMaxSize()) {
-            CoverBackdrop(
-                track = group.firstOrNull { it.folderCoverUri != null } ?: group.firstOrNull(),
-                modifier = Modifier.fillMaxSize(),
-            )
-            CartoonDoodles()
-        }
+        CoverBackdrop(
+            track = group.firstOrNull { it.folderCoverUri != null } ?: group.firstOrNull(),
+            modifier = Modifier.fillMaxSize(),
+        )
     } else {
         AppBackdrop(Modifier.fillMaxSize())
     }
@@ -791,8 +788,6 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
             ownColour -> ColourBackdrop(accent, light)
             else -> ClassicVinylBackground(light = light, tint = null)
         }
-        // A small, static hand-drawn pattern sits above the scenery and below its particles.
-        CartoonDoodles()
         // Round 9: every look has its own bubbles. The three glass looks (Aero, Aqua, Eco) and Dark Aero
         // paint the field inside their own scenery; the rest get it here, and every look gets its skin.
         // 0 Aero, 1 Aurora, 2 Metro, 3 Dark Aero, 4 Technozen, 5 Eco, 6 Aqua, 7 Classic -- the same order
