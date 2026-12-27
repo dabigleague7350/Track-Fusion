@@ -21,12 +21,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # If patch.zip is in the repo root, unpack it over the project and save the result.
-      - name: Apply patch.zip
+      # Unpacks patch.zip first, then any patch (1).zip, patch (2).zip, patch*.zip in natural order.
+      - name: Apply patch zip(s)
+        shell: bash
         run: |
-          if [ -f patch.zip ]; then
-            unzip -o patch.zip
-            rm patch.zip
+          applied=0
+          apply_one() {
+            local z="$1"
+            echo "Applying: $z"
+            unzip -o "$z"
+            rm -f "$z"
+            applied=1
+          }
+          if [ -f "patch.zip" ]; then
+            apply_one "patch.zip"
+          fi
+          while IFS= read -r -d '' z; do
+            apply_one "$z"
+          done < <(find . -maxdepth 1 -type f -name 'patch*.zip' ! -name 'patch.zip' -print0 | sort -z -V)
+          if [ "$applied" -eq 1 ]; then
             git config user.name "github-actions"
             git config user.email "actions@users.noreply.github.com"
             git add -A
