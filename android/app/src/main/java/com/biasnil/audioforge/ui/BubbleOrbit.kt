@@ -96,7 +96,7 @@ private class OrbitPlan(
 private const val NOVA_MS = 7000L
 
 /**
- * Bubbles Orbit plans: every picked note becomes a bubble that drifts in from the edge of the screen along a
+ * Bubbles Orbit plans: every picked note becomes a bubble that appears on an outer circle, drifts in along a
  * spoke and reaches the ring on its note. The angles never ask for more than a thumb can sweep in the time between
  * two notes. Notes in a fast passage form a sweep: small bubbles on neighbouring angles, tighter on Hard.
  */
@@ -154,7 +154,7 @@ private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, de
     for (k in 0 until n) {
         val holdLen = holds[k]
         val gold = strengths[k] >= goldFrom
-        val swirl = if (holdLen > 0) 0f else if (gold || rng.nextFloat() < swirlChance) (if (rng.nextBoolean()) 1.3f else -1.3f) else 0f
+        val swirl = if (holdLen > 0) 0f else if (gold || rng.nextFloat() < swirlChance) (if (rng.nextBoolean()) 0.6f else -0.6f) else 0f
         add(times[k], angles[k], speed[k] && holdLen == 0, gold, false, swirl, holdLen)
         if (bombAfter[k]) {
             add((times[k] + holdLen + times[k + 1]) / 2L, angles[k], false, false, true, 0f, 0)
@@ -205,7 +205,7 @@ private class OrbitRun(val plan: OrbitPlan, val title: String, val rules: RunRul
 }
 
 /**
- * Bubbles Orbit: steer, don't tap. Bubbles drift in from the edge of the screen and reach a ring around the middle on
+ * Bubbles Orbit: steer, don't tap. Bubbles appear on an outer circle and drift in to a ring around the middle on
  * the beat. Point a finger anywhere and the shell on the ring turns towards it; a bubble that reaches the ring inside
  * the shell is caught, and the closer to the middle of the shell, the better the catch (300 / 100 / 50). Fast passages
  * are quick sweeps of small bubbles. Same menu, options, scoring and result card as the other two games.
@@ -537,10 +537,15 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                 val nova = pos < live.novaUntil
                 // Round 8: centred on the screen and a size smaller, so the whole orbit is in view at once.
                 val ringR = min(w, h) * 0.185f
-                val outer = hypot(w, h) * 0.5f + 60.dp.toPx()
-                // Reserve the status bar, controls and score strip. Notes begin drawing only after
-                // entering the playfield instead of passing translucently underneath the HUD.
+                val noteR = (min(w, h) * 0.052f).coerceIn(18.dp.toPx(), 30.dp.toPx())
+                // The status bar, controls and score strip.
                 val hudBottom = if (settings.beatShowHud) 184.dp.toPx() else 108.dp.toPx()
+                // Every bubble starts on this one circle, inside the sides and below the HUD, so it is in view for
+                // its whole approach, with the same warning time and speed from every direction.
+                val spawnR = maxOf(
+                    minOf(w / 2f, h * CENTRE_Y - hudBottom, h * (1f - CENTRE_Y)) - noteR * 0.55f,
+                    ringR + 72.dp.toPx(),
+                )
                 val gold = Color(0xFFFFE27A)
                 val ringColour = lerp(accent, Color.White, 0.55f)
                 val sinceHit = now - live.lastAt
@@ -663,59 +668,58 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                     val dirY = sin(a)
                     val onRing = Offset(c.x + dirX * ringR, c.y + dirY * ringR)
                     val speed = live.plan.speed[i]
-                    val baseR = (min(w, h) * 0.052f).coerceIn(18.dp.toPx(), 30.dp.toPx()) * (if (speed) 0.78f else 1f)
+                    val baseR = noteR * (if (speed) 0.78f else 1f)
                     when (live.state[i]) {
                         0 -> {
                             val q = (ahead / approachMs).coerceIn(0f, 1f)
-                            val dist = ringR + (outer - ringR) * q
+                            val dist = ringR + (spawnR - ringR) * q
                             val fa = a + live.plan.swirl[i] * q * q
                             val p = Offset(c.x + cos(fa) * dist, c.y + sin(fa) * dist)
-                            val r = baseR * (0.55f + 0.45f * (1f - q))
-                            // Hide each whole note until it clears the HUD; its spoke is hidden with it.
-                            if (p.y - r >= hudBottom) {
-                                if (live.plan.bomb[i]) {
-                                    val hot = if (nova) gold else Color(0xFFFF4D6D)
-                                    drawLine(hot.copy(alpha = 0.25f), onRing, p, strokeWidth = 1.5.dp.toPx())
-                                    val warn = (0.5f + 0.5f * sin(now / 90f))
-                                    drawCircle(hot.copy(alpha = 0.55f + 0.45f * warn), radius = (7f + 4f * (1f - q)).dp.toPx(), center = onRing, style = Stroke(2.5.dp.toPx()))
-                                    drawCircle(hot.copy(alpha = 0.25f), radius = r * 1.5f, center = p)
-                                    for (k in 0 until 8) {
-                                        val spike = k * TAU_F / 8f + now / 220f
-                                        drawLine(hot, p, Offset(p.x + cos(spike) * r * 1.35f, p.y + sin(spike) * r * 1.35f), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
-                                    }
-                                    drawCircle(Color(0xFF1A0B12), radius = r * 0.78f, center = p)
-                                    drawCircle(hot, radius = r * 0.30f, center = p)
-                                } else {
-                                    val colour = when {
-                                        live.plan.gold[i] -> gold
-                                        speed -> Color(0xFF7DE7FF)
-                                        else -> lerp(accent, Color.White, 0.25f)
-                                    }
-                                    // The spoke and its landing mark show where the next few bubbles will arrive.
-                                    if (shownAhead < 4) {
-                                        drawLine(colour.copy(alpha = 0.16f), onRing, p, strokeWidth = 1.5.dp.toPx())
-                                        drawCircle(colour.copy(alpha = 0.30f + 0.5f * (1f - q)), radius = 4.dp.toPx() + 3.dp.toPx() * (1f - q), center = onRing)
-                                        shownAhead++
-                                    }
-                                    val holdLen = live.plan.holds[i]
-                                    if (holdLen > 0) {
-                                        val tailAhead = ahead + holdLen
-                                        val tq = (tailAhead / approachMs).coerceIn(0f, 1.35f)
-                                        val tDist = ringR + (outer - ringR) * tq
-                                        val tp = Offset(c.x + cos(a) * tDist, c.y + sin(a) * tDist)
-                                        drawLine(colour.copy(alpha = 0.48f), p, tp, strokeWidth = r * 1.05f, cap = StrokeCap.Round)
-                                        drawLine(Color.White.copy(alpha = 0.72f), p, tp, strokeWidth = r * 0.34f, cap = StrokeCap.Round)
-                                    }
-                                    drawCircle(Brush.radialGradient(0f to colour.copy(alpha = 0.06f), 0.65f to colour.copy(alpha = 0.20f), 1f to colour.copy(alpha = 0.55f), center = p, radius = r), radius = r, center = p)
-                                    drawGlassBubble(p, r, now / 1000f, i * 0.17f)
-                                    drawCircle(colour.copy(alpha = 0.95f), radius = r, center = p, style = Stroke(2.5.dp.toPx()))
-                                    if (speed) {
-                                        val s = r * 0.30f
-                                        for (k in 0..1) {
-                                            val ox = p.x + (k - 0.5f) * s * 1.1f
-                                            drawLine(Color.White, Offset(ox - s * 0.5f, p.y - s), Offset(ox + s * 0.4f, p.y), strokeWidth = 2.dp.toPx())
-                                            drawLine(Color.White, Offset(ox + s * 0.4f, p.y), Offset(ox - s * 0.5f, p.y + s), strokeWidth = 2.dp.toPx())
-                                        }
+                            // Grows and fades in over the first part of the approach instead of popping up.
+                            val appear = ((1f - q) / 0.18f).coerceIn(0f, 1f)
+                            val r = baseR * (0.55f + 0.45f * (1f - q)) * (0.2f + 0.8f * appear)
+                            if (live.plan.bomb[i]) {
+                                val hot = if (nova) gold else Color(0xFFFF4D6D)
+                                drawLine(hot.copy(alpha = 0.25f * appear), onRing, p, strokeWidth = 1.5.dp.toPx())
+                                val warn = (0.5f + 0.5f * sin(now / 90f))
+                                drawCircle(hot.copy(alpha = (0.55f + 0.45f * warn) * appear), radius = (7f + 4f * (1f - q)).dp.toPx(), center = onRing, style = Stroke(2.5.dp.toPx()))
+                                drawCircle(hot.copy(alpha = 0.25f * appear), radius = r * 1.5f, center = p)
+                                for (k in 0 until 8) {
+                                    val spike = k * TAU_F / 8f + now / 220f
+                                    drawLine(hot.copy(alpha = appear), p, Offset(p.x + cos(spike) * r * 1.35f, p.y + sin(spike) * r * 1.35f), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+                                }
+                                drawCircle(Color(0xFF1A0B12).copy(alpha = appear), radius = r * 0.78f, center = p)
+                                drawCircle(hot.copy(alpha = appear), radius = r * 0.30f, center = p)
+                            } else {
+                                val colour = when {
+                                    live.plan.gold[i] -> gold
+                                    speed -> Color(0xFF7DE7FF)
+                                    else -> lerp(accent, Color.White, 0.25f)
+                                }
+                                // The spoke and its landing mark show where the next few bubbles will arrive.
+                                if (shownAhead < 4) {
+                                    drawLine(colour.copy(alpha = 0.16f * appear), onRing, p, strokeWidth = 1.5.dp.toPx())
+                                    drawCircle(colour.copy(alpha = (0.30f + 0.5f * (1f - q)) * appear), radius = 4.dp.toPx() + 3.dp.toPx() * (1f - q), center = onRing)
+                                    shownAhead++
+                                }
+                                val holdLen = live.plan.holds[i]
+                                if (holdLen > 0) {
+                                    val tailAhead = ahead + holdLen
+                                    val tq = (tailAhead / approachMs).coerceIn(0f, 1f)
+                                    val tDist = ringR + (spawnR - ringR) * tq
+                                    val tp = Offset(c.x + cos(a) * tDist, c.y + sin(a) * tDist)
+                                    drawLine(colour.copy(alpha = 0.48f * appear), p, tp, strokeWidth = r * 1.05f, cap = StrokeCap.Round)
+                                    drawLine(Color.White.copy(alpha = 0.72f * appear), p, tp, strokeWidth = r * 0.34f, cap = StrokeCap.Round)
+                                }
+                                drawCircle(Brush.radialGradient(0f to colour.copy(alpha = 0.06f), 0.65f to colour.copy(alpha = 0.20f), 1f to colour.copy(alpha = 0.55f), center = p, radius = r), radius = r, center = p, alpha = appear)
+                                drawGlassBubble(p, r, now / 1000f, i * 0.17f)
+                                drawCircle(colour.copy(alpha = 0.95f * appear), radius = r, center = p, style = Stroke(2.5.dp.toPx()))
+                                if (speed) {
+                                    val s = r * 0.30f
+                                    for (k in 0..1) {
+                                        val ox = p.x + (k - 0.5f) * s * 1.1f
+                                        drawLine(Color.White.copy(alpha = appear), Offset(ox - s * 0.5f, p.y - s), Offset(ox + s * 0.4f, p.y), strokeWidth = 2.dp.toPx())
+                                        drawLine(Color.White.copy(alpha = appear), Offset(ox + s * 0.4f, p.y), Offset(ox - s * 0.5f, p.y + s), strokeWidth = 2.dp.toPx())
                                     }
                                 }
                             }
@@ -739,8 +743,8 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                             // Currently held note: glowing ribbon shortening smoothly into the ring!
                             val holdLen = live.plan.holds[i].coerceAtLeast(1)
                             val endAhead = live.plan.times[i] + sync + holdLen - pos
-                            val tq = (endAhead / approachMs).coerceIn(0f, 1.35f)
-                            val tDist = ringR + (outer - ringR) * tq
+                            val tq = (endAhead / approachMs).coerceIn(0f, 1f)
+                            val tDist = ringR + (spawnR - ringR) * tq
                             val tp = Offset(c.x + dirX * tDist, c.y + dirY * tDist)
                             val holdCol = if (nova || live.inFlow) gold else lerp(accent, Color.White, 0.35f)
                             drawLine(holdCol.copy(alpha = 0.72f), onRing, tp, strokeWidth = baseR * 1.15f, cap = StrokeCap.Round)
