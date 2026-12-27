@@ -8,9 +8,9 @@ Free music player for Android phones.
 - **Change how the app looks:** Pick between Light and Dark mode, switch between nine animated themes, and customize colors to match your style.
 - **Simple, smooth controls:** Swipe the album cover or tap Previous and Next to change songs, scrub through a track on the waveform bar, and adjust playback speed or volume from small pop up sliders.
 - **Video wallpapers:** Play a looping video behind the player, or set a video to match a specific part of a song.
-- **Home screen widgets:** Control your music straight from your phone's home screen with widgets that keep their buttons in the right order.
+- **Home screen widgets:** Control your music straight from your phone's home screen with widgets.
 - **Built in rhythm games:** Play three minigames Bubbles Orbit, Tiles Bubbles, and Bubbles Beat. All timed to your own songs.
-- **Quick setup:** Choose your language on the first screen and see the app update right away.
+- **Quick setup:** Choose your language and your preferences before starting.
 
 ## How to install
 
