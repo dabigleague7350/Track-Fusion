@@ -187,16 +187,27 @@ object AeroSounds {
         }.start()
     }
 
+    /** Play volumes set from each file's measured loudness, so no effect jumps out or gets lost. */
+    private fun mix(kind: Kind): Float = when (kind) {
+        Kind.PageOpen -> 0.74f
+        Kind.PageClose -> 0.68f
+        Kind.AlbumOpen -> 0.81f
+        Kind.AlbumClose -> 0.89f
+        Kind.SheetOpen -> 0.73f
+        Kind.SheetClose -> 0.77f
+        else -> 1f
+    }
+
     /** [rate] 0.5..2 changes the pitch (and length) a little, so the same sound can play as a short scale. */
     fun play(kind: Kind, rate: Float = 1f) {
         if (!allowed()) return
         when (kind) {
             // Tabs and taps: the glass tick, higher for the taps.
-            Kind.Tab -> playId(keypadId, 0.9f, rate)
+            Kind.Tab -> playId(keypadId, 0.98f, rate)
             // The navigation bar has its own sound now: a water droplet, a little higher for each tab.
-            Kind.Dock -> playId(ids[Kind.Dock] ?: return, 0.9f, rate)
-            Kind.Tap -> playId(keypadId, 0.6f, rate * 1.25f)
-            else -> playId(ids[kind] ?: return, 1f, rate)
+            Kind.Dock -> playId(ids[Kind.Dock] ?: return, 0.75f, rate)
+            Kind.Tap -> playId(keypadId, 0.87f, rate * 1.25f)
+            else -> playId(ids[kind] ?: return, mix(kind), rate)
         }
     }
 
@@ -212,14 +223,14 @@ object AeroSounds {
         if (silenceBubbles || minigameActive || musicNow() || BeatBubbles.gameMode) return rare
         if (rare) {
             // The fanfare is kept exactly as it always was, only a touch quieter like the rest.
-            playId(ids[if (AeroBubbles.lastWasRare) Kind.FanfareRare else Kind.Fanfare] ?: return rare, 0.72f * BUBBLE_GAIN, 1f, gameplay = true)
+            playId(ids[if (AeroBubbles.lastWasRare) Kind.FanfareRare else Kind.Fanfare] ?: return rare, 0.98f, 1f, gameplay = true)
         } else {
             val id = when (kotlin.random.Random.nextInt(3)) {
                 0 -> ids[Kind.Pop1]
                 1 -> ids[Kind.Pop2]
                 else -> ids[Kind.Pop3]
             } ?: return rare
-            playId(id, 0.82f * BUBBLE_GAIN, 0.94f + kotlin.random.Random.nextFloat() * 0.22f, gameplay = true)
+            playId(id, 0.62f, 0.94f + kotlin.random.Random.nextFloat() * 0.22f, gameplay = true)
         }
         return rare
     }

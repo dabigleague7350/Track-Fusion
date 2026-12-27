@@ -110,7 +110,7 @@ fun CleanScreenOverlay() {
                                 .background(onAccent),
                         )
                     } else {
-                        Icon(AppIcons.Fullscreen, contentDescription = "Clear mode", modifier = Modifier.size(22.dp))
+                        Icon(AppIcons.Fullscreen, contentDescription = "Clear mode", modifier = Modifier.size(22.dp), tint = onAccent)
                     }
                 }
             }

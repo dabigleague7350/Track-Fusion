@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -545,6 +546,11 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                 val sinceHit = now - live.lastAt
                 val pulse = if (live.lastAt != 0L && sinceHit in 0L..220L) 1f - sinceHit / 220f else 0f
 
+                for (k in 0 until 60) {
+                    val twinkle = 0.5f + 0.5f * sin(now / 900f + k)
+                    drawCircle(Color.White.copy(alpha = 0.05f + 0.15f * twinkle), radius = (0.7f + (k % 3) * 0.45f).dp.toPx(),
+                        center = Offset((k * 0.754877f) % 1f * w, (k * 0.569840f + 0.13f) % 1f * h))
+                }
                 // Layered radial lighting: a broad ambient halo, a glass edge and a slow breathing inner glow.
                 val breathing = 0.5f + 0.5f * sin(now / 1450f)
                 drawCircle(
@@ -585,6 +591,12 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                 // the song, so the orbit reads as a dial instead of a plain circle.
                 drawCircle(Color.White.copy(alpha = 0.16f), radius = ringR, center = c, style = Stroke(2.dp.toPx()))
                 drawCircle(accent.copy(alpha = 0.35f), radius = ringR + 5.dp.toPx(), center = c, style = Stroke(1.dp.toPx()))
+                drawCircle(
+                    Brush.radialGradient(0f to Color.Transparent, 0.70f to accent.copy(alpha = 0.06f), 1f to accent.copy(alpha = 0.28f), center = c, radius = ringR),
+                    radius = ringR, center = c,
+                )
+                drawArc(Color.White.copy(alpha = 0.30f), 200f, 70f, false, Offset(c.x - ringR * 0.86f, c.y - ringR * 0.86f),
+                    Size(ringR * 1.72f, ringR * 1.72f), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
                 val spin = (pos / 1000f) * 0.18f
                 for (k in 0 until 24) {
                     val a = spin + k * (2.0 * PI / 24)
@@ -694,7 +706,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                                         drawLine(colour.copy(alpha = 0.48f), p, tp, strokeWidth = r * 1.05f, cap = StrokeCap.Round)
                                         drawLine(Color.White.copy(alpha = 0.72f), p, tp, strokeWidth = r * 0.34f, cap = StrokeCap.Round)
                                     }
-                                    drawCircle(colour.copy(alpha = 0.16f), radius = r, center = p)
+                                    drawCircle(Brush.radialGradient(0f to colour.copy(alpha = 0.06f), 0.65f to colour.copy(alpha = 0.20f), 1f to colour.copy(alpha = 0.55f), center = p, radius = r), radius = r, center = p)
                                     drawGlassBubble(p, r, now / 1000f, i * 0.17f)
                                     drawCircle(colour.copy(alpha = 0.95f), radius = r, center = p, style = Stroke(2.5.dp.toPx()))
                                     if (speed) {
@@ -781,8 +793,16 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                     )
                     drawArc(gold.copy(alpha = 0.92f), startDeg + 180f, sweepDeg, false, topLeft, box,
                         style = Stroke(9.dp.toPx(), cap = StrokeCap.Round))
-                    drawCircle(gold.copy(alpha = 0.35f + 0.24f * novaPulse), radius = novaRadius,
-                        center = c, style = Stroke((1.8f + novaPulse).dp.toPx()))
+                    // Time left: a full circle that drains clockwise from the top, orange for the last 2 s.
+                    val msLeft = live.novaUntil - pos
+                    val left = (msLeft.toFloat() / NOVA_MS).coerceIn(0f, 1f)
+                    val timerR = ringR + 30.dp.toPx()
+                    val timerColour = if (msLeft < 2000L) Color(0xFFFF8A4D) else gold
+                    drawCircle(Color.White.copy(alpha = 0.12f), radius = timerR, center = c, style = Stroke(6.dp.toPx()))
+                    drawArc(timerColour, -90f, 360f * left, false, Offset(c.x - timerR, c.y - timerR), Size(timerR * 2f, timerR * 2f),
+                        style = Stroke(6.dp.toPx(), cap = StrokeCap.Round))
+                    val tip = (-90f + 360f * left) * PI_F / 180f
+                    drawCircle(Color.White, radius = 4.5.dp.toPx(), center = Offset(c.x + cos(tip) * timerR, c.y + sin(tip) * timerR))
                 }
                 val meterR = coreR * 2.35f
                 drawArc(gold, -90f, 360f * live.meter, false, Offset(c.x - meterR, c.y - meterR), Size(meterR * 2f, meterR * 2f), style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
@@ -794,7 +814,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                FilledIconButton(onClick = { finish(true) }) {
+                FilledIconButton(colors = IconButtonDefaults.filledIconButtonColors(containerColor = accent), onClick = { finish(true) }) {
                     Icon(AppIcons.Close, contentDescription = "Finish and show result", tint = Color.White)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -810,7 +830,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                         Text(judgement, color = judgementColor, fontSize = 15.sp, fontWeight = FontWeight.Black)
                     }
                 }
-                FilledIconButton(onClick = { paused = true; playback.pause() }) {
+                FilledIconButton(colors = IconButtonDefaults.filledIconButtonColors(containerColor = accent), onClick = { paused = true; playback.pause() }) {
                     Icon(AppIcons.Pause, contentDescription = "Pause", tint = Color.White)
                 }
             }

@@ -51,7 +51,14 @@ object LinkDownloads {
     suspend fun look(context: Context, url: String): LinkInfo = withContext(Dispatchers.IO) {
         YtDlp.init(context)
         YtDlp.updateOnce(context)
-        YtDlp.list(url.trim())
+        try {
+            YtDlp.list(url.trim())
+        } catch (e: IllegalStateException) {
+            if (e is CancellationException) throw e
+            // An old yt-dlp is the usual reason a link fails: update and try once more.
+            YtDlp.updateOnce(context, force = true)
+            YtDlp.list(url.trim())
+        }
     }
 
     /**

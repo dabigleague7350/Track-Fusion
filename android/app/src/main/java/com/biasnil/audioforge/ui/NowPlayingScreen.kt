@@ -224,7 +224,13 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         val lyricsMode = showLyrics && lyricsAvailable
 
         // Live video wallpaper: the song's own video, else the global one (see WallpaperRepository).
-        val activeWallpaper = if (settings.videoWallpaperEnabled) container.wallpapers.resolveActiveFor(track.uri, positionState.value, settings) else null
+        // Lag fix: the wallpaper is resolved inside a derived state, so the 4 Hz position tick only
+        // invalidates this screen when the answer changes (a song-part boundary), not on every tick.
+        val activeWallpaper by remember(track.uri, settings) {
+            derivedStateOf {
+                if (settings.videoWallpaperEnabled) container.wallpapers.resolveActiveFor(track.uri, positionState.value, settings) else null
+            }
+        }
         val wantedVideo = activeWallpaper?.videoUri ?: if (settings.videoWallpaperEnabled) settings.globalWallpaperUri.ifEmpty { null } else null
         var failedVideos by remember { mutableStateOf(setOf<String>()) }
         val videoUri = wantedVideo?.takeIf { it !in failedVideos }
@@ -442,7 +448,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                         )
                     }
                     if (state.isLongTrack && !track.isRadio) SkipButtons(onSkip = ::skip)
-                    if (container.library.isAudiobook(track.uri)) BookBar(track, positionState.value, onOpenPage)
+                    if (container.library.isAudiobook(track.uri)) BookBarPane(track, positionState, onOpenPage)
                     if (!mix) controls()
                 }
             }
@@ -654,9 +660,9 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             .background(Color.Black.copy(alpha = 0.28f))
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
-                        LyricsContent(
+                        LyricsPane(
                             lyrics = lyrics,
-                            positionMs = positionState.value,
+                            position = positionState,
                             offsetMs = stats[track.uri]?.lyricsOffsetMs ?: 0L,
                             onSeek = playback::seekTo,
                             modifier = Modifier.fillMaxSize(),
@@ -691,9 +697,9 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             TitleBlock(title, subtitle, large = false, modifier = Modifier.weight(1f), onTitle = editorFor(shown), onArtist = artistFor(shown))
                         }
                     }
-                    LyricsContent(
+                    LyricsPane(
                         lyrics = lyrics,
-                        positionMs = positionState.value,
+                        position = positionState,
                         offsetMs = stats[track.uri]?.lyricsOffsetMs ?: 0L,
                         onSeek = playback::seekTo,
                         modifier = Modifier
@@ -906,7 +912,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             onShowing = { videoShowing = it },
                             fit = false,
                             onAspect = { videoAspect = it },
-                            songPositionMs = positionState.value,
+                            songPosition = positionState,
                             syncToSong = activeWallpaper?.syncToSong == true,
                             videoOffsetMs = activeWallpaper?.startOffsetMs ?: 0L,
                             songStartMs = activeWallpaper?.songStartMs ?: 0L,
@@ -1977,15 +1983,51 @@ private fun rateText(rate: Float): String =
 private fun NowPlayingVisualizer(track: Track, color: Color, cover: Bitmap?, modifier: Modifier = Modifier) {
     val container = LocalAppContainer.current
     val settings by container.store.settings.collectAsStateWithLifecycle()
-    val frame by rememberVisualizerFrame(active = true)
+    // Lag fix: the visualizer's frames stay in a State that is only read while drawing (see
+    // VisualizerView and CustomMediaView), so its 30 frames a second no longer recompose this
+    // screen -- and, with custom media, no longer recompose the layer that holds the video either.
+    val frame = rememberVisualizerFrame(active = true)
     val media = container.customMedia.resolveFor(track.uri, settings)
     var mediaFailed by remember(media?.uri) { mutableStateOf(false) }
     if (media != null && !mediaFailed) {
-        CustomMediaView(media, frame.spinDegrees, onFailed = { mediaFailed = true }, modifier = modifier)
+        CustomMediaView(media, { frame.value.spinDegrees }, onFailed = { mediaFailed = true }, modifier = modifier)
     } else {
         val image = remember(cover) { cover?.asImageBitmap() }
         VisualizerView(settings.visualizerStyle, frame, color, image, modifier)
     }
+}
+
+/**
+ * Lag fix: same as [LyricsPane], for the audiobook chapter bar. Its own restart scope keeps the
+ * 4 Hz position tick from recomposing the transport above it.
+ */
+@Composable
+private fun BookBarPane(track: Track, position: State<Long>, onOpenPage: (Page) -> Unit) {
+    BookBar(track, position.value, onOpenPage)
+}
+
+/**
+ * Lag fix: the lyrics pane reads the 4 Hz playback position itself, in its own restart scope.
+ * Reading it at the call site recomposed the whole Now Playing layout (picture, controls, dock)
+ * four times a second, while only the highlighted lyric line actually changes.
+ */
+@Composable
+private fun LyricsPane(
+    lyrics: LyricsState,
+    position: State<Long>,
+    offsetMs: Long,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    large: Boolean = false,
+) {
+    LyricsContent(
+        lyrics = lyrics,
+        positionMs = position.value,
+        offsetMs = offsetMs,
+        onSeek = onSeek,
+        modifier = modifier,
+        large = large,
+    )
 }
 
 

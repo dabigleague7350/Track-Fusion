@@ -176,6 +176,7 @@ private fun buildPlan(notes: NoteMap.Notes, level: Int, seed: Int, focus: Int, d
     val picked = GameBalance.chart(NoteMap.pickForFlow(notes, focus, density), level)
     val chord = GameBalance.chordsOn(picked, level)
     val earliest = BeatCascade.approachMs(level) + 500L
+    val songLimit = if (notes.durationMs > 0L) notes.durationMs - 400L else Long.MAX_VALUE
     val rng = Random(seed)
     val times = ArrayList<Long>()
     val lanes = ArrayList<Int>()
@@ -195,9 +196,16 @@ private fun buildPlan(notes: NoteMap.Notes, level: Int, seed: Int, focus: Int, d
             lane = if (level == 0) (prevLane + rng.nextInt(3) - 1).coerceIn(0, BeatCascade.LANES - 1) else rng.nextInt(BeatCascade.LANES)
             tries++
         } while ((busyUntil[lane] > tm - 120L || (lane == prevLane && repeats >= 1)) && tries < 10)
-        if (busyUntil[lane] > tm - 120L) continue
+        if (busyUntil[lane] > tm - 120L) {
+            lane = (0 until BeatCascade.LANES).firstOrNull { busyUntil[it] <= tm - 120L } ?: continue
+        }
         repeats = if (lane == prevLane) repeats + 1 else 0
-        val hold = picked.hold(i)
+        val rawHold = picked.hold(i)
+        val hold = if (rawHold > 0) {
+            val maxBySong = if (songLimit == Long.MAX_VALUE) 1450L else songLimit - tm
+            val clamped = minOf(rawHold.toLong(), maxBySong, 1450L).toInt()
+            if (clamped >= 360) clamped else 0
+        } else 0
         times += tm; lanes += lane; strengths += s; holds += hold
         if (hold > 0) busyUntil[lane] = tm + hold + 200L
         if (chord[i]) {
@@ -436,6 +444,7 @@ fun BeatCascadePage(onBack: () -> Unit) {
 
     fun releaseLane(lane: Int) {
         val r = run ?: return
+        if (phase != 1 || paused) return
         val h = r.heldIdx[lane]
         if (h < 0) return
         val now = SystemClock.uptimeMillis()
@@ -497,7 +506,7 @@ fun BeatCascadePage(onBack: () -> Unit) {
                                         change.consume()
                                     } else if (!change.pressed) {
                                         val lane = down.remove(change.id)
-                                        if (lane != null) releaseLane(lane)
+                                        if (lane != null && down.values.none { it == lane }) releaseLane(lane)
                                     }
                                 }
                             }
@@ -695,7 +704,7 @@ private fun DrawScope.drawCascade(
             0 -> {
                 if (y > -r * 2f) {
                     val holdLen = run.plan.holds[i]
-                    if (holdLen > 0) drawHoldBar(cx, padY - (ahead + holdLen) / approach * (padY + r), y, r, accent, 0.26f, ring)
+                    if (holdLen > 0) drawHoldBar(cx, padY - (ahead + holdLen) / approach * (padY + r), y, r, gold, 0.36f, Color.White)
                     val inWindow = abs(ahead) <= GameBalance.tilePerfectMs(run.level)
                     // The ring closes in over the last RING_MS, like a Beat Bubbles bubble.
                     val ringQ = (1f - ahead / BeatCascade.RING_MS.toFloat()).coerceIn(0f, 1f)
@@ -704,7 +713,7 @@ private fun DrawScope.drawCascade(
                     }
                     drawCircle(accent.copy(alpha = if (inWindow) 0.34f else 0.16f), radius = r, center = c)
                     drawGlassBubble(c, r, now / 1000f, i * 0.17f)
-                    drawCircle(accent.copy(alpha = 0.9f), radius = r, center = c, style = Stroke(3.dp.toPx()))
+                    drawCircle((if (holdLen > 0) gold else accent).copy(alpha = 0.92f), radius = r, center = c, style = Stroke(3.dp.toPx()))
                     if (run.plan.isSpeed(i)) {
                         // Speed tile: a gold rim and a double chevron, like a speed bubble.
                         drawCircle(gold.copy(alpha = 0.85f), radius = r + 2.dp.toPx(), center = c, style = Stroke(2.dp.toPx()))
@@ -746,7 +755,7 @@ private fun DrawScope.drawCascade(
         val h = run.heldIdx[l]
         if (h < 0) continue
         val tailAhead = run.plan.times[h] + delayMs + run.plan.holds[h] - pos
-        val yTail = padY - tailAhead / approach * (padY + r)
+        val yTail = (padY - tailAhead / approach * (padY + r)).coerceAtMost(padY)
         val cx = laneW * (l + 0.5f)
         drawHoldBar(cx, yTail, padY, r, gold, 0.50f, Color.White)
         val pulse = 0.5f + 0.5f * kotlin.math.sin(now / 90f)

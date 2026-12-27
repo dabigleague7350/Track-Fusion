@@ -84,7 +84,9 @@ fun rememberVisualizerFrame(active: Boolean, idleMotion: Boolean = false): State
             lastEmit = now
             val playing = playback.state.value.isPlaying
             if (playing) spin = (spin + dt * DISC_DEGREES_PER_MS) % 360f
-            var levels = playback.visualizer.levels()
+            // The 1024-point FFT behind levels() is small but runs 30 times a second: keep it off the
+            // main thread, so a heavy frame of the animation can never delay it (or the other way round).
+            var levels = withContext(Dispatchers.Default) { playback.visualizer.levels() }
             if (idleMotion && levels.all { it < 0.02f }) levels = idleLevels(now)
             frame.value = VisualizerFrame(levels, now, spin)
         }
@@ -110,13 +112,16 @@ private fun idleLevels(timeMs: Long): FloatArray {
  * and shifted shades. [cover] is the record label for [VisualizerStyle.Disc].
  */
 @Composable
-fun VisualizerView(style: VisualizerStyle, frame: VisualizerFrame, color: Color, cover: ImageBitmap?, modifier: Modifier = Modifier) {
+fun VisualizerView(style: VisualizerStyle, frame: State<VisualizerFrame>, color: Color, cover: ImageBitmap?, modifier: Modifier = Modifier) {
     val particles = remember(style) { if (style == VisualizerStyle.Particles) ParticleField() else null }
     // The bars rise quickly and fall slowly (and the peak bubbles fall slower still), so motion is smooth, not jittery.
     val smoothed = remember { FloatArray(VisualizerTap.BANDS) }
     val peaks = remember { FloatArray(VisualizerTap.BANDS) }
     Canvas(modifier) {
-        val raw = frame.levels
+        // Lag fix: the 30 Hz frame is read here, while drawing, instead of by the composable above.
+        // A new frame now only invalidates this draw, so nothing recomposes 30 times a second.
+        val current = frame.value
+        val raw = current.levels
         val n = minOf(raw.size, smoothed.size)
         for (k in 0 until n) {
             val target = raw[k]
@@ -128,15 +133,15 @@ fun VisualizerView(style: VisualizerStyle, frame: VisualizerFrame, color: Color,
             VisualizerStyle.ClassicBars -> classicBars(levels, peaks, color)
             VisualizerStyle.Spectrum -> spectrum(levels, peaks, color)
             VisualizerStyle.NeonBars -> neonBars(levels, peaks, color)
-            VisualizerStyle.LineWave -> lineWave(levels, frame.timeMs, color)
-            VisualizerStyle.RetroWave -> retroWave(levels, frame.timeMs, color)
-            VisualizerStyle.FlowingWave -> flowingWave(levels, frame.timeMs, color)
-            VisualizerStyle.Radial -> radial(levels, peaks, frame.timeMs, color)
-            VisualizerStyle.Particles -> particles?.draw(this, levels, frame.timeMs, color)
-            VisualizerStyle.Geometric -> geometric(levels, frame.timeMs, color)
-            VisualizerStyle.Disc -> disc(levels, frame.spinDegrees, color, cover)
-            VisualizerStyle.BubbleRain -> bubbleRain(levels, frame.timeMs, color)
-            VisualizerStyle.OrbitRing -> orbitRing(levels, frame.timeMs, color)
+            VisualizerStyle.LineWave -> lineWave(levels, current.timeMs, color)
+            VisualizerStyle.RetroWave -> retroWave(levels, current.timeMs, color)
+            VisualizerStyle.FlowingWave -> flowingWave(levels, current.timeMs, color)
+            VisualizerStyle.Radial -> radial(levels, peaks, current.timeMs, color)
+            VisualizerStyle.Particles -> particles?.draw(this, levels, current.timeMs, color)
+            VisualizerStyle.Geometric -> geometric(levels, current.timeMs, color)
+            VisualizerStyle.Disc -> disc(levels, current.spinDegrees, color, cover)
+            VisualizerStyle.BubbleRain -> bubbleRain(levels, current.timeMs, color)
+            VisualizerStyle.OrbitRing -> orbitRing(levels, current.timeMs, color)
         }
     }
 }
@@ -500,10 +505,12 @@ private fun DrawScope.disc(levels: FloatArray, spinDegrees: Float, color: Color,
  * small player (like the video wallpaper). [onFailed] if it can't be shown.
  */
 @Composable
-fun CustomMediaView(entry: CustomMediaEntry, spinDegrees: Float, onFailed: () -> Unit, modifier: Modifier = Modifier) {
+fun CustomMediaView(entry: CustomMediaEntry, spinDegrees: () -> Float, onFailed: () -> Unit, modifier: Modifier = Modifier) {
     val shape = if (entry.round) CircleShape else RoundedCornerShape(10)
     val turned = modifier
-        .graphicsLayer { rotationZ = if (entry.spin) spinDegrees else 0f }
+        // Lag fix: the angle is read by the layer itself, so turning the disc no longer recomposes
+        // the player view (a video, for custom media) thirty times a second.
+        .graphicsLayer { rotationZ = if (entry.spin) spinDegrees() else 0f }
         .clip(shape)
     if (entry.isVideo) {
         VideoWallpaper(videoUri = entry.uri, opacity = 1f, onFailed = onFailed, modifier = turned)

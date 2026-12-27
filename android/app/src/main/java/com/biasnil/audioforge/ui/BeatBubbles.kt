@@ -13,6 +13,9 @@ import androidx.compose.ui.text.TextLayoutResult
 import com.biasnil.audioforge.data.MinigamePreview
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -1393,92 +1396,30 @@ private fun sparkColour(kind: Int): Color = when (kind) {
  * The card at the end of a run: the rank letter, the score and what it was made of. It takes touches only
  * where it is drawn; tap it to put it away (it also goes by itself after a few seconds).
  */
+// The same card as Bubbles Orbit and Tiles Bubbles, on black. It stays until a button or Back.
 @Composable
 private fun BeatResultCard() {
     val shown = BeatBubbles.result ?: return
     val playback = LocalAppContainer.current.playback
     val accent = rememberStageAccent()
-    LaunchedEffect(shown) {
-        delay(9000)
-        if (BeatBubbles.result === shown) BeatBubbles.result = null
+    val done: () -> Unit = {
+        BeatBubbles.result = null
+        playback.pause()
+        BeatBubbles.gameEnabled = false
+        UiReveal.cleanScreen = false
     }
-    // The card drops in, the rank letter slams down from big and the score counts up.
-    val reveal = remember(shown) { Animatable(0f) }
-    LaunchedEffect(shown) { reveal.animateTo(1f, MotionTokens.resultRevealTween()) }
-    val appear = (reveal.value / 0.35f).coerceIn(0f, 1f)
-    val rankIn = ((reveal.value - 0.15f) / 0.3f).coerceIn(0f, 1f)
-    val shape = RoundedCornerShape(28.dp)
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier
-                .padding(horizontal = 28.dp)
-                .graphicsLayer {
-                    alpha = appear
-                    scaleX = 0.85f + 0.15f * appear
-                    scaleY = 0.85f + 0.15f * appear
-                }
-                .clip(shape)
-                .background(Brush.verticalGradient(listOf(lerp(accent, Color.Black, 0.70f).copy(alpha = 0.92f), lerp(accent, Color.Black, 0.88f).copy(alpha = 0.96f))))
-                .border(1.5.dp, Brush.verticalGradient(listOf(lerp(accent, Color.White, 0.5f).copy(alpha = 0.8f), accent.copy(alpha = 0.35f))), shape)
-                .padding(horizontal = 26.dp, vertical = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (shown.title.isNotEmpty()) {
-                Text(shown.title, color = Color.White.copy(alpha = 0.75f), fontSize = 14.sp, maxLines = 1)
-            }
-            Text(
-                shown.rank,
-                color = rankColour(shown.rank),
-                fontSize = 72.sp,
-                fontWeight = FontWeight.Black,
-                modifier = Modifier.graphicsLayer {
-                    alpha = rankIn
-                    val grow = 1f + 1.1f * (1f - rankIn)
-                    scaleX = grow
-                    scaleY = grow
-                },
-            )
-            Text("%,d".format((shown.score * reveal.value).toInt()), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-            if (shown.newBest) {
-                Text("\u2605 New best!", color = Color(0xFFFFE27A), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                ResultStat("Accuracy", "%.1f%%".format(shown.accuracy * 100f * reveal.value))
-                ResultStat("Max combo", "${shown.maxCombo}x")
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                ResultStat("300", shown.n300.toString(), Color(0xFF6BE4FF))
-                ResultStat("100", shown.n100.toString(), Color(0xFF9CFF8A))
-                ResultStat("50", shown.n50.toString(), Color(0xFFFFD54F))
-                ResultStat("Miss", shown.misses.toString(), Color(0xFFFF6B8B))
-            }
-            Spacer(Modifier.height(16.dp))
-            GameButton("Play again", true, accent) {
-                BeatBubbles.result = null
-                playback.pause()
-                playback.seekTo(0L)
-                BeatBubbles.startSession(shown.title)
-                BeatBubbles.gameEnabled = true
-                BubbleGameMenu.paused = false
-                BubbleGameMenu.intro = true
-                UiReveal.cleanScreen = true
-            }
-            GameButton("Done", false, accent) {
-                BeatBubbles.result = null
-                playback.pause()
-                BeatBubbles.gameEnabled = false
-                UiReveal.cleanScreen = false
-            }
-        }
-    }
-}
-
-@Composable
-private fun ResultStat(label: String, value: String, colour: Color = Color.White) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = colour, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text(label, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+    BackHandler(onBack = done)
+    // Taps must not reach the page underneath.
+    Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { detectTapGestures { } }) {
+        CascadeResultCard(shown, accent, onClose = done, onAgain = {
+            BeatBubbles.result = null
+            playback.pause()
+            playback.seekTo(0L)
+            BeatBubbles.startSession(shown.title)
+            BeatBubbles.gameEnabled = true
+            BubbleGameMenu.paused = false
+            BubbleGameMenu.intro = true
+            UiReveal.cleanScreen = true
+        })
     }
 }

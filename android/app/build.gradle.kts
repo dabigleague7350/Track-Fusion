@@ -26,7 +26,7 @@ android {
         versionName = "1.4.4"
         ndk {
             // The ABIs LiteRT ships (no 32-bit x86, which no phone this app supports uses).
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
     }
 

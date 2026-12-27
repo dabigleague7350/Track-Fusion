@@ -1,5 +1,6 @@
 package com.biasnil.audioforge.ui
 
+import androidx.compose.material3.Switch
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -77,6 +78,13 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Video follows the song", style = MaterialTheme.typography.titleMedium)
+                Text("On: it seeks with the music, like a YouTube video. Off: it loops on its own.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(checked = settings.videoFollowsSong, onCheckedChange = { on -> container.store.update { it.copy(videoFollowsSong = on) } })
+        }
         SectionHeader(stringResource(R.string.wallpaper_global))
         Text(
             text = stringResource(R.string.wallpaper_global_explanation),

@@ -558,27 +558,51 @@ object NoteMap {
         // Sparse thins Normal's flow, holds and all: choosing holds after thinning would turn many taps into holds.
         if (dense == 0) return pickForFlow(notes, focus, 1).let { it.keep(spread(it.timesMs, it.strength, it.holdMs, SPARSE_SHARE, 0L)) }
         val base = pickPart(notes, focus.coerceIn(0, 3), 1, 0, dense)
+        return addFlowHolds(base, dense, notes.durationMs)
+    }
+
+    /** Landscape flow-tuned variant of [pickSides] so both halves spawn clean, non-overlapping holds. */
+    fun pickSidesForFlow(notes: Notes, density: Int = this.density): Pair<Picked, Picked> {
+        val dense = density.coerceIn(0, 3)
+        if (dense == 0) {
+            val (left, right) = pickSidesForFlow(notes, 1)
+            return left.keep(spread(left.timesMs, left.strength, left.holdMs, SPARSE_SHARE, 0L)) to
+                right.keep(spread(right.timesMs, right.strength, right.holdMs, SPARSE_SHARE, 0L))
+        }
+        val left = addFlowHolds(pickPart(notes, 0, 2, 0, dense), dense, notes.durationMs)
+        val right = addFlowHolds(pickPart(notes, 1, 2, 1, dense), dense, notes.durationMs)
+        return left to right
+    }
+
+    /** Ensures every hold ends cleanly before the next note and the song end, and adds rhythmic holds in roomy gaps. */
+    private fun addFlowHolds(base: Picked, dense: Int, durationMs: Long): Picked {
         val n = base.timesMs.size
         if (n == 0) return base
         val holds = base.holdMs.copyOf()
+        val clearance = if (dense >= 3) 180L else 220L
+        val songLimit = if (durationMs > 0L) durationMs - 400L else Long.MAX_VALUE
         var lastHoldEnd = -10_000L
         for (i in 0 until n) {
             val t = base.timesMs[i]
+            val maxByNext = if (i + 1 < n) base.timesMs[i + 1] - t - clearance else 1450L
+            val maxBySong = if (songLimit == Long.MAX_VALUE) 1450L else songLimit - t
+            val safeCap = minOf(1450L, maxByNext, maxBySong).toInt()
             if (holds[i] > 0) {
-                lastHoldEnd = t + holds[i]
+                val clamped = minOf(holds[i], safeCap)
+                if (clamped >= 420 && t >= lastHoldEnd + 420L) {
+                    holds[i] = clamped
+                    lastHoldEnd = t + clamped
+                } else {
+                    holds[i] = 0
+                }
                 continue
             }
             if (i + 1 >= n || t < lastHoldEnd + 550L) continue
             val gap = base.timesMs[i + 1] - t
             val strong = base.strength[i] >= 0.48f
-            if (strong && gap >= 680L) {
-                // Create a satisfying rhythmic hold that ends cleanly before the next note.
-                val maxLen = if (dense >= 3) gap - 180L else gap - 220L
-                val len = maxLen.coerceIn(0L, 1450L).toInt()
-                if (len >= 420) {
-                    holds[i] = len
-                    lastHoldEnd = t + len
-                }
+            if (strong && gap >= 680L && safeCap >= 420) {
+                holds[i] = safeCap
+                lastHoldEnd = t + safeCap
             }
         }
         return Picked(base.timesMs, base.strength, holds, base.band)

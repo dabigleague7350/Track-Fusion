@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.FilterQuality
@@ -71,7 +72,8 @@ fun WallpaperStage(
     fit: Boolean = false,
     /** The front video's width / height, once known, so the card can take the picture's real shape. */
     onAspect: (Float) -> Unit = {},
-    songPositionMs: Long? = null,
+    /** The song's position, as the 4 Hz state it already is, so this stage does not recompose on every tick. */
+    songPosition: State<Long>? = null,
     syncToSong: Boolean = false,
     videoOffsetMs: Long = 0L,
     songStartMs: Long = 0L,
@@ -155,7 +157,7 @@ fun WallpaperStage(
                     fit = fit,
                     onAspect = onAspect,
                     reportAspect = feeds,
-                    songPositionMs = if (feeds) songPositionMs else null,
+                    songPosition = if (feeds) songPosition else null,
                     syncToSong = feeds && syncToSong,
                     videoOffsetMs = videoOffsetMs,
                     songStartMs = songStartMs,
@@ -207,7 +209,7 @@ private fun WallpaperLayer(
     fit: Boolean = false,
     onAspect: (Float) -> Unit = {},
     reportAspect: Boolean = false,
-    songPositionMs: Long? = null,
+    songPosition: State<Long>? = null,
     syncToSong: Boolean = false,
     videoOffsetMs: Long = 0L,
     songStartMs: Long = 0L,
@@ -268,13 +270,23 @@ private fun WallpaperLayer(
     LaunchedEffect(playing) {
         if (playing) player.play() else player.pause()
     }
-    LaunchedEffect(syncToSong, songPositionMs, videoOffsetMs, songStartMs, videoUri) {
-        if (!syncToSong || songPositionMs == null) return@LaunchedEffect
-        val target = (songPositionMs - songStartMs + videoOffsetMs).coerceAtLeast(0L)
-        val dur = player.duration
-        val clamped = if (dur > 0L) target.coerceIn(0L, dur) else target
-        if (kotlin.math.abs(player.currentPosition - clamped) > 450L) {
-            player.seekTo(clamped)
+    // Lag fix: this effect was keyed on the song position, so it was cancelled and restarted on
+    // every 4 Hz position tick, and the whole wallpaper layer recomposed with it. It now starts
+    // once (per video / offset) and samples the position itself, with the same 450 ms drift
+    // tolerance as before, so the video still follows the song but nothing churns four times a second.
+    LaunchedEffect(syncToSong, videoOffsetMs, songStartMs, videoUri) {
+        if (!syncToSong) return@LaunchedEffect
+        while (true) {
+            val positionMs = songPosition?.value
+            if (positionMs != null) {
+                val target = (positionMs - songStartMs + videoOffsetMs).coerceAtLeast(0L)
+                val dur = player.duration
+                val clamped = if (dur > 0L) target.coerceIn(0L, dur) else target
+                if (kotlin.math.abs(player.currentPosition - clamped) > 450L) {
+                    player.seekTo(clamped)
+                }
+            }
+            delay(400)
         }
     }
 

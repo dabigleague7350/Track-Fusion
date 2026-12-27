@@ -581,7 +581,7 @@ fun SynthwaveBackground(
         if (!light) {
             stars.forEach { s ->
                 val twinkle = 0.3f + 0.7f * (0.5f + 0.5f * wv(t, s.cycles * 4f, s.phase))
-                drawCircle(Color.White.copy(alpha = 0.8f * twinkle), radius = s.size.dp.toPx() * 0.7f, center = Offset(s.x * w, s.y * h))
+                drawCircle(Color.White.copy(alpha = 0.8f * twinkle), radius = s.size.dp.toPx() * 0.7f, center = Offset(s.x * w, s.y * horizon * 0.92f))
             }
         }
         // the sun: yellow to pink, the lower half cut into stripes that thin out toward the bottom
@@ -613,6 +613,7 @@ fun SynthwaveBackground(
         path.lineTo(w, horizon)
         path.close()
         drawPath(path, if (light) Color(0xFFE9A3CF) else Color(0xFF1E0541))
+        drawPath(path, cyan.copy(alpha = 0.65f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
         // fuller palm silhouettes either side of the sun with tapered curved fronds
         val palm = if (light) Color(0xFF53135C) else Color(0xFF110029)
         for (side in listOf(0.11f, 0.89f)) {
@@ -626,6 +627,7 @@ fun SynthwaveBackground(
             path.quadraticBezierTo(x + lean * w * 0.03f + 4.dp.toPx(), horizon - h * 0.06f, x + 6.dp.toPx(), horizon + h * 0.05f)
             path.close()
             drawPath(path, palm)
+            for (k in -1..1) drawCircle(palm, 5.dp.toPx(), Offset(top.x + k * 6.dp.toPx(), top.y + 6.dp.toPx()))
             val frondAngles = listOf(-155f, -125f, -95f, -55f, -25f, 10f, 32f)
             for (k in frondAngles.indices) {
                 val rad = (frondAngles[k] + wv(t, 4f, side + k * 0.13f) * 3f) * (Math.PI / 180.0).toFloat()
@@ -640,6 +642,15 @@ fun SynthwaveBackground(
                 path.quadraticBezierTo(ctrlX, ctrlY + 10.dp.toPx(), top.x, top.y + 3.dp.toPx())
                 path.close()
                 drawPath(path, palm)
+                for (j in 2..9) {
+                    val q = j / 10f
+                    val px = (1 - q) * (1 - q) * top.x + 2 * q * (1 - q) * ctrlX + q * q * tipX
+                    val py = (1 - q) * (1 - q) * top.y + 2 * q * (1 - q) * ctrlY + q * q * tipY
+                    val droop = flen * 0.2f * (1f - q * 0.6f)
+                    val outX = px + kotlin.math.cos(rad) * droop * 0.6f
+                    drawLine(palm, Offset(px, py), Offset(outX - droop * 0.25f, py + droop), 2.dp.toPx())
+                    drawLine(palm, Offset(px, py), Offset(outX + droop * 0.25f, py + droop), 2.dp.toPx())
+                }
             }
         }
         // the road: lines run to the vanishing point, and cross lines roll toward the viewer
@@ -656,6 +667,12 @@ fun SynthwaveBackground(
             drawLine(cyan.copy(alpha = (if (light) 0.55f else 0.70f) * p.coerceIn(0.1f, 1f)), Offset(0f, y), Offset(w, y), strokeWidth = (0.6f + 1.8f * p).dp.toPx())
         }
         // a glow where the road meets the sky
+        // The sunset shimmering on the floor.
+        for (k in 0 until 10) {
+            val y = horizon + (k + 1) * (h - horizon) * 0.035f
+            val half = r * (0.9f - k * 0.07f) * (0.9f + 0.1f * wv(t, 30f, k * 0.23f))
+            drawLine(lerp(Color(0xFFFF7A59), neon, k / 10f).copy(alpha = 0.45f - k * 0.035f), Offset(w * 0.5f - half, y), Offset(w * 0.5f + half, y), (2f + k * 0.5f).dp.toPx(), StrokeCap.Round)
+        }
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, neon.copy(alpha = 0.35f), Color.Transparent), startY = horizon - h * 0.05f, endY = horizon + h * 0.06f), topLeft = Offset(0f, horizon - h * 0.05f), size = Size(w, h * 0.11f))
         drawRect(veil)
         drawBackdropTouchEffect()

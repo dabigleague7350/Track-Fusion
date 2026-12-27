@@ -1,5 +1,6 @@
 package com.biasnil.audioforge.ui
 
+import androidx.compose.ui.graphics.drawscope.clipPath
 import kotlin.math.cos
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -73,6 +74,13 @@ fun CosmosBackground(
         val planetBrush = Brush.radialGradient(listOf(planetLight, planetDark), center = Offset(-pr * 0.4f, -pr * 0.4f), radius = pr * 1.85f)
         val glowCentre = Offset(w * 0.5f, h * 1.02f)
         val glow = Brush.radialGradient(listOf(cloudA.copy(alpha = if (light) 0.40f else 0.30f), Color.Transparent), center = glowCentre, radius = w * 0.9f)
+        val dust = List(420) { i ->
+            val u = (i * 0.618f) % 1f
+            val spread = ((i * 0.377f) % 1f - 0.5f) * ((i * 0.831f) % 1f)
+            Offset(u * w + spread * w * 0.25f, h * (0.70f - u * 0.55f) + spread * h * 0.22f)
+        }
+        val disc = androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset.Zero, pr)) }
+        val shade = Brush.radialGradient(0.55f to Color.Transparent, 1f to Color(0xB0030110), center = Offset(-pr * 0.4f, -pr * 0.4f), radius = pr * 1.55f)
         onDrawBehind {
         val t = clock.value // holds its frame while paused
         drawRect(sky)
@@ -83,9 +91,10 @@ fun CosmosBackground(
             translate(cx, cy) { scale(r / cloudR, Offset.Zero) { drawCircle(cloudBrushes[k], cloudR, Offset.Zero) } }
         }
         // The stars: each layer scrolls sideways at its own speed, and twinkles.
+        drawPoints(dust, androidx.compose.ui.graphics.PointMode.Points, Color.White.copy(alpha = 0.45f), 1.4.dp.toPx(), StrokeCap.Round)
         val starColour = if (light) Color.White else Color(0xFFEFF3FF)
         stars.forEach { s ->
-            val x = fract(s.x - t * s.cycles) * w
+            val x = s.x * w
             val y = s.y * h
             val twinkle = 0.35f + 0.65f * (0.5f + 0.5f * wv(t, s.cycles * 5f, s.phase))
             val radius = s.size.dp.toPx()
@@ -111,6 +120,13 @@ fun CosmosBackground(
         translate(pc.x, pc.y) {
             drawCircle(planetHalo, pr * 2.2f, Offset.Zero)
             drawCircle(planetBrush, pr, Offset.Zero)
+            clipPath(disc) {
+                rotate(-18f, Offset.Zero) {
+                    for (k in -4..4) drawOval(if (k % 2 == 0) Color.White.copy(alpha = 0.12f) else planetDark.copy(alpha = 0.32f), Offset(-pr * 1.3f, k * pr * 0.23f - pr * 0.07f), Size(pr * 2.6f, pr * (0.10f + (k + 4) % 3 * 0.04f)))
+                    drawOval(Color(0x66000000), Offset(-pr * 2.1f, -pr * 0.40f), Size(pr * 4.2f, pr * 1.1f), style = Stroke(pr * 0.12f))
+                }
+                drawCircle(shade, pr, Offset.Zero)
+            }
             drawCircle(Color.White.copy(alpha = 0.28f), pr, Offset.Zero, style = Stroke(1.2.dp.toPx()))
         }
         rotate(-18f, pc) {
@@ -148,6 +164,9 @@ fun CosmosBackground(
         }
         // A last glow where the page ends, so the bottom bar sits on light and not on a flat edge.
         drawCircle(glow, w * 0.9f, glowCentre)
+        val limb = Offset(w * 0.5f, h * 0.89f + w * 1.4f)
+        drawCircle(if (light) Color(0xFFB9A7EE) else Color(0xFF070318), w * 1.4f, limb)
+        for (k in 1..4) drawCircle(cloudB.copy(alpha = 0.40f / k), w * 1.4f, limb, style = Stroke((k * k * 1.5f).dp.toPx()))
         drawRect(veil)
         // Light gesture of the touch: handled by the shared reaction layer.
         drawBackdropTouchEffect()

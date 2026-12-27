@@ -99,7 +99,7 @@ private fun StyleGrid(selected: VisualizerStyle, onSelect: (VisualizerStyle) -> 
     val cover = if (current != null) rememberCoverArt(current, decodeSize = 120.dp).value else null
     val coverImage = remember(cover) { cover?.asImageBitmap() }
     val color = remember(cover) { cover?.themeColor() } ?: MaterialTheme.colorScheme.primary
-    val frame by rememberVisualizerFrame(active = true, idleMotion = true)
+    val frame = rememberVisualizerFrame(active = true, idleMotion = true)
 
     Column(
         Modifier.padding(horizontal = 12.dp, vertical = 8.dp),

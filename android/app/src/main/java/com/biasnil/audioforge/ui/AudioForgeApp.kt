@@ -274,11 +274,14 @@ fun AudioForgeApp(container: AppContainer) {
                     }
                 }
             } else {
-                CoverThemed { AudioForgeAppContent(container, requestAudioPermission) }
+                CoverThemed {
+                    AudioForgeAppContent(container, requestAudioPermission)
+                    // Inside the theme so the Clear button gets the same accent as the pages.
+                    CleanScreenOverlay()
+                }
                 // The golden bubble's fanfare (and its girl) plays over everything and takes no touches.
                 GoldenFanfareOverlay()
                 // Clean screen's counters and its way back, and the golden counter after a rare pop.
-                CleanScreenOverlay()
                 GoldenCounterBadge()
                 // The bubble transition that goes with the intro sound (once per launch).
                 BubbleIntroOverlay()

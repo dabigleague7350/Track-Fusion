@@ -1,5 +1,6 @@
 package com.biasnil.audioforge.ui
 
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -79,8 +80,8 @@ private fun DrawScope.silk(
 
 /** How high the far shore's mountains rise above the horizon (a fraction of the screen's height) at [u]. */
 private fun auroraRidge(u: Float, layer: Int): Float = when (layer) {
-    0 -> 0.07f + 0.05f * abs(sin(u * 6.5f + 0.6f)) + 0.02f * abs(sin(u * 17f))
-    else -> 0.03f + 0.035f * abs(sin(u * 9f + 2f)) + 0.012f * abs(sin(u * 23f + 1f))
+    0 -> 0.055f + 0.07f * (1f - abs(sin(u * 6.5f + 0.6f))) + 0.022f * (1f - abs(sin(u * 17f)))
+    else -> 0.025f + 0.045f * (1f - abs(sin(u * 9f + 2f))) + 0.014f * (1f - abs(sin(u * 23f + 1f)))
 }
 
 private fun DrawScope.sparkle(c: Offset, r: Float, colour: Color, a: Float) {
@@ -119,11 +120,14 @@ fun AuroraBackground(
     }
     val stars = remember {
         val random = Random(61)
-        List(70) { LookDot(random.nextFloat(), random.nextFloat() * 0.75f, 0.6f + random.nextFloat() * 1.4f, 1 + random.nextInt(4), random.nextFloat()) }
+        List(70) { LookDot(random.nextFloat(), random.nextFloat() * 0.62f, 0.6f + random.nextFloat() * 1.4f, 1 + random.nextInt(4), random.nextFloat()) }
     }
     val rays = remember {
         val random = Random(9)
         List(7) { LookDot(0.06f + it * 0.14f + random.nextFloat() * 0.04f, 0f, 0.6f + random.nextFloat() * 0.8f, 1 + it % 2, random.nextFloat()) }
+    }
+    val curtain = remember {
+        Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color(0x66B46CFF), 0.88f to Color(0xCC3DFFB0), 1f to Color.Transparent, startY = 0f, endY = 1f)
     }
     val path = remember { Path() }
     val animated = LocalBackdropAnimated.current
@@ -208,18 +212,37 @@ fun AuroraBackground(
                 if (light) (if (layer == 0) Color(0xFF7FB6D9) else Color(0xFF4C7FA8))
                 else (if (layer == 0) Color(0xFF05193A) else Color(0xFF020B1E)),
             )
+            if (layer == 0) {
+                val snow = Path()
+                for (i in 0..steps) {
+                    val y = horizon - auroraRidge(i / steps.toFloat(), 0) * h
+                    if (i == 0) snow.moveTo(0f, y) else snow.lineTo(i / steps.toFloat() * w, y)
+                }
+                for (i in steps downTo 0) {
+                    val rise = auroraRidge(i / steps.toFloat(), 0) * h
+                    val deep = h * (0.014f + 0.012f * ((i * 7) % 5) / 5f)
+                    snow.lineTo(i / steps.toFloat() * w, horizon - maxOf(minOf(rise, h * 0.092f), rise - deep))
+                }
+                snow.close()
+                drawPath(snow, Color(0xFFBFD9F2).copy(alpha = if (light) 0.95f else 0.55f))
+            }
         }
-        // A fringe of pines on the shore.
+        // A dense fringe of firs, each in three tiers of boughs.
         val pine = Path()
-        for (i in 0 until 26) {
-            val x = (i + 0.5f) / 26f * w
-            val ph = (0.018f + 0.03f * ((i * 37) % 10) / 10f) * h
+        val ink = if (light) Color(0xFF2C5D3E) else Color(0xFF010712)
+        for (i in 0 until 64) {
+            val x = (i + (i * 0.618f) % 0.8f) / 64f * w
+            val ph = (0.016f + 0.04f * ((i * 37) % 11) / 11f) * h
             pine.reset()
-            pine.moveTo(x, horizon - ph)
-            pine.lineTo(x + ph * 0.30f, horizon)
-            pine.lineTo(x - ph * 0.30f, horizon)
-            pine.close()
-            drawPath(pine, if (light) Color(0xFF2C5D3E) else Color(0xFF010712))
+            for (tier in 0 until 3) {
+                val top = horizon - ph + tier * ph * 0.26f
+                val half = ph * (0.14f + tier * 0.07f)
+                pine.moveTo(x, top)
+                pine.lineTo(x + half, top + ph * 0.48f)
+                pine.lineTo(x - half, top + ph * 0.48f)
+                pine.close()
+            }
+            drawPath(pine, ink)
         }
         if (tint != null) drawRect(tint.copy(alpha = 0.14f))
     }
@@ -240,36 +263,27 @@ fun AuroraBackground(
             Brush.verticalGradient(listOf(Color(0xFFFF5AD1).copy(alpha = 0.22f * drift), Color.Transparent), endY = h * 0.6f),
             size = Size(w, h * 0.6f),
         )
-        // Sweeping glowing aurora ribbons curving organically across the sky (replaces flat vertical bars).
-        val ribbonCols = if (light) listOf(Color(0xFF1CC6A2), Color(0xFF499CE8), Color(0xFF9F63E8)) else listOf(Color(0xFF3DFFB0), Color(0xFF3AC8FF), Color(0xFFB46CFF))
+        // Auroral curtains: upright rays hanging from a folding lower edge, mirrored in the lake.
+        val col = w / 56f
+        val turn = t * 2f * PI.toFloat()
         for (band in 0 until 3) {
-            val baseY = h * (0.20f + band * 0.14f)
-            val amp = h * (0.045f + band * 0.012f)
-            path.reset()
-            val segs = 28
-            for (s in 0..segs) {
-                val u = s / segs.toFloat()
-                val y = baseY + sin(u * PI.toFloat() * 2.1f + t * 2f * PI.toFloat() + band * 1.4f) * amp + cos(u * PI.toFloat() * 1.3f - band) * h * 0.025f
-                if (s == 0) path.moveTo(u * w, y) else path.lineTo(u * w, y)
+            for (n in 0..56) {
+                val u = n / 56f
+                val edge = h * (0.24f + band * 0.14f) + sin(u * 7f + band * 2.1f + turn * (band + 1)) * h * 0.035f + sin(u * 3f - band) * h * 0.04f
+                val ray = 0.5f + 0.5f * sin(u * 53f + band * 9f + sin(u * 17f + turn * 6f) * 2f)
+                val tall = h * (0.10f + 0.11f * ray)
+                val strength = (0.25f + 0.55f * ray) * sin(PI.toFloat() * (0.08f + u * 0.84f)) * (if (light) 0.55f else 1f)
+                translate(n * col - col, edge - tall) {
+                    scale(1f, tall, pivot = Offset.Zero) { drawRect(curtain, size = Size(col * 1.7f, 1f), alpha = strength) }
+                }
+                translate(n * col - col, h * 0.80f + (h * 0.80f - edge) * 0.15f + tall * 0.4f) {
+                    scale(1f, -tall * 0.4f, pivot = Offset.Zero) { drawRect(curtain, size = Size(col * 1.7f, 1f), alpha = strength * 0.25f) }
+                }
             }
-            val col = ribbonCols[band]
-            drawPath(path, col.copy(alpha = if (light) 0.16f else 0.22f), style = Stroke(42.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            drawPath(path, col.copy(alpha = if (light) 0.24f else 0.34f), style = Stroke(14.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            drawPath(path, lerp(col, Color.White, 0.55f).copy(alpha = if (light) 0.30f else 0.44f), style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
-        stars.forEach { s ->
+        if (!light) stars.forEach { s ->
             val tw = 0.5f + 0.5f * wave(t, s.cycles.toFloat() * 3f, s.phase)
             drawCircle(Color.White.copy(alpha = 0.20f + 0.65f * tw), radius = s.size.dp.toPx() * 0.55f, center = Offset(s.x * w, s.y * h))
-        }
-        // The silky bundles: one low and bright, one across the middle, one high and violet.
-        if (light) {
-            silk(path, t, h * 0.70f, h * 0.045f, h * 0.10f, 16, 0.00f, 1, Color(0xFF2FA35A), Color(0xFF1E9BE0), 0.50f, 1.dp.toPx())
-            silk(path, t, h * 0.56f, h * 0.05f, h * 0.12f, 14, 0.35f, 2, Color(0xFF1B6FA8), Color(0xFF4A63D8), 0.38f, 1.dp.toPx())
-            silk(path, t, h * 0.40f, h * 0.045f, h * 0.09f, 12, 0.70f, 1, Color(0xFFB03A9A), Color(0xFF5A48C8), 0.34f, 1.dp.toPx())
-        } else {
-            silk(path, t, h * 0.70f, h * 0.045f, h * 0.10f, 16, 0.00f, 1, Color(0xFFD8FF5A), Color(0xFF3CF0FF), 0.55f, 1.dp.toPx())
-            silk(path, t, h * 0.56f, h * 0.05f, h * 0.12f, 14, 0.35f, 2, Color(0xFFFFFFFF), Color(0xFF8AB4FF), 0.42f, 1.dp.toPx())
-            silk(path, t, h * 0.40f, h * 0.045f, h * 0.09f, 12, 0.70f, 1, Color(0xFFFF7BE0), Color(0xFF7A6BFF), 0.40f, 1.dp.toPx())
         }
         // Shooting stars: four a minute, each a short bright streak that fades.
         for (k in 0 until 4) {
@@ -506,6 +520,34 @@ fun MetroBackground(
                 cornerRadius = CornerRadius(corner, corner),
                 style = Stroke(1.dp.toPx()),
             )
+            val glyph = (if (light) Color(0xFF1A2A44) else Color.White).copy(alpha = if (light) 0.22f else 0.26f)
+            val cx = tx + tw * 0.5f
+            val cy = ty + th * 0.5f
+            val u = minOf(tw, th) * 0.18f
+            val line = 2.dp.toPx()
+            when (idx % 4) {
+                0 -> { for (bar in 0 until 5) {
+                    val level = u * (0.4f + 1.4f * abs(wave(t, 60f + bar * 13f, bar * 0.21f + d.phase)))
+                    drawRect(glyph, Offset(cx - u + bar * u * 0.45f, cy + u - level), Size(u * 0.28f, level))
+                } }
+                1 -> {
+                    drawCircle(glyph, u, Offset(cx, cy), style = Stroke(line))
+                    drawCircle(glyph, u * 0.62f, Offset(cx, cy), style = Stroke(line * 0.5f))
+                    drawCircle(glyph, u * 0.2f, Offset(cx, cy))
+                }
+                2 -> {
+                    drawOval(glyph, Offset(cx - u * 0.8f, cy + u * 0.35f), Size(u * 0.75f, u * 0.55f))
+                    drawOval(glyph, Offset(cx + u * 0.35f, cy + u * 0.15f), Size(u * 0.75f, u * 0.55f))
+                    drawLine(glyph, Offset(cx - u * 0.1f, cy + u * 0.6f), Offset(cx - u * 0.1f, cy - u * 0.7f), line)
+                    drawLine(glyph, Offset(cx + u * 1.05f, cy + u * 0.4f), Offset(cx + u * 1.05f, cy - u * 0.9f), line)
+                    drawLine(glyph, Offset(cx - u * 0.1f, cy - u * 0.7f), Offset(cx + u * 1.05f, cy - u * 0.9f), line * 2f)
+                }
+                else -> {
+                    drawArc(glyph, 180f, 180f, false, Offset(cx - u, cy - u), Size(u * 2f, u * 2f), style = Stroke(line))
+                    drawRoundRect(glyph, Offset(cx - u * 1.15f, cy - u * 0.1f), Size(u * 0.5f, u * 0.9f), CornerRadius(u * 0.2f, u * 0.2f))
+                    drawRoundRect(glyph, Offset(cx + u * 0.65f, cy - u * 0.1f), Size(u * 0.5f, u * 0.9f), CornerRadius(u * 0.2f, u * 0.2f))
+                }
+            }
         }
         drawRect(veil)
         if (showTouchEffects) {
@@ -599,6 +641,26 @@ fun DarkAeroBackground(
             drawLine(blueTo(Color(0xFF38D6FF), tint).copy(alpha = 0.10f), Offset(0f, y), Offset(w, y), strokeWidth = 1.dp.toPx())
         }
         drawLine(blueTo(Color(0xFF38D6FF), tint).copy(alpha = 0.55f), Offset(0f, hy), Offset(w, hy), strokeWidth = 1.5.dp.toPx())
+        // A night city beyond the glass floor, mirrored in it.
+        for (i in 0 until 22) {
+            val bw = w * (0.035f + (i * 7 % 5) * 0.008f)
+            val x = i * w / 22f - w * 0.01f
+            val bh = h * (0.04f + (i * 13 % 11) * 0.011f)
+            drawRect(Color(0xFF0A1122), Offset(x, hy - bh), Size(bw, bh))
+            drawRect(Color(0x55101C36), Offset(x, hy), Size(bw, bh * 0.6f))
+            drawLine(Color(0x664FD8FF), Offset(x, hy - bh), Offset(x + bw, hy - bh), 1.dp.toPx())
+            var y = hy - bh + 5.dp.toPx()
+            var k = i
+            while (y < hy - 5.dp.toPx()) {
+                if (k % 3 != 0) {
+                    val lit = if (k % 5 == 0) Color(0xFFD5A8FF) else Color(0xFF7FE3FF)
+                    drawRect(lit.copy(alpha = 0.75f), Offset(x + bw * 0.2f, y), Size(bw * 0.22f, 2.5.dp.toPx()))
+                    drawRect(lit.copy(alpha = 0.16f), Offset(x + bw * 0.2f, 2f * hy - y), Size(bw * 0.22f, 2.5.dp.toPx()))
+                }
+                y += 7.dp.toPx()
+                k += 7
+            }
+        }
         if (tint != null) drawRect(tint.copy(alpha = 0.12f))
     }
 
@@ -620,13 +682,14 @@ fun DarkAeroBackground(
             drawPath(path, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.09f), Color.Transparent), startY = 0f, endY = floorY))
         }
         // The silk waves sit behind the cubes.
-        silk(path, t, h * 0.52f, h * 0.035f, h * 0.07f, 12, 0.00f, 1, Color(0xFFFFFFFF), Color(0xFFB9C4D6), 0.26f, 1.dp.toPx())
-        silk(path, t, h * 0.66f, h * 0.03f, h * 0.05f, 9, 0.50f, 2, Color(0xFF9FB4D8), Color(0xFFFFFFFF), 0.20f, 1.dp.toPx())
         cubes.forEachIndexed { i, d ->
             val bob = wave(t, 2f, d.phase) * 10.dp.toPx()
             val deg = d.phase * 360f + t * 360f * d.cycles * (if (i % 3 == 0) 1 else 1)
             val glint = when (i) { 2 -> blueTo(Color(0xFF38D6FF), tint); 6 -> Color(0xFFFF4FD8); 9 -> blueTo(Color(0xFF38D6FF), tint); else -> null }
             glossCube(Offset(d.x * w, d.y * h + bob), d.size.dp.toPx(), deg, glint, path)
+            val rr = d.size.dp.toPx()
+            val low = floorY + (floorY - d.y * h - bob) * 0.24f
+            drawOval(Color(0x224FD8FF), Offset(d.x * w - rr * 0.8f, low - rr * 0.18f), Size(rr * 1.6f, rr * 0.36f))
         }
         drawRect(veil)
         if (showBubbles) drawBubbleField(AERO_BUBBLES, tb, animated)
@@ -746,6 +809,39 @@ fun TechnozenBackground(
         val wr = w * 0.62f
         drawArc(Color.White.copy(alpha = if (light) 0.85f else 0.45f), startAngle = -70f, sweepAngle = 140f, useCenter = false, topLeft = Offset(wc.x - wr, wc.y - wr), size = Size(2f * wr, 2f * wr), style = Stroke(14.dp.toPx()))
         drawArc(Color(0xFF9BE03A).copy(alpha = 0.55f), startAngle = -70f, sweepAngle = 140f, useCenter = false, topLeft = Offset(wc.x - wr + 18.dp.toPx(), wc.y - wr + 18.dp.toPx()), size = Size(2f * (wr - 18.dp.toPx()), 2f * (wr - 18.dp.toPx())), style = Stroke(2.dp.toPx()))
+        // Bamboo along the right edge: jointed canes with slender drooping leaves.
+        for (k in 0 until 3) {
+            val x = w * (0.985f - k * 0.055f)
+            val top = h * (0.36f + k * 0.13f)
+            val wide = (11 - k * 2).dp.toPx()
+            var y = h
+            var joint = 0
+            while (y > top) {
+                val next = maxOf(y - h * 0.075f, top)
+                drawLine(Color(0xFF3F8F3A), Offset(x, y), Offset(x, next), wide)
+                drawLine(Color(0x88C9F08A), Offset(x - wide * 0.22f, y), Offset(x - wide * 0.22f, next), wide * 0.2f)
+                drawLine(Color(0xFF1F5A28), Offset(x - wide * 0.65f, next), Offset(x + wide * 0.65f, next), 2.5.dp.toPx(), StrokeCap.Round)
+                if (joint % 2 == k % 2) for (leaf in 0 until 3) {
+                    rotate(200f - leaf * 28f - joint % 3 * 8f, Offset(x, next)) {
+                        drawOval(if (leaf == 1) Color(0xFF6BBF45) else Color(0xFF3F9A3C), Offset(x, next - 3.dp.toPx()), Size((46 - leaf * 8).dp.toPx(), 6.dp.toPx()))
+                    }
+                }
+                y = next
+                joint++
+            }
+        }
+        // A balanced stack of river stones with ripples around it.
+        val foot = Offset(w * 0.45f, h * 0.915f)
+        for (ring in 1..3) drawOval(Color.White.copy(alpha = 0.30f / ring), Offset(foot.x - ring * 34.dp.toPx(), foot.y - ring * 7.dp.toPx()), Size(ring * 68.dp.toPx(), ring * 14.dp.toPx()), style = Stroke(1.2.dp.toPx()))
+        var sitting = foot.y
+        listOf(30, 23, 16, 10).forEachIndexed { k, stone ->
+            val rw = stone.dp.toPx()
+            val rh = rw * 0.5f
+            val at = Offset(foot.x - rw + (k % 2) * 3.dp.toPx(), sitting - rh)
+            drawOval(Color(0xFF4A5A52), at, Size(rw * 2f, rh))
+            drawOval(Color(0x66D8E8DC), Offset(at.x + rw * 0.35f, at.y + rh * 0.1f), Size(rw * 0.9f, rh * 0.35f))
+            sitting -= rh * 0.86f
+        }
         if (tint != null) drawRect(tint.copy(alpha = 0.14f))
     }
 

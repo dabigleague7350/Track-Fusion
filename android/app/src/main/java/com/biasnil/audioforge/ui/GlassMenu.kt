@@ -1,5 +1,15 @@
 package com.biasnil.audioforge.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.text.font.FontWeight
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,6 +41,8 @@ internal fun GlassMenu(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (!expanded) return
+    val rise = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { rise.animateTo(1f, tween(220)) }
     Dialog(onDismissRequest, DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClick = onDismissRequest),
@@ -38,17 +50,23 @@ internal fun GlassMenu(
         ) {
             Surface(
                 modifier = Modifier.padding(12.dp).widthIn(max = 520.dp).fillMaxWidth()
+                    .graphicsLayer { translationY = (1f - rise.value) * size.height * 0.3f; alpha = rise.value }
                     .clickable(remember { MutableInteractionSource() }, null) {},
                 shape = RoundedCornerShape(28.dp),
                 color = AlertDialogDefaults.containerColor,
                 border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
             ) {
                 Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+                    Box(
+                        Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp, bottom = 6.dp).size(36.dp, 4.dp)
+                            .clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)),
+                    )
                     if (title != null) {
                         Text(
                             title, Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                             style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
+                        HorizontalDivider(Modifier.padding(horizontal = 20.dp).padding(bottom = 4.dp))
                     }
                     content()
                 }
@@ -61,7 +79,8 @@ internal fun GlassMenu(
 @Composable
 internal fun GlassMenuRow(text: String, color: Color = Color.Unspecified, onClick: () -> Unit) {
     Text(
-        text, Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp),
-        color = color, fontSize = 16.sp,
+        text, Modifier.padding(horizontal = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 15.dp),
+        color = color, fontSize = 16.sp, fontWeight = FontWeight.Medium,
     )
 }

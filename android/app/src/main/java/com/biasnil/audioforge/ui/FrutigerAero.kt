@@ -450,7 +450,7 @@ fun FrutigerAeroBackground(
                 0.80f to Color(0xFFD6F3FF).copy(alpha = 0.12f),
                 1f to Color(0xFFF2FFF2).copy(alpha = 0.14f),
             )
-            val sun = Offset(w * 0.74f, h * 0.19f)
+            val sun = Offset(w * 0.2f, h * 0.064f)
             val sunRadius = w * 0.62f
             val sunHalo = Brush.radialGradient(
                 listOf(Color.White.copy(alpha = 0.95f), Color(0xFFDDF6FF).copy(alpha = 0.50f), Color.Transparent),
@@ -513,17 +513,45 @@ fun FrutigerAeroBackground(
                 drawImage(oldBackdrop, dstSize = dstSize)
                 drawRect(skyOverlay)
                 drawCircle(sunHalo, radius = sunRadius, center = sun)
-                drawCircle(Color.White, radius = sunCorePx, center = sun)
-                drawCircle(Color.White.copy(alpha = 0.35f), radius = sunRingPx, center = sun, style = sunRingStroke)
                 flares.forEach { (c, r, col) ->
                     drawCircle(col, radius = r, center = c)
                     drawCircle(Color.White.copy(alpha = 0.22f), radius = r, center = c, style = flareStroke)
                 }
-                hills.forEach { (hill, crest, brush) ->
-                    drawPath(hill, brush)
-                    drawPath(crest, Color.White.copy(alpha = 0.40f), style = crestStroke)
+                listOf(Triple(0.69f, 0xFF9CC4E8, 1.3f), Triple(0.73f, 0xFF6E9FC8, 4.1f)).forEach { (base, argb, p) ->
+                    val range = Path()
+                    range.moveTo(0f, h)
+                    for (i in 0..90) {
+                        val u = i / 90f
+                        val peak = 0.065f * (1f - abs(sin(u * 5.3f + p))) + 0.022f * (1f - abs(sin(u * 14f + p * 2f))) + 0.004f * sin(u * 61f)
+                        range.lineTo(u * w, (base - peak) * h)
+                    }
+                    range.lineTo(w, h)
+                    range.close()
+                    drawPath(range, Brush.verticalGradient(listOf(Color(argb), Color(0xFFCDE9F5)), startY = (base - 0.08f) * h, endY = (base + 0.02f) * h))
                 }
-                drawOval(glossBrush, topLeft = Offset(-w * 0.1f, h * 0.86f), size = Size(w * 1.2f, h * 0.13f))
+                hills.forEachIndexed { layer, (hill, _, brush) ->
+                    drawPath(hill, brush)
+                    if (layer == 0) {
+                        for (q in 0 until 27) {
+                            val u = ((q / 3) * 0.117f + (q % 3) * 0.024f + 0.03f) % 1f
+                            val r = (4 + q * 5 % 6).dp.toPx()
+                            val top = Offset(u * w, aeroHill(0, u) * h - r * 0.7f)
+                            drawLine(Color(0xFF4A3622), top, Offset(top.x, top.y + r * 1.5f), r * 0.22f)
+                            drawCircle(Color(0xFF1F6B3A), r, top)
+                            drawCircle(Color(0xFF3E9A4A), r * 0.7f, top + Offset(-r * 0.22f, -r * 0.22f))
+                        }
+                    } else {
+                        for (q in 0 until 220) {
+                            val u = (q * 0.618f) % 1f
+                            val deep = (q * 0.377f) % 1f
+                            val foot = Offset(u * w, (aeroHill(1, u) + 0.004f + deep * 0.13f) * h)
+                            val len = (5f + deep * 12f).dp.toPx()
+                            val tip = Offset(foot.x + (q % 5 - 2) * len * 0.18f, foot.y - len)
+                            drawLine(Color(0xFF2C7A30), foot, tip, 1.4.dp.toPx(), StrokeCap.Round)
+                            if (q % 4 == 0) drawCircle(if (q % 8 == 0) Color.White else Color(0xFFFFE15A), (1.2f + deep * 2f).dp.toPx(), tip)
+                        }
+                    }
+                }
                 drawRect(hazeBrush, topLeft = Offset(0f, h * 0.62f), size = Size(w, h * 0.16f))
                 if (tint != null) drawRect(tint.copy(alpha = 0.22f))
                 if (!light && dimBackground) drawRect(Color(0xFF03122A).copy(alpha = 0.24f))
@@ -608,17 +636,18 @@ fun FrutigerAeroBackground(
                     drawCircle(Color(0xFFD8F7FF).copy(alpha = 0.03f + 0.07f * pulse), radius = r, center = c)
                     drawCircle(Color.White.copy(alpha = 0.05f + 0.10f * pulse), radius = r, center = c, style = thinStroke)
                 }
-                for (k in 0 until 3) {
-                    val u = ((t * 2f + k / 3f) % 1f)
-                    val x = -w * 0.3f + u * w * 1.6f
-                    val a = sin(PI * u).toFloat() * 0.10f
+                // A small flock crossing the sky, wings beating.
+                for (k in 0 until 5) {
+                    val u = (t + k * 0.012f + (k % 2) * 0.008f) % 1f
+                    val x = w * (u * 1.3f - 0.15f)
+                    val y = h * (0.27f + (k % 3) * 0.014f) + sin(2.0 * PI * (t * 6f + k * 0.3f)).toFloat() * 6.dp.toPx()
+                    val span = (6 + k % 3 * 2).dp.toPx()
+                    val lift = sin(2.0 * PI * (t * 150f + k * 0.23f)).toFloat() * span * 0.5f
                     ribbonPath.reset()
-                    ribbonPath.moveTo(x, 0f)
-                    ribbonPath.lineTo(x + w * 0.10f + k * 14.dp.toPx(), 0f)
-                    ribbonPath.lineTo(x - w * 0.22f + w * 0.10f + k * 14.dp.toPx(), h)
-                    ribbonPath.lineTo(x - w * 0.22f, h)
-                    ribbonPath.close()
-                    drawPath(ribbonPath, Color.White.copy(alpha = a))
+                    ribbonPath.moveTo(x - span, y - lift)
+                    ribbonPath.quadraticBezierTo(x - span * 0.5f, y - span * 0.35f - lift * 0.4f, x, y)
+                    ribbonPath.quadraticBezierTo(x + span * 0.5f, y - span * 0.35f - lift * 0.4f, x + span, y - lift)
+                    drawPath(ribbonPath, Color(0xCC1D4F7A), style = thinStroke)
                 }
                 drawRect(veil)
                 if (showBubbles) drawBubbleField(bubbles, tb, animated)
@@ -629,8 +658,8 @@ fun FrutigerAeroBackground(
                 sparks.forEach { s ->
                     val twinkle = 0.5f + 0.5f * sin(2.0 * PI * (t * s.cycles + s.phase)).toFloat()
                     val alpha = twinkle * twinkle * 0.9f
-                    val r = s.size.dp.toPx()
-                    val c = Offset(s.x * w, s.y * h)
+                    val r = s.size.dp.toPx() * 0.55f
+                    val c = Offset(s.x * w, (0.86f + s.y * 0.13f) * h)
                     drawCircle(Color.White.copy(alpha = alpha), radius = r * 0.45f, center = c)
                     drawLine(Color.White.copy(alpha = alpha * 0.8f), Offset(c.x - r, c.y), Offset(c.x + r, c.y), strokeWidth = oneDp)
                     drawLine(Color.White.copy(alpha = alpha * 0.8f), Offset(c.x, c.y - r), Offset(c.x, c.y + r), strokeWidth = oneDp)

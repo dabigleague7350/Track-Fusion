@@ -84,7 +84,7 @@ fun AquaBackground(
                 x = it / 8f * 0.94f + 0.03f,
                 height = 0.08f + random.nextFloat() * 0.09f,
                 phase = random.nextFloat(),
-                color = if (it % 3 == 0) Color(0xFFFF7FA8) else if (it % 3 == 1) Color(0xFF3FD08A) else Color(0xFF9BE04A),
+                color = if (it % 3 == 0) Color(0xFF2F8F55) else if (it % 3 == 1) Color(0xFF5E9E3A) else Color(0xFF7A8F2E),
             )
         }
     }
@@ -115,52 +115,52 @@ fun AquaBackground(
                 1f to Color(0xFF07407F).copy(alpha = 0.16f),
             ),
         )
-        // The surface glows above, where the sun is.
-        val sun = Offset(w * 0.32f, -h * 0.06f)
-        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.80f), Color(0xFFC4F6FF).copy(alpha = 0.28f), Color.Transparent), center = sun, radius = w * 0.95f), radius = w * 0.95f, center = sun)
-        // A faint rainbow arching through the water.
-        val rc = Offset(w * 0.5f, h * 1.0f)
-        listOf(0xFFFF6A6A, 0xFFFFA94D, 0xFFFFE066, 0xFF72E27E, 0xFF5CBBFF, 0xFFA08BFF).forEachIndexed { i, argb ->
-            val r = w * (0.86f - i * 0.024f)
-            drawArc(Color(argb).copy(alpha = 0.11f), startAngle = 198f, sweepAngle = 144f, useCenter = false, topLeft = Offset(rc.x - r, rc.y - r), size = Size(2f * r, 2f * r), style = Stroke(w * 0.024f))
+        // One light source, where the artwork's rays already come from.
+        val sun = Offset(w * 0.76f, -h * 0.06f)
+        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.7f), Color(0x40C4F6FF), Color.Transparent), center = sun, radius = w * 0.9f), radius = w * 0.9f, center = sun)
+        // Open water fades over the artwork's painted blobs before the reef is drawn.
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF0A4A9A)), startY = h * 0.72f, endY = h * 0.81f), Offset(0f, h * 0.72f), Size(w, h * 0.28f))
+        for (k in 0 until 26) {
+            val r = (10 + k * 7 % 22).dp.toPx()
+            drawOval(Color(0x66083A72), Offset(w * ((k * 0.618f) % 1f) - r * 1.5f, h * 0.82f - r * 0.7f), Size(r * 3f, r * 2f))
         }
-        // Two sandy dunes, the far one in the blue of the distance, the near one warm.
-        val sand = listOf(
-            listOf(Color(0xFF6FBFD0), Color(0xFF3F8FB0)),
-            listOf(Color(0xFFF3DFA2), Color(0xFFC9A468)),
-        )
+        fun branch(from: Offset, angle: Float, len: Float, width: Float, c: Color, depth: Int) {
+            val to = Offset(from.x + sin(angle) * len, from.y - cos(angle) * len)
+            drawLine(lerp(c, Color.Black, depth * 0.1f), from, to, width, StrokeCap.Round)
+            if (depth > 0) for (side in intArrayOf(-1, 1)) branch(to, angle * 0.7f + side * (0.42f + depth * 0.04f), len * 0.74f, width * 0.68f, c, depth - 1)
+            else drawCircle(lerp(c, Color.White, 0.4f), width * 0.7f, to)
+        }
+        val sand = listOf(listOf(Color(0xFF5E9DAE), Color(0xFF356F8E)), listOf(Color(0xFFE6D3A0), Color(0xFFA88A58)))
         for (layer in 0 until 2) {
             val dune = Path()
-            val steps = 56
             dune.moveTo(0f, h)
-            for (i in 0..steps) {
-                val u = i / steps.toFloat()
-                dune.lineTo(u * w, aquaDune(layer, u) * h)
-            }
+            for (i in 0..56) dune.lineTo(i / 56f * w, aquaDune(layer, i / 56f) * h)
             dune.lineTo(w, h)
             dune.close()
             drawPath(dune, Brush.verticalGradient(sand[layer], startY = (aquaDune(layer, 0.5f) - 0.04f) * h, endY = h))
-            val crest = Path()
-            for (i in 0..steps) {
-                val u = i / steps.toFloat()
-                if (i == 0) crest.moveTo(0f, aquaDune(layer, 0f) * h) else crest.lineTo(u * w, aquaDune(layer, u) * h)
+            for (k in 0 until 70) {
+                val u = (k * 0.618f) % 1f
+                val at = Offset(u * w, (aquaDune(layer, u) + 0.006f + 0.07f * ((k * 0.377f) % 1f)) * h)
+                drawArc(Color(0x2E3A2A10), 200f, 140f, false, at, Size((10 + k % 4 * 6).dp.toPx(), 5.dp.toPx()), style = Stroke(1.dp.toPx()))
+                if (k % 5 == 0) drawOval(Color(0x88705C45), at, Size((3 + k % 3 * 2).dp.toPx(), 3.dp.toPx()))
             }
-            drawPath(crest, Color.White.copy(alpha = 0.28f), style = Stroke(2.dp.toPx()))
-        }
-        // Coral on the far dune: fans of branches in pink, orange and violet, and a few round heads.
-        val corals = listOf(
-            Triple(0.08f, 0xFFFF7FA8, 26f), Triple(0.22f, 0xFFFFA24D, 20f), Triple(0.37f, 0xFFB98BFF, 30f),
-            Triple(0.55f, 0xFFFF6F91, 22f), Triple(0.70f, 0xFFFFB347, 28f), Triple(0.88f, 0xFFC084FF, 24f),
-        )
-        corals.forEach { (x, argb, sz) ->
-            val base = Offset(x * w, aquaDune(0, x) * h + 4.dp.toPx())
-            val c = Color(argb)
-            val len = sz.dp.toPx()
-            for (k in -3..3) {
-                val angle = k * 0.30f
-                val tip = Offset(base.x + sin(angle) * len * 1.1f, base.y - cos(angle) * len * (1f - abs(k) * 0.07f))
-                drawLine(c.copy(alpha = 0.92f), base, tip, strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
-                drawCircle(lerp(c, Color.White, 0.35f), radius = 3.dp.toPx(), center = tip)
+            if (layer == 0) {
+                listOf(0.06f, 0.30f, 0.63f, 0.92f).forEachIndexed { i, x ->
+                    val r = (22 + i * 9 % 17).dp.toPx()
+                    val c = Offset(x * w, aquaDune(0, x) * h + r * 0.35f)
+                    drawOval(Color(0xFF27475A), Offset(c.x - r, c.y - r * 0.65f), Size(r * 2f, r * 1.2f))
+                    drawOval(Color(0xFF4A7080), Offset(c.x - r * 0.65f, c.y - r * 0.6f), Size(r * 1.1f, r * 0.5f))
+                }
+                listOf(0xFFE8617F, 0xFFE8893F, 0xFF9B6BD6, 0xFFD94F5C, 0xFFE0A13A).forEachIndexed { i, argb ->
+                    val x = 0.1f + i * 0.2f
+                    branch(Offset(x * w, aquaDune(0, x) * h + 5.dp.toPx()), 0f, (15 + i * 5 % 9).dp.toPx(), 6.dp.toPx(), Color(argb), 3)
+                }
+                listOf(0.19f, 0.78f).forEach { x ->
+                    val r = 19.dp.toPx()
+                    val c = Offset(x * w, aquaDune(0, x) * h + r * 0.4f)
+                    drawOval(Color(0xFF8C7A45), Offset(c.x - r, c.y - r * 0.8f), Size(r * 2f, r * 1.4f))
+                    for (k in 1..4) drawArc(Color(0xFFC9B56E), 190f, 160f, false, Offset(c.x - r * k / 4.5f, c.y - r * 0.16f * k), Size(r * k / 2.25f, r * k / 3f), style = Stroke(1.6.dp.toPx()))
+                }
             }
         }
         if (tint != null) drawRect(tint.copy(alpha = 0.22f))
@@ -181,29 +181,45 @@ fun AquaBackground(
                 val t = clock.value
                 val tb = bubbleClock.value
                 // Shafts of sunlight from the surface, swaying very slowly.
-                for (k in 0 until 6) {
-                    val x0 = w * (0.04f + k * 0.18f) + sin(2.0 * PI * (t + k * 0.17f)).toFloat() * w * 0.03f
-                    val width = w * (0.05f + (k % 3) * 0.02f)
-                    shaft.reset()
-                    shaft.moveTo(x0, 0f)
-                    shaft.lineTo(x0 + width, 0f)
-                    shaft.lineTo(x0 + width * 3.2f + w * 0.12f, h * 0.92f)
-                    shaft.lineTo(x0 + w * 0.02f, h * 0.92f)
-                    shaft.close()
-                    drawPath(shaft, shaftBrush)
+                val apex = Offset(w * 0.76f, -h * 0.12f)
+                for (k in 0 until 7) {
+                    val end = w * (-0.55f + k * 0.27f) + sin(2.0 * PI * (t + k * 0.17f)).toFloat() * w * 0.04f
+                    for (soft in 1..3) {
+                        val half = w * (0.018f + (k % 3) * 0.008f) * soft
+                        shaft.reset()
+                        shaft.moveTo(apex.x, apex.y)
+                        shaft.lineTo(end - half, h * 0.9f)
+                        shaft.lineTo(end + half, h * 0.9f)
+                        shaft.close()
+                        drawPath(shaft, shaftBrush, alpha = 0.4f)
+                    }
                 }
         // Seaweed and coral swaying on the floor.
         strands.forEach { strand ->
-            val sway = sin(2.0 * PI * (t * 2 + strand.phase)).toFloat() * w * 0.03f
-            val height = strand.height * h
-            shape.reset()
-            shape.moveTo(strand.x * w, h)
-            shape.cubicTo(
-                strand.x * w + sway * 0.4f, h - height * 0.35f,
-                strand.x * w - sway * 0.8f, h - height * 0.70f,
-                strand.x * w + sway, h - height,
-            )
-            drawPath(shape, strand.color.copy(alpha = 0.85f), style = Stroke(6.dp.toPx(), cap = StrokeCap.Round))
+            var from = Offset(strand.x * w, h)
+            for (i in 1..12) {
+                val f = i / 12f
+                val to = Offset(strand.x * w + sin(2.0 * PI * (t * 2 + strand.phase) - f * 3.0).toFloat() * w * 0.035f * f, h - strand.height * h * 1.5f * f)
+                drawLine(strand.color, from, to, (6f - f * 4.5f).dp.toPx(), StrokeCap.Round)
+                val side = if (i % 2 == 0) 1f else -1f
+                shape.reset()
+                shape.moveTo(to.x, to.y)
+                shape.quadraticBezierTo(to.x + side * 16.dp.toPx(), to.y - 2.dp.toPx(), to.x + side * 12.dp.toPx() * (1.2f - f), to.y - 18.dp.toPx())
+                shape.quadraticBezierTo(to.x + side * 3.dp.toPx(), to.y - 10.dp.toPx(), to.x, to.y)
+                drawPath(shape, strand.color.copy(alpha = 0.85f))
+                from = to
+            }
+        }
+        // A far-off school of small silver fish.
+        for (i in 0 until 28) {
+            val u = (t * 2f + i * 0.004f + (i % 5) * 0.012f) % 1f
+            val x = w * (1.3f - u * 1.6f)
+            val y = h * (0.58f + (i % 7) * 0.012f) + sin(2.0 * PI * (t * 8f + i * 0.09f)).toFloat() * 5.dp.toPx()
+            val z = (3 + i % 3).dp.toPx()
+            val silver = Color(0x88BFE6F5)
+            drawOval(silver, Offset(x, y), Size(z * 2.6f, z))
+            drawLine(silver, Offset(x + z * 2.4f, y + z * 0.5f), Offset(x + z * 3.4f, y), z * 0.35f)
+            drawLine(silver, Offset(x + z * 2.4f, y + z * 0.5f), Offset(x + z * 3.4f, y + z), z * 0.35f)
         }
         // The dolphin: crosses the whole screen slowly in a gentle wave.
         run {
@@ -257,12 +273,16 @@ fun AquaBackground(
             drawPath(shape, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.70f), j.colour.copy(alpha = 0.50f)), startY = c.y - r * 1.2f, endY = c.y + r * 0.3f))
             drawOval(Color.White.copy(alpha = 0.55f), topLeft = Offset(c.x - r * 0.45f, c.y - r * 0.95f), size = Size(r * 0.55f, r * 0.22f))
         }
-        // Little patches of light, wobbling on the sand the way sunlight does under water.
-        risers.take(8).forEach { b ->
-            val wob = sin(2.0 * PI * (t * 6f + b.phase)).toFloat()
-            val cx = w * (b.x + wob * 0.01f)
-            val cy = h * (0.935f + (b.phase - 0.5f) * 0.04f)
-            drawOval(Color.White.copy(alpha = 0.10f + 0.08f * (0.5f + 0.5f * wob)), topLeft = Offset(cx - 16.dp.toPx(), cy), size = Size(32.dp.toPx() * (1f + 0.15f * wob), 6.dp.toPx()))
+        // A net of light rippling over the sand.
+        for (row in 0 until 4) {
+            val y = h * (0.90f + row * 0.025f)
+            shape.reset()
+            shape.moveTo(0f, y)
+            for (i in 0 until 10) {
+                val wob = sin(2.0 * PI * (t * 6f + i * 0.21f + row * 0.37f)).toFloat() * 7.dp.toPx()
+                shape.quadraticBezierTo(w * (i + 0.5f) / 10f, y + if (i % 2 == 0) wob else -wob, w * (i + 1) / 10f, y)
+            }
+            drawPath(shape, Color.White.copy(alpha = 0.13f), style = Stroke(1.5.dp.toPx()))
         }
         drawRect(veil)
         if (showBubbles) drawBubbleField(bubbles, tb, animated)
@@ -326,13 +346,11 @@ private fun DrawScope.drawDolphin(c: Offset, len: Float, angle: Float, scratch: 
     fun q(fx: Float, fy: Float) = Offset(c.x + fx * len, c.y + fy * len)
     rotate(angle, pivot = c) {
         val dark = Color(0xFF1F5FB8)
-        // Tail flukes.
+        // Tail flukes, seen edge-on.
         scratch.reset()
-        scratch.moveTo(q(-0.46f, 0f).x, q(-0.46f, 0f).y)
-        scratch.cubicTo(q(-0.55f, -0.05f).x, q(-0.55f, -0.05f).y, q(-0.62f, -0.12f).x, q(-0.62f, -0.12f).y, q(-0.67f, -0.14f).x, q(-0.67f, -0.14f).y)
-        scratch.quadraticBezierTo(q(-0.63f, -0.05f).x, q(-0.63f, -0.05f).y, q(-0.59f, 0f).x, q(-0.59f, 0f).y)
-        scratch.quadraticBezierTo(q(-0.63f, 0.05f).x, q(-0.63f, 0.05f).y, q(-0.67f, 0.14f).x, q(-0.67f, 0.14f).y)
-        scratch.cubicTo(q(-0.62f, 0.12f).x, q(-0.62f, 0.12f).y, q(-0.55f, 0.05f).x, q(-0.55f, 0.05f).y, q(-0.46f, 0f).x, q(-0.46f, 0f).y)
+        scratch.moveTo(q(-0.46f, -0.01f).x, q(-0.46f, -0.01f).y)
+        scratch.quadraticBezierTo(q(-0.57f, -0.04f).x, q(-0.57f, -0.04f).y, q(-0.67f, -0.06f).x, q(-0.67f, -0.06f).y)
+        scratch.quadraticBezierTo(q(-0.60f, 0.02f).x, q(-0.60f, 0.02f).y, q(-0.46f, 0.012f).x, q(-0.46f, 0.012f).y)
         scratch.close()
         drawPath(scratch, dark)
         // Dorsal fin, swept back.
@@ -493,9 +511,7 @@ fun EcoBackground(
                 1f to Color(0xFFF3F7B8).copy(alpha = 0.14f),
             ),
         )
-        val sun = Offset(w * 0.78f, h * 0.17f)
-        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.95f), Color(0xFFFFF4B0).copy(alpha = 0.55f), Color.Transparent), center = sun, radius = w * 0.55f), radius = w * 0.55f, center = sun)
-        drawCircle(Color.White, radius = 26.dp.toPx(), center = sun)
+        val sun = Offset(w * 0.82f, h * 0.048f)
         val hillColours = listOf(
             listOf(Color(0xFF8ED36F), Color(0xFF5DB85A)),
             listOf(Color(0xFF58B94B), Color(0xFF2F9347)),
@@ -517,7 +533,7 @@ fun EcoBackground(
             val u = i / steps.toFloat()
             if (i == 0) farCrest.moveTo(0f, ecoHill(0, 0f) * h) else farCrest.lineTo(u * w, ecoHill(0, u) * h)
         }
-        drawPath(farCrest, Color.White.copy(alpha = 0.22f), style = Stroke(2.dp.toPx()))
+        
         if (tint != null) drawRect(tint.copy(alpha = 0.14f))
         if (!light && dimBackground) drawRect(Color(0xFF020F1C).copy(alpha = 0.22f))
     }
@@ -556,6 +572,8 @@ fun EcoBackground(
                 val brush = Brush.verticalGradient(fgHillColours[layer - 1], startY = (ecoHill(layer, 0.5f) - 0.06f) * h, endY = h)
                 Triple(hill, crest, brush)
             }
+            val rayBrush = Brush.radialGradient(listOf(Color(0x38FFF8C8), Color.Transparent), center = Offset(w * 0.82f, h * 0.048f), radius = h * 0.75f)
+            val haze = listOf(1, 2).map { Brush.verticalGradient(listOf(Color.Transparent, Color(0x66DDF3FF), Color.Transparent), startY = (ecoHill(it, 0.5f) - 0.08f) * h, endY = (ecoHill(it, 0.5f) + 0.02f) * h) }
             val fgCrestStroke = Stroke(2.dp.toPx())
             val petals = listOf(Color.White, Color(0xFFFFE45E), Color(0xFFFF8FB8))
             val flowers = List(42) { i ->
@@ -569,19 +587,19 @@ fun EcoBackground(
             onDrawBehind {
                 val t = clock.value
                 val tb = bubbleClock.value
-        val sun = Offset(w * 0.78f, h * 0.17f)
+        val sun = Offset(w * 0.82f, h * 0.048f)
         // The sun's rays, turning very slowly.
         rotate(degrees = t * 80f, pivot = sun) {
             for (k in 0 until 9) {
                 val a0 = (k * 40f) * (PI / 180f).toFloat()
                 val a1 = (k * 40f + 13f) * (PI / 180f).toFloat()
-                val reach = h * 1.1f
+                val reach = h * 0.75f
                 rayPath.reset()
                 rayPath.moveTo(sun.x, sun.y)
                 rayPath.lineTo(sun.x + cos(a0) * reach, sun.y + sin(a0) * reach)
                 rayPath.lineTo(sun.x + cos(a1) * reach, sun.y + sin(a1) * reach)
                 rayPath.close()
-                drawPath(rayPath, Color(0xFFFFF8C8).copy(alpha = 0.10f))
+                drawPath(rayPath, rayBrush)
             }
         }
         // Soft puffy clouds drifting smoothly across the upper sky.
@@ -603,39 +621,44 @@ fun EcoBackground(
                 }
             }
         }
-        // Wind turbines seated deep behind the middle & front hills (poles never float in front of grass).
-        turbines.forEach { turbine ->
-            val baseX = turbine.x * w
-            val baseY = ecoHill(0, turbine.x) * h + h * 0.08f
-            val height = turbine.height * h
-            val hub = Offset(baseX, baseY - height)
+        // Turbines stand on the far ridge: tapered towers, nacelles, curved aerofoil blades.
+        turbines.forEach { m ->
+            val x = m.x * w
+            val base = (ecoHill(0, m.x) + 0.012f) * h
+            val len = m.height * h
+            val hub = Offset(x, base - len)
+            val d = 1.dp.toPx() * (m.height / 0.2f)
             shape.reset()
-            shape.moveTo(baseX - 3.dp.toPx(), baseY)
-            shape.lineTo(baseX + 3.dp.toPx(), baseY)
-            shape.lineTo(baseX + 1.5.dp.toPx(), hub.y)
-            shape.lineTo(baseX - 1.5.dp.toPx(), hub.y)
-            shape.close()
-            drawPath(shape, Color.White.copy(alpha = 0.9f))
-            drawLine(Color(0xFFB9CED8), Offset(baseX + 1.dp.toPx(), baseY), Offset(hub.x + 0.5.dp.toPx(), hub.y), strokeWidth = 1.5.dp.toPx())
-            drawLine(Color(0xFFD5E6EE), hub, Offset(hub.x + 10.dp.toPx(), hub.y + 1.dp.toPx()), strokeWidth = 6.dp.toPx(), cap = StrokeCap.Round)
-            val blade = height * 0.55f
-            for (k in 0 until 3) {
-                val angle = 2.0 * PI * (t * turbine.speed + turbine.phase + k / 3.0)
-                val dx = cos(angle).toFloat()
-                val dy = sin(angle).toFloat()
+            shape.moveTo(x - 3.5f * d, base); shape.lineTo(x - 1.5f * d, hub.y)
+            shape.lineTo(x + 1.5f * d, hub.y); shape.lineTo(x + 3.5f * d, base); shape.close()
+            drawPath(shape, Color(0xFFE9EEF2))
+            drawLine(Color(0xFFAEBFCA), Offset(x - 2f * d, base), Offset(x - 0.8f * d, hub.y), 1.6f * d)
+            drawLine(Color(0xFFD3DEE5), hub, Offset(x + 9f * d, hub.y), 7f * d, StrokeCap.Round)
+            val blade = len * 0.52f
+            for (k in 0 until 3) rotate((t * m.speed + m.phase) * 360f + k * 120f, hub) {
                 shape.reset()
-                shape.moveTo(hub.x - dy * 3.5.dp.toPx(), hub.y + dx * 3.5.dp.toPx())
-                shape.lineTo(hub.x + dx * blade, hub.y + dy * blade)
-                shape.lineTo(hub.x + dy * 1.2.dp.toPx(), hub.y - dx * 1.2.dp.toPx())
+                shape.moveTo(x - 1.5f * d, hub.y)
+                shape.cubicTo(x - 5f * d, hub.y - blade * 0.22f, x - 2f * d, hub.y - blade * 0.7f, x, hub.y - blade)
+                shape.quadraticBezierTo(x + 1.5f * d, hub.y - blade * 0.4f, x + 1.5f * d, hub.y)
                 shape.close()
-                drawPath(shape, Color(0xFFF4FAFF).copy(alpha = 0.95f))
+                drawPath(shape, Color(0xFFF7FAFC))
             }
-            drawCircle(Color(0xFFE6F2F7), radius = 4.dp.toPx(), center = hub)
+            drawCircle(Color(0xFFC9D5DD), 3.5f * d, hub)
         }
-        // Paint middle & front hills OVER turbine bases so they anchor naturally behind the ridge.
-        fgHills.forEach { (hill, crest, brush) ->
+        // Each nearer ridge sits behind a little haze and carries clumps of sunlit trees.
+        fgHills.forEachIndexed { n, (hill, _, brush) ->
+            drawRect(haze[n])
             drawPath(hill, brush)
-            drawPath(crest, Color.White.copy(alpha = 0.22f), style = fgCrestStroke)
+            for (q in 0 until 12) {
+                val u = ((q / 3) * 0.27f + (q % 3) * 0.035f + n * 0.13f + 0.04f) % 1f
+                val r = (5f + n * 3f + q % 3 * 2f).dp.toPx()
+                val foot = Offset(u * w, ecoHill(n + 1, u) * h + r * 0.6f)
+                val top = Offset(foot.x, foot.y - r * 1.6f)
+                drawLine(Color(0xFF4A3622), foot, top, r * 0.22f)
+                drawCircle(Color(0xFF1F5E2E), r, top)
+                drawCircle(Color(0xFF3E8F3B), r * 0.75f, top + Offset(r * 0.18f, -r * 0.2f))
+                drawCircle(Color(0x809BD65A), r * 0.4f, top + Offset(r * 0.35f, -r * 0.4f))
+            }
         }
         flowers.forEach { (c, r, col) ->
             for (k in 0 until 5) drawCircle(col, r, Offset(c.x + cos(k * 1.2566f) * r, c.y + sin(k * 1.2566f) * r))
@@ -681,7 +704,13 @@ fun EcoBackground(
             val baseY = ecoHill(2, b.x) * h + 6.dp.toPx()
             val len = b.length.dp.toPx()
             val lean = (0.35f * sin(2.0 * PI * (t * 20f + b.phase)).toFloat() + 0.18f) * len * 0.5f
-            drawLine(b.colour, Offset(baseX, baseY), Offset(baseX + lean, baseY - len), strokeWidth = 3.2.dp.toPx(), cap = StrokeCap.Round)
+            val d = 1.8.dp.toPx()
+            shape.reset()
+            shape.moveTo(baseX - d, baseY)
+            shape.quadraticBezierTo(baseX - d * 0.5f, baseY - len * 0.65f, baseX + lean, baseY - len)
+            shape.quadraticBezierTo(baseX + d, baseY - len * 0.55f, baseX + d, baseY)
+            shape.close()
+            drawPath(shape, b.colour)
         }
         // Big fern leaves from the two bottom corners, swaying a little.
         for (corner in 0 until 2) {
@@ -693,8 +722,16 @@ fun EcoBackground(
                 val colour = lerp(Color(0xFF2E8B3E), Color(0xFF6CCB52), k / 5f)
                 translate(cx, h + 4.dp.toPx()) {
                     rotate(degrees = deg, pivot = Offset.Zero) {
-                        scale(34.dp.toPx() - k * 2.dp.toPx(), (120f + k * 14f).dp.toPx(), pivot = Offset.Zero) {
-                            drawPath(frond, colour.copy(alpha = 0.95f))
+                        val len = (120f + k * 14f).dp.toPx()
+                        drawLine(colour, Offset.Zero, Offset(0f, -len), 2.dp.toPx())
+                        for (q in 1..10) {
+                            val f = q / 11f
+                            val leaf = 20.dp.toPx() * (1f - f * 0.65f)
+                            for (side in intArrayOf(-1, 1)) translate(0f, -len * f) {
+                                rotate(side * 55f, Offset.Zero) {
+                                    translate(0f, -leaf) { scale(leaf * 0.32f, leaf, Offset.Zero) { drawPath(unitLeaf, colour) } }
+                                }
+                            }
                         }
                     }
                 }

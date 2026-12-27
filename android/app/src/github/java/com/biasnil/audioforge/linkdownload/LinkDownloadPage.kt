@@ -1,5 +1,8 @@
 package com.biasnil.audioforge.linkdownload
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -145,6 +148,7 @@ fun LinkDownloadPage(startTarget: LinkTarget, sharedLink: String?, onBack: () ->
     }
 
     // Shared from another app, or back after the screen was rebuilt: look it up straight away.
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { YtDlp.init(context) } } }
     LaunchedEffect(Unit) { if ((sharedLink != null || picked.isNotEmpty()) && info == null && link.isNotBlank()) look() }
 
     fun suggestion(entry: LinkEntry): TitleSuggestion = TitleCleaner.suggest(entry.title, entry.uploader, rules)

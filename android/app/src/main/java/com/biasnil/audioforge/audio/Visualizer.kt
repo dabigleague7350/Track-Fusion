@@ -40,7 +40,12 @@ class VisualizerTap {
     private val smoothed = FloatArray(BANDS)
     private var lastWritten = -1L
 
-    /** UI thread, ~30 times a second: the current bars. Falls back to zero when nothing new has played. */
+    /**
+     * UI, ~30 times a second: the current bars. Falls back to zero when nothing new has played.
+     * Lag fix: synchronized because the visualizer now measures the spectrum on a background
+     * thread while the beat game can still ask for the bars on the main one (same buffers).
+     */
+    @Synchronized
     fun levels(): FloatArray {
         val end = written
         if (end == lastWritten || end < SIZE) {

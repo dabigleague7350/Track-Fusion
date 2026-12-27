@@ -265,11 +265,15 @@ object YtDlp {
     }
 
     /** YouTube changes often and old yt-dlp versions stop working, so a newer one is fetched once per launch. */
-    fun updateOnce(context: Context) {
-        if (updateChecked) return
+    fun updateOnce(context: Context, force: Boolean = false) {
+        val prefs = context.getSharedPreferences("ytdlp", Context.MODE_PRIVATE)
+        if (!force && (updateChecked || System.currentTimeMillis() - prefs.getLong("checked", 0L) < 86_400_000L)) return
         // Only a finished update counts: if it failed (no connection, GitHub busy) the next download tries again,
         // so yt-dlp never stays months old just because the first attempt failed.
-        if (runCatching { YoutubeDL.getInstance().updateYoutubeDL(context.applicationContext) }.isSuccess) updateChecked = true
+        if (runCatching { YoutubeDL.getInstance().updateYoutubeDL(context.applicationContext) }.isSuccess) {
+            updateChecked = true
+            prefs.edit().putLong("checked", System.currentTimeMillis()).apply()
+        }
     }
 
     /**

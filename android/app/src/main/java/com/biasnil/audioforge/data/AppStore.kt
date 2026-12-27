@@ -124,6 +124,7 @@ data class AppSettings(
     /** Encrypted with a key in the Android Keystore -- see SecretBox. */
     val musixmatchKeyEncrypted: String = "",
     val videoWallpaperEnabled: Boolean = true,
+    val videoFollowsSong: Boolean = false,
     /** Now Playing: a waveform that fills as the song plays instead of the plain slider (local songs under 10 minutes). */
     val waveformSeekBar: Boolean = true,
     /** The app's colours follow the cover of the song that is playing. */
@@ -447,6 +448,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
                 androidSpatialAudio = root.optBoolean("androidSpatialAudio", true),
                 musixmatchKeyEncrypted = root.optString("musixmatchKeyEncrypted", ""),
                 videoWallpaperEnabled = root.optBoolean("videoWallpaperEnabled", true),
+                videoFollowsSong = root.optBoolean("videoFollowsSong", false),
                 waveformSeekBar = root.optBoolean("waveformSeekBar", true),
                 coverColours = root.optBoolean("coverColours", true),
                 clearLiveWallpaper = root.optBoolean("clearLiveWallpaper", true),
@@ -603,6 +605,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
             .put("androidSpatialAudio", settings.androidSpatialAudio)
             .put("musixmatchKeyEncrypted", settings.musixmatchKeyEncrypted)
             .put("videoWallpaperEnabled", settings.videoWallpaperEnabled)
+            .put("videoFollowsSong", settings.videoFollowsSong)
             .put("waveformSeekBar", settings.waveformSeekBar)
             .put("coverColours", settings.coverColours)
             .put("clearLiveWallpaper", settings.clearLiveWallpaper)
