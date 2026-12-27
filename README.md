@@ -4,25 +4,8 @@ Free music player for Android phones.
 
 ## What you can do with it
 
-- **Organize your music easily:** Browse your songs by playlists, folders, albums, artists, genres, or favorites.
-- **Change how the app looks:** Pick between Light and Dark mode, switch between nine animated themes, and customize colors to match your style.
-- **Simple, smooth controls:** Swipe the album cover or tap Previous and Next to change songs, scrub through a track on the waveform bar, and adjust playback speed or volume from small pop up sliders.
-- **Video wallpapers:** Play a looping video behind the player, or set a video to match a specific part of a song.
-- **Home screen widgets:** Control your music straight from your phone's home screen with widgets.
-- **Built in rhythm games:** Play three minigames Bubbles Orbit, Tiles Bubbles, and Bubbles Beat. All timed to your own songs.
-- **Quick setup:** Choose your language and your preferences before starting.
+To help you find your music there are a range of ways to view your library (playlist, folder, album, artist, genre, favourite etc). The appearance of the app can be changed to Light or Dark mode and there are 9 animated "themes" to choose from (and further colour customisation) to suit your preference. Using either the image on the album art or the Previous/Next buttons you can "swipe" to change song. You can also scrub along the bar showing the audio of the current song, and use the pop up sliders to vary the playback volume and speed. If required you can have a video playing behind the player, and even have different videos playing during different parts of a song. There are a number of home screen widgets to allow you to control the music from your home screen. 3 "mini" games (Bubbles, Orbit, Tiles & Bubbles Beat) can be played to music from your library. The first time you use the app you will be asked to choose the language etc that you want to use.
 
-## How to install
+## To install the app:
 
-1. Open the [Releases](../../releases) page.
-2. Download `app-github-release.apk`.
-3. Tap the downloaded file on your phone to install it (allow installing from your browser or Files app if Android asks).
-4. Open Track Fusion and allow access to your audio files so your music shows up.
-
-## Need help?
-
-If something isn't working or you have an idea for the app, open a message in the Issues tab.
-
-## THE APP ISN'T FINISHED YET
-
-Thank you!
+Go to the [Releases](../../releases) page and download the file app-github-release.apk. Open this on your phone to install the app (you may need to allow your browser/files app to install apps). Once you open Track Fusion you will need to allow it to access your music files so that you can see your library!
