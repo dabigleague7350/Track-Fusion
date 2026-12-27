@@ -910,7 +910,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             frames = backdropFrames,
                             onFailed = { failed -> failedVideos = failedVideos + failed },
                             onShowing = { videoShowing = it },
-                            fit = remember(videoUri) { readWallpaperFit(context, videoUri) },
+                            fit = remember(videoUri) { videoUri != null && readWallpaperFit(context, videoUri) },
                             onAspect = { videoAspect = it },
                             songPosition = positionState,
                             syncToSong = settings.videoFollowsSong || activeWallpaper?.syncToSong == true,
