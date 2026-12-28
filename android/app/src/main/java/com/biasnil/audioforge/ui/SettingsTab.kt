@@ -80,11 +80,7 @@ private val ABSORBED = setOf(SettingsSection.Smart, SettingsSection.Wallpaper, S
 private fun sectionTitle(section: SettingsSection): String = when (section) {
     SettingsSection.Playback -> "Playback & smart options"
     SettingsSection.Visualizer -> "Now Playing"
-    SettingsSection.Library -> {
-        @Suppress("UNUSED_EXPRESSION") songs
-        ""
-    }
-    private fun _unusedLibSummary(songs: Int): String = if (LinkDownloadFeature.AVAILABLE) "Library & downloads" else stringResource(section.title)
+    SettingsSection.Library -> if (LinkDownloadFeature.AVAILABLE) "Library & downloads" else stringResource(section.title)
     else -> stringResource(section.title)
 }
 
