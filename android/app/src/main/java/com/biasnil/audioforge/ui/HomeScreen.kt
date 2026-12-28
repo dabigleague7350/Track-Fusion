@@ -39,6 +39,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.draw.alpha
@@ -548,26 +549,68 @@ private fun ArtistRow(artists: List<TrackGroup>, onOpenPage: (Page) -> Unit) {
     }
 }
 
-/** The biggest genres as rounded chips that open the genre page. */
+/** Redesigned "Browse by genre": vibrant frosted tinted glass cards with track counts. */
 @Composable
 private fun GenreChips(genres: List<TrackGroup>, onOpenPage: (Page) -> Unit) {
+    val palette = listOf(
+        Color(0xFF3B82F6),
+        Color(0xFF8B5CF6),
+        Color(0xFFEC4899),
+        Color(0xFF10B981),
+        Color(0xFFF59E0B),
+        Color(0xFF06B6D4),
+        Color(0xFFEF4444),
+        Color(0xFF6366F1),
+    )
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(genres, key = { it.name }) { genre ->
-            Text(
-                text = genre.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+            val hue = palette[kotlin.math.abs(genre.name.hashCode()) % palette.size]
+            val shape = RoundedCornerShape(20.dp)
+            Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(glassColor())
-                    .aeroGloss(25.dp)
-                    .clickable { onOpenPage(Page.GenreDetail(genre.name)) }
-                    .padding(horizontal = 22.dp, vertical = 14.dp),
-            )
+                    .width(136.dp)
+                    .clip(shape)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(hue.copy(alpha = 0.42f), glassColor().copy(alpha = 0.72f)),
+                        ),
+                    )
+                    .aeroGloss(20.dp)
+                    .border(1.dp, hue.copy(alpha = 0.48f), shape)
+                    .clickable {
+                        AeroSounds.play(AeroSounds.Kind.Tap)
+                        onOpenPage(Page.GenreDetail(genre.name))
+                    }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .background(hue.copy(alpha = 0.85f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(AppIcons.Genre, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                }
+                Text(
+                    text = genre.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "${genre.tracks.size} songs",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

@@ -356,6 +356,10 @@ object AppIcons {
             " 1.41,1.41L19,6.41V10h2V3h-7z",
     )
     /** A game controller, for the minigames. */
+    val Emulator = icon(
+        "Emulator",
+        "M5,4h14a2,2 0 0,1 2,2v12a2,2 0 0,1 -2,2H5a2,2 0 0,1 -2,-2V6a2,2 0 0,1 2,-2zM7,7v6h10V7H7zM8,16h2v1H8zM11,16h2v1h-2zM14,16h2v1h-2z",
+    )
     val Gamepad = icon(
         "Gamepad",
         "M21,6H3c-1.1,0 -2,0.9 -2,2v8c0,1.1 0.9,2 2,2h18c1.1,0 1.99,-0.9 1.99,-2L23,8c0,-1.1 -0.9,-2 -2,-2zM11,13H8v3H6v-3H3v-2h3V8h2v3h3v2z" +

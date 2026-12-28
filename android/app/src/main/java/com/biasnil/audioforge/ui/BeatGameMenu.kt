@@ -287,13 +287,7 @@ internal fun GameMenuCard(
                                 inactiveTrackColor = Color.White.copy(alpha = 0.22f),
                             ),
                         )
-                        if (title.contains("Orbit", ignoreCase = true)) {
-                            GameOptionHeading("Modifiers")
-                            Toggle("Relaxed mode (no fail)", GameOptions.relaxMode) { GameOptions.setRelaxMode(menuCtx, it) }
-                            Toggle("No holds (tap only)", GameOptions.noHolds) { GameOptions.setNoHolds(menuCtx, it) }
-                            Toggle("No bombs", GameOptions.noBombs) { GameOptions.setNoBombs(menuCtx, it) }
-                            Toggle("Mirror layout", GameOptions.mirrorLanes) { GameOptions.setMirrorLanes(menuCtx, it) }
-                        }
+
                         if (intro) {
                             GameOptionHeading("Display")
                             Toggle(stringResource(R.string.game_toggle_score), settings.beatShowHud) { on -> container.store.update { it.copy(beatShowHud = on) } }

@@ -84,6 +84,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
@@ -1158,41 +1159,47 @@ private fun TitleBlock(
         horizontalAlignment = if (large) Alignment.CenterHorizontally else Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(if (large) 6.dp else 3.dp, Alignment.CenterVertically),
     ) {
-        TitleButton(
-            title,
-            if (large) type.titleLarge else type.titleMedium,
-            FontWeight.Bold,
-            onTitle,
-            maxLines = 2,
-        )
-        if (artistParts.size <= 1) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            contentAlignment = if (large) Alignment.Center else Alignment.CenterStart,
+        ) {
             TitleButton(
-                artistParts.firstOrNull() ?: stringResource(R.string.unknown_artist),
-                if (large) type.bodyMedium else type.bodySmall,
-                FontWeight.SemiBold,
-                onArtist,
+                title,
+                if (large) type.titleLarge else type.titleMedium,
+                FontWeight.Bold,
+                onTitle,
                 maxLines = 1,
             )
-        } else {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp, if (large) Alignment.CenterHorizontally else Alignment.Start),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.fillMaxWidth(),
+        }
+        if (artistParts.size <= 1) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                contentAlignment = if (large) Alignment.Center else Alignment.CenterStart,
             ) {
-                artistParts.take(6).forEach { name ->
+                TitleButton(
+                    artistParts.firstOrNull() ?: stringResource(R.string.unknown_artist),
+                    if (large) type.bodyMedium else type.bodySmall,
+                    FontWeight.SemiBold,
+                    onArtist,
+                    maxLines = 1,
+                )
+            }
+        } else {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp, if (large) Alignment.CenterHorizontally else Alignment.Start),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+            ) {
+                artistParts.forEach { name ->
                     TitleButton(
                         name,
                         if (large) type.labelLarge else type.labelMedium,
-                        FontWeight.SemiBold,
-                        onArtist,
-                        maxLines = 1,
-                        compact = true,
-                    )
-                }
-                if (artistParts.size > 6) {
-                    TitleButton(
-                        "+${artistParts.size - 6}",
-                        type.labelMedium,
                         FontWeight.SemiBold,
                         onArtist,
                         maxLines = 1,
@@ -1228,6 +1235,7 @@ private fun TitleButton(
             fontWeight = weight,
             color = Color.White,
             maxLines = maxLines,
+            softWrap = maxLines > 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )

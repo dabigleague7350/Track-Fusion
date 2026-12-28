@@ -90,7 +90,7 @@ fun MiniPlayerBar(state: PlaybackState, onOpenNowPlaying: () -> Unit, modifier: 
             Modifier
                 .clip(RoundedCornerShape(50))
                 .aeroGloss(36.dp, strength = 0.55f)
-                .border(0.8.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.38f), RoundedCornerShape(50))
         ) {
             Row(
                 modifier = Modifier
@@ -198,62 +198,49 @@ fun MiniPlayerBar(state: PlaybackState, onOpenNowPlaying: () -> Unit, modifier: 
     }
 }
 
-/** A playback-activity cue, not an audio spectrum analyser. It settles down when playback is paused. */
+/** Live 5-band audio visualizer driven by the player's real FFT spectrum levels. */
 @Composable
 private fun MiniPlayerVisualizer(isPlaying: Boolean, modifier: Modifier = Modifier) {
+    val container = LocalAppContainer.current
     val accent = MaterialTheme.colorScheme.primary
-    // 1 = dancing, 0 = at rest: the bars ease between the two instead of jumping.
     val life = animateFloatAsState(if (isPlaying) 1f else 0f, MotionTokens.contentTween(), label = "miniPlayerLife")
-    val settling by remember(life) { derivedStateOf { life.value > 0.001f } }
-    // The endless animations only run while the bars are moving.
-    val dance: List<State<Float>>? = if (isPlaying || settling) {
-        val transition = rememberInfiniteTransition(label = "miniPlayerVisualizer")
-        listOf(
-            transition.animateFloat(
-                initialValue = 0.22f,
-                targetValue = 0.92f,
-                animationSpec = infiniteRepeatable(tween(500, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
-                label = "miniPlayerBar1",
-            ),
-            transition.animateFloat(
-                initialValue = 0.46f,
-                targetValue = 0.76f,
-                animationSpec = infiniteRepeatable(tween(620, delayMillis = 80, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
-                label = "miniPlayerBar2",
-            ),
-            transition.animateFloat(
-                initialValue = 0.30f,
-                targetValue = 1.00f,
-                animationSpec = infiniteRepeatable(tween(540, delayMillis = 150, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
-                label = "miniPlayerBar3",
-            ),
-            transition.animateFloat(
-                initialValue = 0.40f,
-                targetValue = 0.82f,
-                animationSpec = infiniteRepeatable(tween(660, delayMillis = 230, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
-                label = "miniPlayerBar4",
-            ),
-            transition.animateFloat(
-                initialValue = 0.24f,
-                targetValue = 0.90f,
-                animationSpec = infiniteRepeatable(tween(560, delayMillis = 310, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
-                label = "miniPlayerBar5",
-            ),
-        )
-    } else {
-        null
+    val bars = remember { androidx.compose.runtime.mutableStateListOf(0.24f, 0.43f, 0.62f, 0.43f, 0.24f) }
+
+    androidx.compose.runtime.LaunchedEffect(isPlaying) {
+        if (!isPlaying) return@LaunchedEffect
+        while (true) {
+            androidx.compose.runtime.withFrameNanos {
+                val fft = container.playback.visualizer.levels()
+                val n = fft.size
+                if (n > 0) {
+                    val bucketSize = (n / 5).coerceAtLeast(1)
+                    for (i in 0 until 5) {
+                        val start = (i * bucketSize).coerceAtMost(n - 1)
+                        val end = ((i + 1) * bucketSize).coerceAtMost(n)
+                        var sum = 0f
+                        for (j in start until end) sum += fft[j]
+                        val avg = if (end > start) sum / (end - start) else 0f
+                        val target = (0.18f + avg * 1.15f).coerceIn(0.18f, 1f)
+                        val prev = bars[i]
+                        // Fast attack, smooth musical decay
+                        val rate = if (target > prev) 0.42f else 0.16f
+                        bars[i] = prev + (target - prev) * rate
+                    }
+                }
+            }
+        }
     }
-    // Everything that moves is read while drawing, so the bars don't recompose anything.
+
     Canvas(modifier) {
         if (size.width <= 0f || size.height <= 0f) return@Canvas
         val alive = life.value
-        val color = accent.copy(alpha = accent.alpha * (0.62f + 0.38f * alive))
+        val color = accent.copy(alpha = accent.alpha * (0.65f + 0.35f * alive))
         val count = MiniPlayerRest.size
         val gap = size.width * 0.14f
         val barWidth = (size.width - gap * (count - 1)) / count
         val minHeight = 2.dp.toPx().coerceAtMost(size.height)
         MiniPlayerRest.forEachIndexed { index, rest ->
-            val moving = dance?.get(index)?.value ?: rest
+            val moving = bars[index]
             val barHeight = (size.height * (rest + (moving - rest) * alive)).coerceIn(minHeight, size.height)
             drawRoundRect(
                 color = color,

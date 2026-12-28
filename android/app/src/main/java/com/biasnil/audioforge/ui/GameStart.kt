@@ -309,32 +309,7 @@ fun GameStartScreen(
                 }
             }
 
-            // Orbit-only modifiers (Beat Bubbles & Tiles Bubbles use classic pre-power-up rules).
-            if (mode == 2) {
-                Column(card, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Gameplay extras", color = white, fontWeight = FontWeight.SemiBold)
-                    ScreenToggle(
-                        "Relaxed mode",
-                        "",
-                        GameOptions.relaxMode, white, soft, accent,
-                    ) { GameOptions.setRelaxMode(context, it) }
-                    ScreenToggle(
-                        "No holds",
-                        "",
-                        GameOptions.noHolds, white, soft, accent,
-                    ) { GameOptions.setNoHolds(context, it) }
-                    ScreenToggle(
-                        "No bombs",
-                        "",
-                        GameOptions.noBombs, white, soft, accent,
-                    ) { GameOptions.setNoBombs(context, it) }
-                    ScreenToggle(
-                        "Mirror layout",
-                        "",
-                        GameOptions.mirrorLanes, white, soft, accent,
-                    ) { GameOptions.setMirrorLanes(context, it) }
-                }
-            }
+
 
             // Lyrics.
             Row(card, verticalAlignment = Alignment.CenterVertically) {

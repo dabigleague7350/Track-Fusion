@@ -103,12 +103,23 @@ fun MinigamesSheet(onDismiss: () -> Unit, onOpenGame: (Page) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(44.dp, 5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.35f)))
-                Text("Minigames", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                Text("Rhythm Games", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
                 HubGame.values().forEach { game ->
-                    HubCard(game, Color.White, Modifier.height(96.dp)) {
+                    HubCard(game, Color.White, Modifier.height(82.dp)) {
                         onDismiss()
                         onOpenGame(game.page)
                     }
+                }
+                Text(
+                    "Emulator Cores",
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+                EmulatorHubCard(Color.White, Modifier.height(78.dp)) {
+                    onDismiss()
+                    onOpenGame(Page.EmulatorCores)
                 }
             }
         }
@@ -183,6 +194,39 @@ private fun HubArt(game: HubGame, tint: Color, modifier: Modifier) {
                 bubble(0.73f, 0.27f, 0.14f)
                 bubble(0.22f, 0.66f, 0.09f)
             }
+        }
+    }
+}
+
+
+/** Separate Emulator Cores launcher card using its own distinct cartridge/chip icon. */
+@Composable
+private fun EmulatorHubCard(ink: Color, modifier: Modifier, onClick: () -> Unit) {
+    val tint = Color(0xFF0EA5E9)
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Brush.horizontalGradient(listOf(tint.copy(alpha = 0.55f), Color(0xFF1E293B).copy(alpha = 0.65f))))
+            .border(1.5.dp, Color.White.copy(alpha = 0.35f), shape)
+            .clickable {
+                AeroSounds.play(AeroSounds.Kind.Tap)
+                onClick()
+            }
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF0B1320)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(AppIcons.Emulator, contentDescription = null, tint = Color(0xFF7AE8FF), modifier = Modifier.size(28.dp))
+        }
+        Text("Emulator Cores", color = ink, fontSize = 18.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+        Box(Modifier.size(38.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+            Icon(AppIcons.Play, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
         }
     }
 }

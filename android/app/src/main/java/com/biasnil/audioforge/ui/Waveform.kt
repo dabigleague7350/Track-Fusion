@@ -384,6 +384,13 @@ fun WaveformSeekBar(
     val finePrecision = remember { mutableFloatStateOf(1f) }
     // Hold-to-zoom-out: holding still widens the visible portion of the waveform for fast overview scrubbing.
     val holdZoomOut = remember { mutableStateOf(false) }
+    val isZoomDragging = remember { mutableStateOf(false) }
+    LaunchedEffect(holdZoomOut.value, isZoomDragging.value) {
+        if (holdZoomOut.value && !isZoomDragging.value) {
+            kotlinx.coroutines.delay(2_000L)
+            holdZoomOut.value = false
+        }
+    }
     val zoomFactor by animateFloatAsState(
         targetValue = if (holdZoomOut.value) 3.6f else 1f,
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
@@ -399,6 +406,7 @@ fun WaveformSeekBar(
             .pointerInput(Unit) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { start ->
+                        isZoomDragging.value = true
                         holdZoomOut.value = true
                         touchX.floatValue = start.x
                         scrubFrom.floatValue = display.floatValue
@@ -413,7 +421,7 @@ fun WaveformSeekBar(
                         latestOnDrag(next)
                     },
                     onDragEnd = {
-                        holdZoomOut.value = false
+                        isZoomDragging.value = false
                         touchX.floatValue = -1f
                         latestDrag?.let {
                             display.floatValue = it
@@ -424,7 +432,7 @@ fun WaveformSeekBar(
                         scrubFrom.floatValue = -1f
                     },
                     onDragCancel = {
-                        holdZoomOut.value = false
+                        isZoomDragging.value = false
                         touchX.floatValue = -1f
                         latestOnDrag(null)
                         scrubFrom.floatValue = -1f

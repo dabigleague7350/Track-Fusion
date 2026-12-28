@@ -909,6 +909,7 @@ private fun PageContent(page: Page, onOpenPage: (Page) -> Unit, onBack: () -> Un
         Page.BeatTiles -> BeatCascadePage(onBack = onBack)
         Page.BeatCatch -> BubbleOrbitPage(onBack = onBack)
         Page.GameHub -> GameHubPage(onBack = onBack, onOpenGame = onOpenPage)
+        Page.EmulatorCores -> EmulatorCoresPage(onBack = onBack)
         Page.ListeningStats -> ListeningStatsPage(onBack = onBack)
         Page.CleanUpNames -> CleanUpNamesPage(onBack = onBack)
         Page.LeftOutByLength -> LeftOutByLengthPage(onBack = onBack)
@@ -1207,7 +1208,8 @@ private fun MoreList(tabs: List<LibraryTab>, onOpen: (LibraryTab) -> Unit, onOpe
             MoreTile(icon, title, caption, tint, { AeroSounds.play(AeroSounds.Kind.Tap); onOpenPage(page) }, modifier)
         }
     val core = pages + moreSettingsEntries(onOpenPage) +
-        extra("page-Games", "Rhythm games", "", AppIcons.Gamepad, Page.GameHub)
+        extra("page-Games", "Rhythm games", "", AppIcons.Gamepad, Page.GameHub) +
+        extra("page-EmulatorCores", "Emulator Cores", "", AppIcons.Emulator, Page.EmulatorCores)
     val uneven = core.count { MorePageLayout.sectionKey(it.key) == "discover" } % 2 == 1
     val withStats = if (uneven) core + extra("page-Stats", "Listening stats", "", AppIcons.MusicNote, Page.ListeningStats) else core
     val entries = withStats

@@ -27,6 +27,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -97,6 +99,10 @@ fun AboutSection(onOpenPage: (Page) -> Unit) {
         SettingAnchor("about.terms") { AboutRow(AppIcons.Description, stringResource(R.string.about_terms)) { onOpenPage(Page.Terms) } }
         AboutDivider()
         SettingAnchor("about.privacy") { AboutRow(AppIcons.PanTool, stringResource(R.string.about_privacy)) { onOpenPage(Page.Privacy) } }
+        AboutDivider()
+        var showRomLegal by remember { mutableStateOf(false) }
+        AboutRow(AppIcons.Emulator, "ROMs Legal Notice & Libretro Web") { showRomLegal = true }
+        if (showRomLegal) LegalRomsDialog(onDismiss = { showRomLegal = false })
         AboutDivider()
         SettingAnchor("about.acknowledgements") {
             AboutRow(AppIcons.HeartOutline, stringResource(R.string.about_acknowledgements)) { onOpenPage(Page.Acknowledgements) }

@@ -289,6 +289,13 @@ private fun LevelShowcase() {
     var testing by remember { mutableStateOf(false) }
     var routes by remember { mutableStateOf<List<Pair<String, Boolean>>?>(null) }
     // Same layout as Music services (Settings -> Library): section title, one-line explanation, status ticks.
+    if (levelTracks.isNotEmpty()) {
+        AnalyzeWholeAlbumBar(
+            tracks = levelTracks,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            label = "Analyze album for wallpapers",
+        )
+    }
     SectionHeader("Showcase finder")
     Column(Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
         Text(

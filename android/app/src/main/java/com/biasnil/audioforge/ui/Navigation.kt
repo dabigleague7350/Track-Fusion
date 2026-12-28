@@ -52,6 +52,7 @@ sealed interface Page {
     /** Bubbles Orbit: steer a shell around a ring to catch bubbles on the beat. */
     data object BeatCatch : Page
     data object GameHub : Page
+    data object EmulatorCores : Page
     data object ListeningStats : Page
     /** Settings -> Library -> Clean up song names. */
     data object CleanUpNames : Page
@@ -107,6 +108,7 @@ sealed interface Page {
         BeatTiles -> "beattiles"
         BeatCatch -> "beatcatch"
         GameHub -> "gamehub"
+        EmulatorCores -> "emucores"
         ListeningStats -> "stats"
         CleanUpNames -> "cleanup"
         LeftOutByLength -> "leftout"
@@ -155,6 +157,7 @@ sealed interface Page {
             value == "beattiles" -> BeatTiles
             value == "beatcatch" -> BeatCatch
             value == "gamehub" -> GameHub
+            value == "emucores" -> EmulatorCores
             value == "stats" -> ListeningStats
             value == "cleanup" -> CleanUpNames
             value == "leftout" -> LeftOutByLength
