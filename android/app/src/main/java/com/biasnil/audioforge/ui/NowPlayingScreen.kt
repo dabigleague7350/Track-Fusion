@@ -734,7 +734,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     modifier = outer,
                     contentAlignment = Alignment.Center,
                 ) {
-                    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = if (landscape) Alignment.Center else BiasAlignment(0f, -0.6f)) {
+                    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         // Always a 1:1 square, as large as the stage allows, whatever the cover or video shape.
                         val square = minOf(maxWidth - 56.dp, maxHeight) * frameScale
                         // Double tap swaps the square card for the picture's own shape: the video's if one is showing, else the cover's.
@@ -913,7 +913,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             fit = remember(videoUri) { videoUri != null && readWallpaperFit(context, videoUri) },
                             onAspect = { videoAspect = it },
                             songPosition = positionState,
-                            syncToSong = settings.videoFollowsSong || activeWallpaper?.syncToSong == true,
+                            syncToSong = activeWallpaper?.syncToSong == true,
                             videoOffsetMs = activeWallpaper?.startOffsetMs ?: 0L,
                             songStartMs = activeWallpaper?.songStartMs ?: 0L,
                             // The wallpaper opacity setting: 100% is the video as it is, lower lets the cover show through.

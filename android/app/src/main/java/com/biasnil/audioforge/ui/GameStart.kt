@@ -33,6 +33,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -107,10 +108,14 @@ fun GameStartScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(AppIcons.Back, contentDescription = stringResource(R.string.back), tint = white) }
-                // Tiles Bubbles is a page of its own: a close button on it leaves the game straight away.
-                if (mode >= 1) IconButton(onClick = onBack) { Icon(AppIcons.Close, contentDescription = stringResource(R.string.game_close), tint = white) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { FeatureGuideState.show() }) {
+                        Text("? Guide", color = Color(0xFF7AE8FF), fontWeight = FontWeight.Bold)
+                    }
+                    if (mode >= 1) IconButton(onClick = onBack) { Icon(AppIcons.Close, contentDescription = stringResource(R.string.game_close), tint = white) }
+                }
             }
             Text(stringResource(R.string.game_minigame_label), color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text(gameName, color = white, fontSize = 34.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
@@ -225,8 +230,15 @@ fun GameStartScreen(
             }
             }
             if (currentTab == 2) {
-            // Round 12: every option the in-game menu has, here too, from the same list (GameOptions), so the
-            // two menus can never disagree. Cards wrap two per row instead of squeezing four names into one.
+            Column(card, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Quick presets", color = white, fontWeight = FontWeight.SemiBold)
+                GameOptionGrid(
+                    labels = GameOptions.presetLabels(),
+                    selected = GameOptions.activePreset(settings.beatDifficulty, settings.beatApproach, settings.beatDensity),
+                    accent = Color(0xFF28C7FF),
+                    onPick = { GameOptions.applyPreset(container.store, context, it) },
+                )
+            }
             Column(card, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.game_difficulty), color = white, fontWeight = FontWeight.SemiBold)
                 GameOptionGrid(
@@ -321,6 +333,26 @@ fun GameStartScreen(
                     "Misses keep your combo alive so you can enjoy any song stress-free",
                     GameOptions.relaxMode, white, soft, accent,
                 ) { GameOptions.setRelaxMode(context, it) }
+                ScreenToggle(
+                    "No holds",
+                    "Convert hold notes into plain taps",
+                    GameOptions.noHolds, white, soft, accent,
+                ) { GameOptions.setNoHolds(context, it) }
+                ScreenToggle(
+                    "No bombs",
+                    "Remove hazard bombs in Bubbles Orbit",
+                    GameOptions.noBombs, white, soft, accent,
+                ) { GameOptions.setNoBombs(context, it) }
+                ScreenToggle(
+                    "Mirror layout",
+                    "Flip lanes and spawn positions left-to-right",
+                    GameOptions.mirrorLanes, white, soft, accent,
+                ) { GameOptions.setMirrorLanes(context, it) }
+                ScreenToggle(
+                    "Strict timing",
+                    "25% tighter timing windows for high-score runs",
+                    GameOptions.strictTiming, white, soft, accent,
+                ) { GameOptions.setStrictTiming(context, it) }
             }
 
             // Lyrics.

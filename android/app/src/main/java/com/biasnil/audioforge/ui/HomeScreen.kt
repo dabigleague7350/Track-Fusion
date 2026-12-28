@@ -161,6 +161,32 @@ fun HomeScreen(
                     }
                 }
             }
+            item(key = "quick-actions", span = full) {
+                FullBleed {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        androidx.compose.material3.FilledTonalButton(
+                            onClick = { onOpenPage(Page.Search) },
+                            modifier = Modifier.weight(1f),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                        ) {
+                            Icon(AppIcons.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (AppSearch.query.isNotBlank()) AppSearch.query else "Search songs", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { FeatureGuideState.show() },
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                        ) {
+                            Icon(AppIcons.Info, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Guide", maxLines = 1)
+                        }
+                    }
+                }
+            }
             item(key = "shortcuts", span = full) { FullBleed { QuickPlays(tracks, groups.albums, data) } }
             if (settings.homeBrowseChips) {
                 item(key = "browse", span = full) { FullBleed { BrowseChips(tabs.filter { it != LibraryTab.Settings }, onOpen) } }

@@ -155,7 +155,7 @@ internal const val PAGE_MS = MotionTokens.pageMs
 internal const val SHEET_EXIT_MS = MotionTokens.sheetExitMs
 
 /** How much of a song has to play before its BPM, key and genre are analysed automatically. */
-internal const val AUTO_ANALYSIS_AFTER_MS = 15_000L
+internal const val AUTO_ANALYSIS_AFTER_MS = 7_000L
 
 internal val SOFT_LANDING = MotionTokens.softLanding
 
@@ -285,6 +285,7 @@ fun AudioForgeApp(container: AppContainer) {
                 GoldenCounterBadge()
                 // The bubble transition that goes with the intro sound (once per launch).
                 BubbleIntroOverlay()
+                FeatureGuideHost()
                 // Clean screen with a song playing: a bubble on every beat, to pop in time (like osu!).
                 BeatBubbleOverlay()
                 // Bubbles Beat's intro menu, pause button and pause menu.
@@ -571,7 +572,7 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
                         }
                         androidx.compose.animation.Crossfade(
                             targetState = key,
-                            animationSpec = tween(240),
+                            animationSpec = tween(280, easing = MotionTokens.softLanding),
                             modifier = Modifier.fillMaxSize(),
                             label = "pageBackdropKind",
                         ) { kind -> PageBackdrop(kind as? Page) }
@@ -1106,7 +1107,11 @@ private fun LibraryScreen(onOpenPage: (Page) -> Unit, onRequestAudioPermission: 
                 AnimatedContent(
                     targetState = tab,
                     transitionSpec = {
-                        fadeIn(tween(MotionTokens.pageInMs, delayMillis = 60)) togetherWith fadeOut(tween(60))
+                        val move = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                        (fadeIn(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) +
+                            slideInHorizontally(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) { move * it / 16 }) togetherWith
+                            (fadeOut(tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit)) +
+                                slideOutHorizontally(tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit)) { -move * it / 20 })
                     },
                     modifier = Modifier.fillMaxSize(),
                     label = "libraryTab",

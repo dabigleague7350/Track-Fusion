@@ -143,6 +143,14 @@ fun SettingsTab(onOpenPage: (Page) -> Unit) {
         }
         SettingsGroupLabel("General")
         Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            SettingsCategoryRow(
+                icon = AppIcons.Info,
+                title = "Feature guide",
+                summary = "Hidden gestures, wallpapers, power-ups & tips",
+                onClick = { FeatureGuideState.show() },
+            )
+        }
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             CompositionLocalProvider(LocalSettingFocus provides if (focusLanguage) "language" else null) {
                 SettingAnchor("language") { LanguageRow() }
             }

@@ -65,6 +65,9 @@ fun VideoCutDialog(
     error: String?,
     hint: String? = null,
     progress: Float? = null,
+    initialFollowSong: Boolean = false,
+    initialFitWhole: Boolean = false,
+    onOptionsChanged: (followSong: Boolean, fitWhole: Boolean) -> Unit = { _, _ -> },
     onUsePart: (startMs: Long, endMs: Long) -> Unit,
     onUseWhole: () -> Unit,
     onCancel: () -> Unit,
@@ -74,6 +77,9 @@ fun VideoCutDialog(
     var start by remember(previewUri) { mutableLongStateOf(if (total >= 120) 30L else 0L) }
     var end by remember(previewUri) { mutableLongStateOf(min(total, start + 30)) }
     var looping by remember(previewUri) { mutableStateOf(false) }
+    var followSong by remember(previewUri) { mutableStateOf(initialFollowSong) }
+    var fitWhole by remember(previewUri) { mutableStateOf(initialFitWhole) }
+    LaunchedEffect(followSong, fitWhole) { onOptionsChanged(followSong, fitWhole) }
     val context = LocalContext.current
     val player = remember(previewUri) {
         ExoPlayer.Builder(context).build().apply {
@@ -161,14 +167,43 @@ fun VideoCutDialog(
                 OutlinedButton({ looping = !looping }, Modifier.fillMaxWidth()) {
                     Text(if (looping) "Stop looping" else "Loop my part")
                 }
+                Surface(
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Follow song", style = MaterialTheme.typography.titleSmall)
+                                Text("Sync this clip to the song timeline", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(checked = followSong, onCheckedChange = { followSong = it }, enabled = !busy)
+                        }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Fit whole video", style = MaterialTheme.typography.titleSmall)
+                                Text("Show full frame without cropping edges", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(checked = fitWhole, onCheckedChange = { fitWhole = it }, enabled = !busy)
+                        }
+                    }
+                }
                 hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 if (busy) {
-                    if (progress != null) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-                    else LinearProgressIndicator(Modifier.fillMaxWidth())
+                    val pct = progress?.let { (it * 100).toInt().coerceIn(0, 100) }
+                    if (pct != null) {
+                        Text("Saving clip\u2026 $pct%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        Text("Preparing fast stream cut\u2026", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
                 }
                 Button({ onUsePart(start * 1000, end * 1000) }, Modifier.fillMaxWidth(), enabled = !busy) {
-                    Text(if (busy) "Saving\u2026" else "Use this part")
+                    val pct = progress?.let { (it * 100).toInt().coerceIn(0, 100) }
+                    Text(if (busy) (if (pct != null) "Saving $pct%\u2026" else "Saving\u2026") else "Use this part")
                 }
                 Row {
                     if (total <= 600) TextButton(onUseWhole, enabled = !busy) { Text("Whole video") }

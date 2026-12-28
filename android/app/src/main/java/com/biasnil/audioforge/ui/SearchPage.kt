@@ -59,12 +59,12 @@ fun SearchPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
     val trackActions = LocalTrackActions.current
     val groups by container.library.groups.collectAsStateWithLifecycle()
     val playback by container.playback.state.collectAsStateWithLifecycle()
-    var query by rememberSaveable { mutableStateOf("") }
+    val query = AppSearch.query
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     // Words handed over by another app (Share, the system search box, the assistant) land in the box.
     LaunchedEffect(ExternalSearch.pending) {
-        ExternalSearch.pending?.let { words -> query = words; ExternalSearch.pending = null }
+        ExternalSearch.pending?.let { words -> AppSearch.query = words; ExternalSearch.pending = null }
     }
 
     val results by produceState<SearchResults?>(null, query, groups) {
@@ -100,7 +100,7 @@ fun SearchPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
             }
             SearchField(
                 query = query,
-                onQueryChange = { query = it },
+                onQueryChange = { AppSearch.query = it },
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(focus),

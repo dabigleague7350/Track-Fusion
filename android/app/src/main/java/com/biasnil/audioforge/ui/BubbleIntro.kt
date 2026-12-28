@@ -151,33 +151,33 @@ fun BubbleIntroOverlay() {
                 )
             )
         }
-        // Center-weighted core column so no empty gap ever opens down the middle of the climb.
-        for (k in 0 until 260) {
+        // Center-weighted core column (lighter in the first second so launch stays silky-smooth).
+        for (k in 0 until 190) {
             val big = random.nextFloat()
             val spread = (random.nextFloat() + random.nextFloat() - 1f) * 0.34f
             list.add(
                 TransitBubble(
                     x = (0.5f + spread).coerceIn(0.14f, 0.86f),
-                    size = 11f + big * big * 84f,
+                    size = 11f + big * big * 80f,
                     amp = 2f + random.nextFloat() * 8f,
                     freq = 0.7f + random.nextFloat() * 1.4f,
                     phase = random.nextFloat(),
-                    start = random.nextFloat() * 2.65f,
+                    start = 0.30f + random.nextFloat() * 2.45f,
                     travel = 1.04f + random.nextFloat() * 0.72f,
                     depth = 0.38f + random.nextFloat() * 0.62f,
                 )
             )
         }
-        // Extra hero bubbles drifting straight through the middle corridor for a fuller curtain.
-        for (k in 0 until 12) {
+        // Extra hero bubbles drifting straight through the middle corridor after the opening beat.
+        for (k in 0 until 10) {
             list.add(
                 TransitBubble(
                     x = (0.30f + random.nextFloat() * 0.40f),
-                    size = 76f + random.nextFloat() * 88f,
+                    size = 72f + random.nextFloat() * 82f,
                     amp = 5f + random.nextFloat() * 8f,
                     freq = 0.25f + random.nextFloat() * 0.25f,
                     phase = random.nextFloat(),
-                    start = 0.10f + random.nextFloat() * 1.90f,
+                    start = 0.36f + random.nextFloat() * 1.80f,
                     travel = 1.12f + random.nextFloat() * 0.42f,
                     depth = 0.92f + random.nextFloat() * 0.08f,
                 )

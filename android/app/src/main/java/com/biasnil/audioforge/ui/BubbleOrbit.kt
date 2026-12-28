@@ -125,7 +125,7 @@ private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, de
     var dir = 1f
     for (i in picked.timesMs.indices) {
         val tm = picked.timesMs[i]
-        val holdLen = picked.hold(i)
+        val holdLen = if (GameOptions.noHolds) 0 else picked.hold(i)
         // Measure jump room from the END of the previous hold so post-hold notes are always reachable.
         val gapMs = if (times.isEmpty()) 1500L else (tm - lastEnd).coerceAtLeast(40L)
         val gapSec = gapMs / 1000f
@@ -137,7 +137,7 @@ private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, de
             angle = wrapAngle(angle + dir * reach * (0.50f + 0.50f * rng.nextFloat()))
         }
         times += tm
-        angles += angle
+        angles += if (GameOptions.mirrorLanes) wrapAngle(PI_F - angle) else angle
         strengths += picked.strength[i]
         holds += holdLen
         lastEnd = tm + holdLen
@@ -168,7 +168,7 @@ private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, de
         val gold = strengths[k] >= goldFrom
         val swirl = if (holdLen > 0) 0f else if (gold || rng.nextFloat() < swirlChance) (if (rng.nextBoolean()) 1.3f else -1.3f) else 0f
         add(times[k], angles[k], speed[k] && holdLen == 0, gold, false, swirl, holdLen)
-        if (bombAfter[k]) {
+        if (!GameOptions.noBombs && bombAfter[k]) {
             add((times[k] + holdLen + times[k + 1]) / 2L, angles[k], false, false, true, 0f, 0)
         }
     }
@@ -486,8 +486,9 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
         }
     }
 
-    // Keep the game transparent so it uses the same live backdrop as Bubbles Beat.
+    val isAudacity = MinigamePreview.isPreview(track?.uri)
     Box(Modifier.fillMaxSize()) {
+        if (isAudacity) AudacityBackdrop()
         val live = run
         if (phase == 0) {
             GameStartScreen(

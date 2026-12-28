@@ -88,11 +88,11 @@ float3 keyDir() { return normalize(float3(0.55 * sin(uTime * 0.28) + 0.45, 0.72,
 float3 rimDir() { return normalize(float3(-0.75, 0.45, 0.48)); }
 
 float3 centre(float id) {
-    // Three orbiting hero spheres framed neatly in the middle of a phone viewport.
-    if (id < 1.5) return float3(0.0, 1.10 + 0.08 * sin(uTime * 0.75), 5.6);            // Mirror chrome hero
-    if (id < 2.5) return float3(-1.05 + 0.12 * cos(uTime * 0.65), 0.64 + 0.06 * sin(uTime * 1.1), 4.05); // Chromatic glass
-    if (id < 3.5) return float3(1.15 * sin(uTime * 0.48 + 0.9), 0.52 + 0.05 * cos(uTime * 1.3), 5.2 - 1.1 * cos(uTime * 0.48 + 0.9)); // Glossy accent
-    return float3(0.0, 2.35 + 0.06 * cos(uTime * 0.6), 7.6);                           // Floating prism orb behind
+    // Orbits stay cleanly separated so spheres never collide or clip behind UI headers.
+    if (id < 1.5) return float3(0.0, 0.98 + 0.07 * sin(uTime * 0.75), 5.8);            // Mirror chrome hero
+    if (id < 2.5) return float3(-1.38 + 0.10 * cos(uTime * 0.65), 0.60 + 0.06 * sin(uTime * 1.1), 4.15); // Chromatic glass
+    if (id < 3.5) return float3(1.36 + 0.18 * sin(uTime * 0.48 + 0.9), 0.56 + 0.05 * cos(uTime * 1.3), 4.55 + 0.35 * cos(uTime * 0.48 + 0.9)); // Glossy accent
+    return float3(0.0, 2.45 + 0.05 * cos(uTime * 0.6), 8.2);                           // Distant prism orb
 }
 
 float radius(float id) {
@@ -238,9 +238,13 @@ half4 main(float2 fragCoord) {
         rd = reflect(rd, n);
     }
     col += weight * studioSky(rd, accent) * 0.55;
-    // Soft tone map so highlights stay glossy without blowing out.
-    col = col / (1.0 + col * 0.42);
-    float a = clamp(firstHitAlpha * uAlpha, 0.0, 0.92);
+    // Soft tone map + UI text-safe collision fade so glare frames the edges instead of washing over headers.
+    col = col / (1.0 + col * 0.48);
+    float2 norm = fragCoord / max(uSize, float2(1.0));
+    float headerGuard = smoothstep(0.02, 0.24, norm.y);
+    float centerRead = 1.0 - 0.52 * (1.0 - smoothstep(0.18, 0.48, abs(norm.x - 0.5))) * smoothstep(0.10, 0.28, norm.y) * (1.0 - smoothstep(0.68, 0.92, norm.y));
+    float uiMask = mix(0.26, 1.0, headerGuard) * centerRead;
+    float a = clamp(firstHitAlpha * uAlpha * uiMask, 0.0, 0.80);
     return half4(half3(col * a), half(a));
 }
 """

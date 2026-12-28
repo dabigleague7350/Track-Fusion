@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -25,6 +27,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -129,9 +132,22 @@ fun BeatGameMenu() {
 
 /** The intro / pause card all the bubble games share. [running] is the paused run's rules (null before a run). */
 @Composable
-internal fun GameMenuCard(title: String, intro: Boolean, onStart: () -> Unit, onRestart: () -> Unit, onQuit: () -> Unit, about: String = "", running: RunRules? = null) {
+internal fun GameMenuCard(
+    title: String,
+    intro: Boolean,
+    onStart: () -> Unit,
+    onRestart: () -> Unit,
+    onQuit: () -> Unit,
+    about: String = "",
+    running: RunRules? = null,
+) {
     val container = LocalAppContainer.current
     val settings by container.store.settings.collectAsStateWithLifecycle()
+    val menuCtx = LocalContext.current
+    LaunchedEffect(Unit) { GameOptions.ensureLoaded(menuCtx) }
+    var tab by remember { mutableStateOf(0) }
+    val accent = Color(0xFF167CF1)
+
     Box(
         Modifier
             .fillMaxSize()
@@ -141,75 +157,195 @@ internal fun GameMenuCard(title: String, intro: Boolean, onStart: () -> Unit, on
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = Color(0xFF071426).copy(alpha = 0.98f),
+            shape = RoundedCornerShape(26.dp),
+            color = Color(0xFF071528).copy(alpha = 0.97f),
             contentColor = Color.White,
-            // Fills the width up to 420dp. It never scrolls: on a short screen the whole card shrinks to fit.
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp).fillMaxWidth().widthIn(max = 420.dp).heightIn(max = 720.dp),
+            modifier = Modifier
+                .padding(horizontal = 18.dp, vertical = 20.dp)
+                .fillMaxWidth()
+                .widthIn(max = 420.dp)
+                .heightIn(max = 610.dp),
         ) {
-            Column(
-                Modifier.shrinkToFit().padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(if (intro) title else stringResource(R.string.game_paused), color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
-                if (intro && about.isNotEmpty()) NoDescription(about, color = Color.White.copy(alpha = 0.82f), textAlign = TextAlign.Center)
-                // Round 12: the same options as the start screen's Settings tab (GameOptions), as full-width
-                // grids under left-aligned headings; the old centred chip rows overflowed the card.
-                val accent = Color(0xFF167CF1)
-                val menuCtx = androidx.compose.ui.platform.LocalContext.current
-                androidx.compose.runtime.LaunchedEffect(Unit) { GameOptions.ensureLoaded(menuCtx) }
-                GameOptionHeading(stringResource(R.string.game_difficulty))
-                GameOptionGrid(GameOptions.difficultyLabels(), settings.beatDifficulty, accent, { GameOptions.setDifficulty(container.store, it) }, lines = GameOptions.difficultyHints())
-                Text(stringResource(R.string.game_combo_multiplier_ceiling, GameOptions.maximumComboMultiplier(settings.beatDifficulty)), color = Color.White.copy(alpha = 0.76f), style = MaterialTheme.typography.labelSmall)
-                GameOptionHeading(stringResource(R.string.game_bubbles_follow))
-                GameOptionGrid(GameOptions.focusLabels(), settings.beatTuneFocus, accent, { GameOptions.setFocus(container.store, it) }, lines = GameOptions.focusHints())
-                GameOptionHeading(stringResource(R.string.game_approach_speed))
-                GameOptionGrid(GameOptions.approachLabels(), settings.beatApproach, accent, { GameOptions.setApproach(container.store, it) }, lines = GameOptions.approachHints())
-                GameOptionHeading(stringResource(R.string.game_note_density))
-                GameOptionGrid(GameOptions.densityLabels(), settings.beatDensity, accent, { GameOptions.setDensity(container.store, it) }, lines = GameOptions.densityHints())
-                var syncOffset by remember(settings.beatSyncMs) { mutableFloatStateOf(settings.beatSyncMs.toFloat()) }
-                Text(
-                    stringResource(R.string.game_sound_timing, (if (syncOffset.toInt() > 0) "+" else "") + syncOffset.toInt()),
-                    color = Color.White.copy(alpha = 0.86f),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-                Slider(
-                    value = syncOffset,
-                    onValueChange = { syncOffset = (it / 10f).toInt() * 10f },
-                    onValueChangeFinished = { container.store.update { it.copy(beatSyncMs = syncOffset.toInt()) } },
-                    valueRange = -300f..300f,
-                    modifier = Modifier.fillMaxWidth().height(30.dp),
-                    colors = androidx.compose.material3.SliderDefaults.colors(
-                        thumbColor = Color.White,
-                        activeTrackColor = accent,
-                        inactiveTrackColor = Color.White.copy(alpha = 0.22f),
-                    ),
-                )
-                // Display switches live on the menu before a game, not in the pause menu.
-                if (intro) {
-                    Toggle("Special power-ups", GameOptions.powerUpsOn) { on -> GameOptions.setPowerUps(menuCtx, on) }
-                    Toggle("Relaxed mode (no combo breaks)", GameOptions.relaxMode) { on -> GameOptions.setRelaxMode(menuCtx, on) }
-                    Toggle(stringResource(R.string.game_toggle_score), settings.beatShowHud) { on -> container.store.update { it.copy(beatShowHud = on) } }
-                    Toggle(stringResource(R.string.game_toggle_judgement), settings.beatShowJudgement) { on -> container.store.update { it.copy(beatShowJudgement = on) } }
-                    Toggle(stringResource(R.string.game_toggle_result), settings.beatResultCard) { on -> container.store.update { it.copy(beatResultCard = on) } }
+            Column(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 18.dp, end = 10.dp, top = 14.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (intro) title else stringResource(R.string.game_paused),
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Black,
+                        )
+                        if (running != null && running != RunRules(settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity)) {
+                            Text(
+                                stringResource(R.string.game_run_keeps_rules, GameOptions.difficultyLabels()[running.difficulty.coerceIn(0, 3)]),
+                                color = Color(0xFFFFE27A),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
+                    TextButton(onClick = { FeatureGuideState.show() }) {
+                        Text("? Guide", color = Color(0xFF7AE8FF), fontWeight = FontWeight.Bold)
+                    }
                 }
-                if (running != null && running != RunRules(settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity)) {
-                    Text(
-                        stringResource(R.string.game_run_keeps_rules, GameOptions.difficultyLabels()[running.difficulty.coerceIn(0, 3)]),
-                        color = Color(0xFFFFE27A), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
-                    )
+
+                // Compact 2-tab switch: Play | Extras
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    listOf("Play", "Extras").forEachIndexed { idxTab, label ->
+                        val picked = tab == idxTab
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .background(if (picked) accent else Color.Transparent, RoundedCornerShape(10.dp))
+                                .clickable {
+                                    if (!picked) AeroSounds.play(AeroSounds.Kind.Tab)
+                                    tab = idxTab
+                                }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                label,
+                                color = if (picked) Color.White else Color.White.copy(alpha = 0.72f),
+                                fontWeight = if (picked) FontWeight.Bold else FontWeight.Medium,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                    }
                 }
-                Button(
-                    onClick = onStart,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF167CF1), contentColor = Color.White),
-                ) { Text(if (intro) stringResource(R.string.game_start) else stringResource(R.string.game_resume), color = Color.White) }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val outline = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.45f))
-                    val ink = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
-                    if (!intro) androidx.compose.material3.OutlinedButton(onRestart, Modifier.weight(1f), colors = ink, border = outline) { Text(stringResource(R.string.game_restart)) }
-                    androidx.compose.material3.OutlinedButton(onQuit, Modifier.weight(1f), colors = ink, border = outline) { Text(stringResource(R.string.game_quit)) }
+
+                // Scrollable middle section — no shrinkToFit crushing!
+                Column(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (tab == 0) {
+                        GameOptionHeading("Quick preset")
+                        GameOptionGrid(
+                            labels = GameOptions.presetLabels(),
+                            selected = GameOptions.activePreset(settings.beatDifficulty, settings.beatApproach, settings.beatDensity),
+                            accent = Color(0xFF28C7FF),
+                            onPick = { GameOptions.applyPreset(container.store, menuCtx, it) },
+                        )
+                        GameOptionHeading(stringResource(R.string.game_difficulty))
+                        GameOptionGrid(GameOptions.difficultyLabels(), settings.beatDifficulty, accent, { GameOptions.setDifficulty(container.store, it) })
+                        Text(
+                            stringResource(R.string.game_combo_multiplier_ceiling, GameOptions.maximumComboMultiplier(settings.beatDifficulty)),
+                            color = Color.White.copy(alpha = 0.72f),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                        GameOptionHeading(stringResource(R.string.game_bubbles_follow))
+                        GameOptionGrid(GameOptions.focusLabels(), settings.beatTuneFocus, accent, { GameOptions.setFocus(container.store, it) })
+                        GameOptionHeading(stringResource(R.string.game_approach_speed))
+                        GameOptionGrid(GameOptions.approachLabels(), settings.beatApproach, accent, { GameOptions.setApproach(container.store, it) })
+                        GameOptionHeading(stringResource(R.string.game_note_density))
+                        GameOptionGrid(GameOptions.densityLabels(), settings.beatDensity, accent, { GameOptions.setDensity(container.store, it) })
+                    } else {
+                        var syncOffset by remember(settings.beatSyncMs) { mutableFloatStateOf(settings.beatSyncMs.toFloat()) }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(
+                                stringResource(R.string.game_sound_timing, (if (syncOffset.toInt() > 0) "+" else "") + syncOffset.toInt()),
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                listOf(-10 to "-10", 0 to "0", 10 to "+10").forEach { (delta, lbl) ->
+                                    TextButton(
+                                        onClick = {
+                                            val next = if (delta == 0) 0f else (syncOffset + delta).coerceIn(-300f, 300f)
+                                            syncOffset = next
+                                            container.store.update { it.copy(beatSyncMs = next.toInt()) }
+                                            AeroSounds.play(AeroSounds.Kind.Tap)
+                                        },
+                                    ) { Text(lbl, color = Color(0xFF7AE8FF), style = MaterialTheme.typography.labelSmall) }
+                                }
+                            }
+                        }
+                        Slider(
+                            value = syncOffset,
+                            onValueChange = { syncOffset = (it / 10f).toInt() * 10f },
+                            onValueChangeFinished = { container.store.update { it.copy(beatSyncMs = syncOffset.toInt()) } },
+                            valueRange = -300f..300f,
+                            modifier = Modifier.fillMaxWidth().height(30.dp),
+                            colors = androidx.compose.material3.SliderDefaults.colors(
+                                thumbColor = Color.White,
+                                activeTrackColor = accent,
+                                inactiveTrackColor = Color.White.copy(alpha = 0.22f),
+                            ),
+                        )
+                        GameOptionHeading("Modifiers")
+                        Toggle("Special power-ups", GameOptions.powerUpsOn) { GameOptions.setPowerUps(menuCtx, it) }
+                        Toggle("Relaxed mode (no fail)", GameOptions.relaxMode) { GameOptions.setRelaxMode(menuCtx, it) }
+                        Toggle("No holds (tap only)", GameOptions.noHolds) { GameOptions.setNoHolds(menuCtx, it) }
+                        Toggle("No bombs (Orbit)", GameOptions.noBombs) { GameOptions.setNoBombs(menuCtx, it) }
+                        Toggle("Mirror layout", GameOptions.mirrorLanes) { GameOptions.setMirrorLanes(menuCtx, it) }
+                        Toggle("Strict timing", GameOptions.strictTiming) { GameOptions.setStrictTiming(menuCtx, it) }
+                        if (intro) {
+                            GameOptionHeading("Display")
+                            Toggle(stringResource(R.string.game_toggle_score), settings.beatShowHud) { on -> container.store.update { it.copy(beatShowHud = on) } }
+                            Toggle(stringResource(R.string.game_toggle_judgement), settings.beatShowJudgement) { on -> container.store.update { it.copy(beatShowJudgement = on) } }
+                            Toggle(stringResource(R.string.game_toggle_result), settings.beatResultCard) { on -> container.store.update { it.copy(beatResultCard = on) } }
+                        }
+                    }
+                }
+
+                // Pinned footer: Start/Resume + Restart/Quit always visible!
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Color.White.copy(alpha = 0.05f))
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Button(
+                        onClick = { AeroSounds.play(AeroSounds.Kind.Tap); onStart() },
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                    ) {
+                        Text(
+                            if (intro) stringResource(R.string.game_start) else stringResource(R.string.game_resume),
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val outline = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.42f))
+                        val ink = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                        if (!intro) {
+                            OutlinedButton(
+                                onClick = { AeroSounds.play(AeroSounds.Kind.Tap); onRestart() },
+                                modifier = Modifier.weight(1f).height(42.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ink,
+                                border = outline,
+                            ) { Text(stringResource(R.string.game_restart)) }
+                        }
+                        OutlinedButton(
+                            onClick = { AeroSounds.play(AeroSounds.Kind.PageClose); onQuit() },
+                            modifier = Modifier.weight(1f).height(42.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ink,
+                            border = outline,
+                        ) { Text(stringResource(R.string.game_quit)) }
+                    }
                 }
             }
         }
@@ -219,29 +355,20 @@ internal fun GameMenuCard(title: String, intro: Boolean, onStart: () -> Unit, on
 @Composable
 private fun Toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), color = Color.White)
+        Text(label, Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.bodyMedium)
         Switch(
             checked = checked,
-            onCheckedChange = onChange,
+            onCheckedChange = {
+                AeroSounds.play(AeroSounds.Kind.Tap)
+                onChange(it)
+            },
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = Color(0xFF167CF1),
-                uncheckedThumbColor = Color.White.copy(alpha = 0.82f),
-                uncheckedTrackColor = Color.White.copy(alpha = 0.24f),
+                uncheckedThumbColor = Color.White.copy(alpha = 0.88f),
+                uncheckedTrackColor = Color.White.copy(alpha = 0.28f),
+                uncheckedBorderColor = Color.Transparent,
             ),
         )
-    }
-}
-
-/** Lays the content out at its full height, then scales it down if the screen is shorter: no scrolling, nothing cut off. */
-private fun Modifier.shrinkToFit(): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
-    val scale = if (placeable.height > constraints.maxHeight) constraints.maxHeight.toFloat() / placeable.height else 1f
-    layout(placeable.width, (placeable.height * scale).toInt()) {
-        placeable.placeWithLayer(0, 0) {
-            scaleX = scale
-            scaleY = scale
-            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
-        }
     }
 }

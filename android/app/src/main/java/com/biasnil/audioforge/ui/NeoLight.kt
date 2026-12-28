@@ -122,9 +122,9 @@ private fun DrawScope.drawRayTracedLight(
     val ghosts = when (q) { 0 -> 2; 1 -> 3; 2 -> 4; else -> 5 }
     drawCornerShadow(w, h, light, lit)
     drawBounceLight(source, w, h, accent, warm, lit)
-    drawRayFan(source, w, h, time, warm, lit, rays.coerceAtMost(12), path)
-    drawBloom(source, w, core, lit)
-    drawCausticRibbons(source, w, h, accent, light, lit)
+    // Gentle edge-safe rays with no harsh diagonal caustic bolts cutting through UI text.
+    drawRayFan(source, w, h, time, warm, lit * 0.44f, rays.coerceAtMost(7), path)
+    drawBloom(source, w, core, lit * 0.42f)
     drawGlassEdgeRims(w, h, accent, light, lit)
     drawGlints(source, w, h, accent, lit, glints.coerceAtMost(24))
     if (q >= 2) drawGhosts(source, w, h, lit * 0.55f, ghosts.coerceAtMost(3))
@@ -223,8 +223,9 @@ private fun DrawScope.drawBounceLight(l: Offset, w: Float, h: Float, accent: Col
 private fun DrawScope.drawRayFan(l: Offset, w: Float, h: Float, time: Float, colour: Color, lit: Float, count: Int, path: Path) {
     val reach = hypot(w, h) * 1.15f
     val brush = Brush.radialGradient(
-        0f to colour.copy(alpha = 1f),
-        0.5f to colour.copy(alpha = 0.38f),
+        0f to colour.copy(alpha = 0.46f),
+        0.38f to colour.copy(alpha = 0.14f),
+        0.78f to colour.copy(alpha = 0.03f),
         1f to Color.Transparent,
         center = l,
         radius = reach,

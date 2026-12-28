@@ -1,6 +1,5 @@
 package com.biasnil.audioforge.ui
 
-import androidx.compose.material3.Switch
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -79,13 +78,7 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Video follows the song", style = MaterialTheme.typography.titleMedium)
-                Text("On: it seeks with the music, like a YouTube video. Off: it loops on its own.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Switch(checked = settings.videoFollowsSong, onCheckedChange = { on -> container.store.update { it.copy(videoFollowsSong = on) } })
-        }
+        // Per-video Follow Song and Fit options live right inside the video cut/part picker.
         SectionHeader(stringResource(R.string.wallpaper_global))
         Text(
             text = stringResource(R.string.wallpaper_global_explanation),
@@ -333,20 +326,41 @@ private fun LevelShowcase() {
         return
     }
     val covered = levelTracks.count { container.wallpapers.resolveVideoFor(it.uri, settings) != null }
-    Text(
-        text = "${current.title} · ${current.artist} · ${levelTracks.size} level songs · $covered assigned",
-        style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-    )
-    OutlinedTextField(
-        value = query,
-        onValueChange = { query = it },
-        label = { Text("Search terms") },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-    )
+    androidx.compose.material3.Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.34f)),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "${current.title} · ${current.artist}",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "${levelTracks.size} level songs · $covered assigned",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("Search terms") },
+                singleLine = true,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.54f),
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f),
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
     // Tries each wording in turn and shows the first that finds anything, so a too-specific first try
     // does not end in "no results".
     fun runSearch(wordings: List<String>) {
@@ -469,7 +483,7 @@ fun WallpaperTracksPage(entryId: String?, newVideoUri: String?, onBack: () -> Un
     val videoName = remember(entry, newVideoUri) {
         container.wallpapers.displayName(targetUri)
     }
-    var followSong by remember(targetUri) { mutableStateOf(entry?.syncToSong ?: settings.videoFollowsSong) }
+    var followSong by remember(targetUri) { mutableStateOf(entry?.syncToSong ?: false) }
     var fitWhole by remember(targetUri) { mutableStateOf(readWallpaperFit(ctx, targetUri)) }
     SongChecklistPage(
         title = videoName,
@@ -595,14 +609,17 @@ private fun ArchiveDownloadButton(identifier: String, onSaved: (Uri) -> Unit) {
     var busy by remember(identifier) { mutableStateOf(false) }
     var error by remember(identifier) { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        var stage by remember(identifier) { mutableStateOf("Connecting\u2026") }
         OutlinedButton(
             enabled = !busy,
             onClick = {
                 busy = true
                 error = null
+                stage = "Finding stream\u2026"
                 scope.launch {
                     try {
                         val stream = com.biasnil.audioforge.data.ArchiveDownloader.streamUrl(identifier)
+                        stage = "Reading duration\u2026"
                         val ms = withContext(Dispatchers.IO) { com.biasnil.audioforge.data.VideoTrimmer.remoteDurationMs(stream) }
                         if (ms == null || ms < MIN_WALLPAPER_SECONDS * 1000L) {
                             error = "This video is too short or can't be previewed. Try another result."
@@ -619,7 +636,12 @@ private fun ArchiveDownloadButton(identifier: String, onSaved: (Uri) -> Unit) {
                     }
                 }
             },
-        ) { Text(if (busy) "Loading preview\u2026" else "Preview & pick a part") }
+        ) { Text(if (busy) stage else "Preview & pick a part") }
+        if (busy) {
+            androidx.compose.material3.LinearProgressIndicator(
+                Modifier.fillMaxWidth().padding(top = 6.dp),
+            )
+        }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     }
 }

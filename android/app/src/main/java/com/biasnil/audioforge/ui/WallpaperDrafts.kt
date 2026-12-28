@@ -104,10 +104,13 @@ fun WallpaperDraftHost() {
     val draft by WallpaperDrafts.draft.collectAsStateWithLifecycle()
     val open by WallpaperDrafts.dialogOpen.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val container = LocalAppContainer.current
     var saving by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf<Float?>(null) }
     var cutError by remember { mutableStateOf<String?>(null) }
     var applied by remember { mutableStateOf(false) }
+    var followSong by remember { mutableStateOf(false) }
+    var fitWhole by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -127,7 +130,16 @@ fun WallpaperDraftHost() {
                 val saved = current.streamUrl?.let { url ->
                     VideoTrimmer.saveFromStream(context, url, range?.first ?: 0L, range?.second ?: current.durationMs) { progress = it }
                 } ?: VideoTrimmer.saveAsWallpaper(context, current.file, range)
+                saveWallpaperFit(context, saved.toString(), fitWhole)
                 current.onSaved(saved)
+                val savedStr = saved.toString()
+                container.store.update { st ->
+                    st.copy(
+                        wallpapers = st.wallpapers.map { entry ->
+                            if (entry.videoUri == savedStr) entry.copy(syncToSong = followSong) else entry
+                        },
+                    )
+                }
                 applied = true
                 // The video stays for another cut until the tab is left.
                 WallpaperDrafts.hideDialog()
@@ -149,6 +161,9 @@ fun WallpaperDraftHost() {
             busy = saving,
             error = cutError,
             hint = current.hint,
+            initialFollowSong = followSong,
+            initialFitWhole = fitWhole,
+            onOptionsChanged = { follow, fit -> followSong = follow; fitWhole = fit },
             onUsePart = { from, to -> keep(from to to) },
             onUseWhole = { keep(null) },
             onCancel = { WallpaperDrafts.hideDialog() },

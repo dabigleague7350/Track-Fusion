@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * create separate pools, which could keep up to eight background workers
  * busy on a phone while playback, decoding and Compose also needed CPU time.
  */
-val ANALYSIS_THREADS: Int = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4)
+val ANALYSIS_THREADS: Int = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(2, 6)
 
 private val sharedAnalysisDispatcher: CoroutineDispatcher =
     backgroundThreads("TrackFusion-analysis", ANALYSIS_THREADS)

@@ -205,14 +205,15 @@ private fun buildPlan(notes: NoteMap.Notes, level: Int, seed: Int, focus: Int, d
             lane = (0 until BeatCascade.LANES).firstOrNull { busyUntil[it] <= tm - 120L } ?: continue
         }
         repeats = if (lane == prevLane) repeats + 1 else 0
-        val rawHold = picked.hold(i)
+        val rawHold = if (GameOptions.noHolds) 0 else picked.hold(i)
         val hold = if (rawHold > 0) {
             val maxBySong = if (songLimit == Long.MAX_VALUE) 1450L else songLimit - tm
             val clamped = minOf(rawHold.toLong(), maxBySong, 1450L).toInt()
             if (clamped >= 360) clamped else 0
         } else 0
         val pwr = if (GameOptions.powerUpsOn && hold == 0 && times.size > 0 && times.size % 18 == 0) ((times.size / 18 - 1) % 3) + 1 else 0
-        times += tm; lanes += lane; strengths += s; holds += hold; powers += pwr
+        val finalLane = if (GameOptions.mirrorLanes) (BeatCascade.LANES - 1 - lane) else lane
+        times += tm; lanes += finalLane; strengths += s; holds += hold; powers += pwr
         if (hold > 0) busyUntil[lane] = tm + hold + 200L
         if (chord[i]) {
             var other = rng.nextInt(BeatCascade.LANES)
@@ -415,7 +416,8 @@ fun BeatCascadePage(onBack: () -> Unit) {
         // The earliest waiting tile of this lane that is inside the windows.
         val slowBonus = if (now < r.slowUntil) 75L else 0L
         val novaBonus = if (now < r.novaUntil) 35L else 0L
-        val okMs = GameBalance.tileOkMs(r.level) + slowBonus + novaBonus
+        val scaleT = GameOptions.timingScale(r.level)
+        val okMs = ((GameBalance.tileOkMs(r.level) + slowBonus + novaBonus) * scaleT).toLong()
         var hit = -1
         var i = r.firstPending
         while (i < r.n) {
@@ -426,14 +428,14 @@ fun BeatCascadePage(onBack: () -> Unit) {
         }
         if (hit < 0) return // an empty tap costs nothing
         val off = abs(pos - (r.plan.times[hit] + delayMs))
-        val kind = if (off <= GameBalance.tilePerfectMs(r.level) + slowBonus / 2L + novaBonus / 2L) 3
-                   else if (off <= GameBalance.tileGoodMs(r.level) + slowBonus + novaBonus / 2L) 2 else 1
+        val kind = if (off <= ((GameBalance.tilePerfectMs(r.level) + slowBonus / 2L + novaBonus / 2L) * scaleT).toLong()) 3
+                   else if (off <= ((GameBalance.tileGoodMs(r.level) + slowBonus + novaBonus / 2L) * scaleT).toLong()) 2 else 1
         val base = when (kind) { 3 -> 300; 2 -> 100; else -> 50 }
         val pwr = if (hit < r.plan.power.size) r.plan.power[hit] else 0
         when (pwr) {
-            1 -> { r.novaUntil = now + 6000L; r.milestone = "NOVA ×2!"; r.milestoneAt = now; r.shakeAt = now }
-            2 -> { r.shield = true; r.milestone = "SHIELD!"; r.milestoneAt = now }
-            3 -> { r.slowUntil = now + 5000L; r.milestone = "SLOW TIME!"; r.milestoneAt = now }
+            1 -> { r.novaUntil = now + 6000L; r.milestone = "NOVA ×2!"; r.milestoneAt = now; r.shakeAt = now; AeroSounds.playPower() }
+            2 -> { r.shield = true; r.milestone = "SHIELD!"; r.milestoneAt = now; AeroSounds.playPower() }
+            3 -> { r.slowUntil = now + 5000L; r.milestone = "SLOW TIME!"; r.milestoneAt = now; AeroSounds.playPower() }
         }
         // Speed tiles pay half as much again, and a hit close to the line earns up to 30 more, like a quick bubble.
         val closeBonus = (30f * (1f - (off / okMs.toFloat()).coerceIn(0f, 1f))).toInt()
@@ -476,7 +478,7 @@ fun BeatCascadePage(onBack: () -> Unit) {
         val pos = playback.positionMs()
         val start = r.plan.times[h] + 70L + BeatBubbles.syncMs
         val progress = ((pos - start) / r.plan.holds[h].toFloat()).coerceIn(0f, 1f)
-        if (progress >= 0.8f) {
+        if (progress >= 0.65f) {
             finishHold(r, lane, now, areaPx)
         } else {
             // Let go too early: the hold breaks and the combo with it (the first tap keeps its points).
@@ -510,8 +512,9 @@ fun BeatCascadePage(onBack: () -> Unit) {
         if (text.isEmpty()) null else measurer.measure(text, TextStyle(fontSize = 36.sp, fontWeight = FontWeight.Black))
     }
 
-    // Keep the game transparent so it uses the same live backdrop as Bubbles Beat.
+    val isAudacity = com.biasnil.audioforge.data.MinigamePreview.isPreview(track?.uri)
     Box(Modifier.fillMaxSize()) {
+        if (isAudacity) AudacityBackdrop()
         if (phase == 1 && liveRun != null) {
             // The lanes, tiles and effects.
             Canvas(

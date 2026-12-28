@@ -100,7 +100,7 @@ fun ClassicVinylBackground(
         drawRect(page)
         // a faint wash of the accent from the top corner, so the page is not a flat sheet
         val glow = Offset(w * 0.15f, -h * 0.02f)
-        drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = if (light) 0.16f else 0.20f), Color.Transparent), center = glow, radius = w * 1.1f), radius = w * 1.1f, center = glow)
+        drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = if (light) 0.22f else 0.26f), Color.Transparent), center = glow, radius = w * 1.15f), radius = w * 1.15f, center = glow)
         // grooves: concentric rings around a record that is bigger than the screen
         val c = Offset(w * 0.5f, h * 0.42f)
         val ink = if (light) Color.Black else Color.White
@@ -170,7 +170,7 @@ fun AeroGlassBackground(
         beam.lineTo(w * 0.95f, h)
         beam.lineTo(w * 0.30f, h)
         beam.close()
-        drawPath(beam, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (light) 0.40f else 0.16f), Color.Transparent)))
+        drawPath(beam, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (light) 0.24f else 0.11f), Color.Transparent)))
         // four glass ribbons, each flowing at its own pace
         val spec = listOf(
             floatArrayOf(0.20f, 0.10f, 26f, 1.1f, 1f, 0.00f, 0.20f),
@@ -236,7 +236,7 @@ fun AquaDeepBackground(
             path.lineTo(x0 + wide * 2.4f + 30.dp.toPx() * wv(t, 2f, k * 0.13f), h * 0.88f)
             path.lineTo(x0 - wide * 0.2f, h * 0.88f)
             path.close()
-            val a = (if (light) 0.26f else 0.16f) * (0.6f + 0.4f * wv(t, 3f, k * 0.31f))
+            val a = (if (light) 0.16f else 0.12f) * (0.6f + 0.4f * wv(t, 3f, k * 0.31f))
             drawPath(path, Brush.verticalGradient(listOf(Color.White.copy(alpha = a), Color.Transparent), startY = 0f, endY = h * 0.88f))
         }
         // small bubbles rising, swaying a little
@@ -292,7 +292,7 @@ fun EcoMeadowBackground(
         // the sun, low and warm; at night a pale moon
         val sun = Offset(w * 0.72f, h * 0.20f)
         val sunColour = if (light) Color(0xFFFFF3C4) else Color(0xFFE8F4D8)
-        drawCircle(Brush.radialGradient(listOf(sunColour.copy(alpha = if (light) 0.95f else 0.45f), Color.Transparent), center = sun, radius = w * 0.5f), radius = w * 0.5f, center = sun)
+        drawCircle(Brush.radialGradient(listOf(sunColour.copy(alpha = if (light) 0.72f else 0.38f), Color.Transparent), center = sun, radius = w * 0.52f), radius = w * 0.52f, center = sun)
         drawCircle(sunColour, radius = w * 0.055f, center = sun)
         // three hills, far to near, the far one carrying a row of pines
         val far = tintMix(if (light) Color(0xFF8FC25A) else Color(0xFF0F4A26), tint, 0.12f)
@@ -409,7 +409,7 @@ fun AuroraCurtainBackground(
                 for (s in 0 until 3) {
                     val a0 = y0 + len * s / 3f
                     val a1 = y0 + len * (s + 1) / 3f
-                    val alpha = (if (light) 0.24f else 0.38f) * (0.32f + 0.34f * s) * ripple
+                    val alpha = (if (light) 0.28f else 0.34f) * (0.32f + 0.34f * s) * ripple
                     drawLine(c.copy(alpha = alpha), Offset(x, a0), Offset(x, a1), strokeWidth = step)
                 }
                 x += step
@@ -470,7 +470,7 @@ fun MetroTilesBackground(
             val cx = tile.col * cell + gap / 2f
             val cy = row * cell + gap / 2f + (cell - gap) * (1f - squeeze) / 2f
             val colour = tintMix(palette[tile.colour], tint, 0.20f)
-            drawRect(colour.copy(alpha = if (light) 0.30f else 0.32f), topLeft = Offset(cx, cy), size = Size(tw, th))
+            drawRect(colour.copy(alpha = if (light) 0.22f else 0.26f), topLeft = Offset(cx, cy), size = Size(tw, th))
         }
         // one bold bar of the accent along the left edge, as on a Metro page
         drawRect(tintMix(Color(0xFFE8368F), tint, 0.5f).copy(alpha = if (light) 0.85f else 0.7f), topLeft = Offset(0f, 0f), size = Size(6.dp.toPx(), h))
@@ -558,7 +558,7 @@ fun TechnozenCircuitBackground(
         // the scan line: it sweeps down, leaving a soft trail above it
         val sy = h * fract(t * 4f)
         val trail = 120.dp.toPx()
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, lime.copy(alpha = 0.16f)), startY = sy - trail, endY = sy), topLeft = Offset(0f, sy - trail), size = Size(w, trail))
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, lime.copy(alpha = if (light) 0.10f else 0.13f)), startY = sy - trail, endY = sy), topLeft = Offset(0f, sy - trail), size = Size(w, trail))
         drawLine(lime.copy(alpha = 0.75f), Offset(0f, sy), Offset(w, sy), strokeWidth = 2.dp.toPx())
         // corner brackets
         val b = 22.dp.toPx()
@@ -694,7 +694,7 @@ fun SynthwaveBackground(
         for (j in 0 until rows) {
             val p = fract(j / rows.toFloat() + t * 10f)
             val y = horizon + (h - horizon) * p.pow(2.2f)
-            drawLine(cyan.copy(alpha = (if (light) 0.55f else 0.70f) * p.coerceIn(0.1f, 1f)), Offset(0f, y), Offset(w, y), strokeWidth = (0.6f + 1.8f * p).dp.toPx())
+            drawLine(cyan.copy(alpha = (if (light) 0.42f else 0.58f) * p.coerceIn(0.1f, 1f)), Offset(0f, y), Offset(w, y), strokeWidth = (0.6f + 1.8f * p).dp.toPx())
         }
         // A crisp glowing cyan-neon beam along the horizon plus sunset shimmer on the road.
         drawLine(cyan.copy(alpha = if (light) 0.55f else 0.82f), Offset(0f, horizon), Offset(w, horizon), strokeWidth = 2.6.dp.toPx())

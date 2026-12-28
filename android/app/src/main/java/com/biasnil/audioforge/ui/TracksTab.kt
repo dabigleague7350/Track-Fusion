@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.biasnil.audioforge.R
@@ -62,8 +63,15 @@ import kotlinx.coroutines.launch
  * The Songs tab's state, kept by the library screen so its title bar can
  * show the sort and selection controls.
  */
-class SongsTabState {
+/** Shared query so Home Search and the Songs tab search stay in sync. */
+internal object AppSearch {
     var query by mutableStateOf("")
+}
+
+class SongsTabState {
+    var query: String
+        get() = AppSearch.query
+        set(value) { AppSearch.query = value }
     var sort by mutableStateOf(TrackSort.Title)
     /** Multi-select mode (Select Songs). */
     var selecting by mutableStateOf(false)
@@ -269,13 +277,14 @@ fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifi
     TextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { NoDescription(stringResource(R.string.search_hint)) },
+        placeholder = { Text(stringResource(R.string.search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = { Icon(AppIcons.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
         singleLine = true,
         trailingIcon = clearButton,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = glassColor(0.10f),
-            unfocusedContainerColor = glassColor(0.10f),
+            focusedContainerColor = glassColor(0.16f),
+            unfocusedContainerColor = glassColor(0.12f),
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
         ),

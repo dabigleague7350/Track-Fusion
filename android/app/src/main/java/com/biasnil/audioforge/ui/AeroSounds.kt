@@ -259,6 +259,12 @@ object AeroSounds {
         playId(ids[Kind.Miss] ?: return, 0.40f * BUBBLE_GAIN, 1f, gameplay = true)
     }
 
+    /** Crisp power-up chime (Nova, Shield, Slow-Time) across all minigames. */
+    fun playPower() {
+        if (!allowed(gameplay = true)) return
+        playId(ids[Kind.Power] ?: return, 0.52f, 1f, gameplay = true)
+    }
+
     private fun playId(id: Int, volume: Float, rate: Float, gameplay: Boolean = false) {
         if (id <= 0 || id !in loaded || !enabled) return
         // The moment a song starts, every interface sound (taps, pages, tabs, dock, sheets) goes quiet at

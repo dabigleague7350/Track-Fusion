@@ -760,6 +760,39 @@ fun InfoButton(text: String, title: String? = null, modifier: Modifier = Modifie
  * default blue family and did not match the cover's colour (a dull, wrong-coloured shuffle icon).
  */
 @Composable
+private fun AlbumActionButton(
+    icon: ImageVector,
+    description: String,
+    accent: Color,
+    onClick: () -> Unit,
+    selected: Boolean = false,
+) {
+    val fill = accent.copy(alpha = if (selected) 0.24f else 0.12f)
+    androidx.compose.material3.IconButton(
+        onClick = {
+            AeroSounds.play(AeroSounds.Kind.Tap)
+            onClick()
+        },
+        modifier = Modifier
+            .size(52.dp)
+            .clip(CircleShape)
+            .background(fill)
+            .border(1.dp, accent.copy(alpha = if (selected) 0.78f else 0.44f), CircleShape),
+        colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
+            containerColor = Color.Transparent,
+            contentColor = accent,
+        ),
+    ) {
+        Icon(
+            icon,
+            contentDescription = description,
+            modifier = Modifier.size(24.dp),
+            tint = accent,
+        )
+    }
+}
+
+@Composable
 fun PlayShuffleButtons(
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
@@ -768,11 +801,7 @@ fun PlayShuffleButtons(
     onLove: (() -> Unit)? = null,
     onAddToPlaylist: (() -> Unit)? = null,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val clear = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
-        containerColor = Color.Transparent,
-        contentColor = readableInk(),
-    )
+    val accent = MaterialTheme.colorScheme.primary
     val spread = onLove != null || onAddToPlaylist != null
     Row(
         modifier = if (spread) Modifier.widthIn(max = 420.dp).fillMaxWidth() else Modifier.fillMaxWidth(),
@@ -780,46 +809,59 @@ fun PlayShuffleButtons(
         horizontalArrangement = if (spread) Arrangement.SpaceEvenly else Arrangement.Center,
     ) {
         if (onLove != null) {
-            val heartColors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
-                containerColor = if (loved) colors.primary.copy(alpha = 0.22f) else Color.Transparent,
-                contentColor = if (loved) colors.primary else readableInk(),
+            AlbumActionButton(
+                icon = if (loved) AppIcons.Heart else AppIcons.HeartOutline,
+                description = stringResource(if (loved) R.string.unlove else R.string.love),
+                accent = accent,
+                onClick = onLove,
+                selected = loved,
             )
-            androidx.compose.material3.IconButton(onClick = onLove, modifier = Modifier.size(48.dp), colors = heartColors) {
-                Icon(
-                    if (loved) AppIcons.Heart else AppIcons.HeartOutline,
-                    contentDescription = stringResource(if (loved) R.string.unlove else R.string.love),
-                    modifier = Modifier.size(24.dp),
-                    tint = if (loved) colors.primary else readableInk(),
-                )
-            }
         }
-        androidx.compose.material3.IconButton(onClick = onShuffle, modifier = Modifier.size(56.dp), colors = clear) {
-            Icon(AppIcons.Shuffle, contentDescription = stringResource(R.string.shuffle), modifier = Modifier.size(28.dp))
-        }
-        if (!spread) Spacer(Modifier.width(24.dp))
-        // Original large Play ring with no filled button background.
+        AlbumActionButton(
+            icon = AppIcons.Shuffle,
+            description = stringResource(R.string.shuffle),
+            accent = accent,
+            onClick = onShuffle,
+        )
+        if (!spread) Spacer(Modifier.width(14.dp))
         androidx.compose.material3.IconButton(
-            onClick = onPlay,
+            onClick = {
+                AeroSounds.play(AeroSounds.Kind.Tap)
+                onPlay()
+            },
             modifier = Modifier
                 .size(76.dp)
-                .border(2.5.dp, colors.primary, CircleShape),
+                .clip(CircleShape)
+                .background(accent.copy(alpha = 0.14f))
+                .border(2.5.dp, accent, CircleShape),
             colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
                 containerColor = Color.Transparent,
-                contentColor = colors.primary,
+                contentColor = accent,
             ),
         ) {
-            Icon(AppIcons.Play, contentDescription = stringResource(R.string.play), modifier = Modifier.size(40.dp))
+            Icon(
+                AppIcons.Play,
+                contentDescription = stringResource(R.string.play),
+                modifier = Modifier.size(38.dp),
+                tint = accent,
+            )
         }
         if (onQueue != null) {
-            if (!spread) Spacer(Modifier.width(24.dp))
-            androidx.compose.material3.IconButton(onClick = onQueue, modifier = Modifier.size(56.dp), colors = clear) {
-                Icon(AppIcons.QueueMusic, contentDescription = stringResource(R.string.queue_add), modifier = Modifier.size(28.dp))
-            }
+            if (!spread) Spacer(Modifier.width(14.dp))
+            AlbumActionButton(
+                icon = AppIcons.QueueMusic,
+                description = stringResource(R.string.queue_add),
+                accent = accent,
+                onClick = onQueue,
+            )
         }
         if (onAddToPlaylist != null) {
-            androidx.compose.material3.IconButton(onClick = onAddToPlaylist, modifier = Modifier.size(48.dp), colors = clear) {
-                Icon(AppIcons.PlaylistAdd, contentDescription = stringResource(R.string.playlist_add_to_title), modifier = Modifier.size(24.dp))
-            }
+            AlbumActionButton(
+                icon = AppIcons.PlaylistAdd,
+                description = stringResource(R.string.playlist_add_to_title),
+                accent = accent,
+                onClick = onAddToPlaylist,
+            )
         }
     }
 }

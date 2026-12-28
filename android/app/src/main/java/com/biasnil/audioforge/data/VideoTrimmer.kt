@@ -88,7 +88,7 @@ object VideoTrimmer {
             muxer.start()
             started = true
             extractor.seekTo(startMs * 1000L, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-            var buffer = ByteBuffer.allocate(1 shl 20)
+            var buffer = ByteBuffer.allocate(1 shl 21)
             val info = MediaCodec.BufferInfo()
             var baseUs = -1L
             val endUs = endMs * 1000L
