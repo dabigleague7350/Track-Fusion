@@ -227,6 +227,8 @@ internal fun FirstRunSetupWizard(
     val wizardDirection = if (draft.mirrorLayout) LayoutDirection.Rtl else LayoutDirection.Ltr
 
     val last = PAGES.size + 2
+    val initContext = LocalContext.current
+    LaunchedEffect(Unit) { AeroSounds.init(initContext) }
     val accent = Color(0xFF63D9D3)
     val gap = Arrangement.spacedBy(8.dp)
     BackHandler(page > 0) { page-- }
@@ -326,54 +328,36 @@ internal fun FirstRunSetupWizard(
                 ) {
                     when (currentPage) {
                         0 -> {
-                            Text(
-                                "Your music player, built around rich animated themes, smooth glass controls, synced wallpapers, and rhythm games.",
-                                color = Color.White.copy(alpha = 0.88f),
-                                fontSize = 15.sp,
-                                lineHeight = 22.sp,
-                            )
                             val highlights = listOf(
-                                Triple(AppIcons.Palette, "Rich Themes & Light / Dark", "Aero, Aqua, Eco, Aurora, Metro, Dark Aero, Technozen, Cosmos & Synthwave."),
-                                Triple(AppIcons.Movie, "Synced Video Wallpapers", "Pin a video to the exact song timeline or play it during your favorite part."),
-                                Triple(AppIcons.Waveform, "Clean Waveform & Controls", "Trimmed seek bar, compact popups for speed & sound, and smooth swipe art."),
-                                Triple(AppIcons.Gamepad, "Three Rhythm Games", "Bubbles Orbit, Tiles Bubbles, and Bubbles Beat."),
+                                AppIcons.Palette to "Themes",
+                                AppIcons.Movie to "Wallpapers",
+                                AppIcons.Waveform to "Waveform",
+                                AppIcons.Gamepad to "Games & Cores",
                             )
-                            highlights.forEach { (icon, heading, body) ->
+                            highlights.forEach { (icon, heading) ->
                                 Row(
                                     Modifier.fillMaxWidth()
                                         .clip(RoundedCornerShape(20.dp))
                                         .background(Color.White.copy(alpha = 0.10f))
-                                        .padding(horizontal = 14.dp, vertical = 13.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        .clickable { AeroSounds.play(AeroSounds.Kind.Tap) }
+                                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Box(
-                                        Modifier.size(40.dp)
+                                        Modifier.size(42.dp)
                                             .clip(RoundedCornerShape(12.dp))
                                             .background(accent.copy(alpha = 0.20f)),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+                                        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
                                     }
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(heading, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                        Text(body, color = Color.White.copy(alpha = 0.78f), fontSize = 12.5.sp, lineHeight = 17.sp)
-                                    }
+                                    Text(heading, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 }
                             }
-                            Text(
-                                "Change anything later in Settings — or tap Skip to jump straight in.",
-                                color = Color.White.copy(alpha = 0.68f),
-                                fontSize = 12.sp,
-                                modifier = Modifier.padding(top = 2.dp),
-                            )
                         }
                         1 -> {
-                            Text(
-                                "Tap any language below — the startup menu updates immediately.",
-                                color = Color.White.copy(alpha = 0.78f),
-                                fontSize = 13.sp,
-                            )
+                            // Clean language picker without description blurb
                             FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
                                 (listOf("system") + AppLanguage.TAGS).forEach { tag ->
                                     SetupChip(
@@ -463,18 +447,22 @@ internal fun FirstRunSetupWizard(
                 Modifier.fillMaxWidth().padding(top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (page > 0) TextButton(onClick = { page-- }) {
+                if (page > 0) TextButton(onClick = { AeroSounds.play(AeroSounds.Kind.PageClose); page-- }) {
                     Text(stringResource(R.string.setup_back), color = Color.White.copy(alpha = 0.88f))
                 }
                 Spacer(Modifier.weight(1f))
-                if (page < last) TextButton(onClick = { page = last }) {
+                if (page < last) TextButton(onClick = { AeroSounds.play(AeroSounds.Kind.PageOpen); page = last }) {
                     Text(stringResource(R.string.setup_skip_to_end), color = Color.White.copy(alpha = 0.78f))
                 }
                 Button(
                     onClick = {
-                        AeroSounds.play(AeroSounds.Kind.Tap)
-                        if (page < last) page++
-                        else onComplete(language.takeUnless { it == "system" }) { base -> withPicks(base) }
+                        if (page < last) {
+                            AeroSounds.play(AeroSounds.Kind.PageOpen)
+                            page++
+                        } else {
+                            AeroSounds.play(AeroSounds.Kind.AlbumOpen)
+                            onComplete(language.takeUnless { it == "system" }) { base -> withPicks(base) }
+                        }
                     },
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF08233D)),

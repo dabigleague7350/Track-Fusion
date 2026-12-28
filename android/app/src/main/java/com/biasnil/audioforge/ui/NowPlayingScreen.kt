@@ -896,18 +896,20 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             NowPlayingVisualizer(track, themeColor ?: MaterialTheme.colorScheme.primary, cover, Modifier.aspectRatio(1f))
                         }
                     } else {
-                        // The cover is always underneath: it shows while a video loads, when a song has no video,
-                        // and if a video can't play. Each song's picture swells in over the last one; a swipe
-                        // brings its own motion, so nothing is added then.
-                        AnimatedContent(
-                            targetState = swipeHold ?: settledCover.value,
-                            contentKey = { it.track.uri },
-                            transitionSpec = {
-                                if (swiping) EnterTransition.None togetherWith ExitTransition.None else coverChange(slideDir)
-                            },
-                            modifier = Modifier.fillMaxSize(),
-                            label = "stageSong",
-                        ) { shown -> StageCover(shown, state.isPlaying) }
+                        val videoOpaque = videoUri != null && videoShowing && settings.videoWallpaperOpacityPercent >= 99
+                        if (videoOpaque) {
+                            Box(Modifier.fillMaxSize().background(Color.Black))
+                        } else {
+                            AnimatedContent(
+                                targetState = swipeHold ?: settledCover.value,
+                                contentKey = { it.track.uri },
+                                transitionSpec = {
+                                    if (swiping) EnterTransition.None togetherWith ExitTransition.None else coverChange(slideDir)
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                                label = "stageSong",
+                            ) { shown -> StageCover(shown, state.isPlaying) }
+                        }
                         WallpaperStage(
                             videoUri = videoUri,
                             playing = state.isPlaying, // don't stop the video for a moment on every seek

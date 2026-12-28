@@ -54,9 +54,9 @@ object GenreTaxonomy {
     /** Below this "Music" score, with more speech than music: not music. */
     const val NOT_MUSIC_MAX = 0.15
     /** Less genre evidence than this in total: unknown. */
-    const val MIN_TOTAL = 0.05
+    const val MIN_TOTAL = 0.025
     /** The broad genre's share of the evidence must be at least this. */
-    const val MIN_CONFIDENCE = 0.35
+    const val MIN_CONFIDENCE = 0.22
     /** A subgenre label must carry at least this share of its broad genre's evidence. */
     const val SUBGENRE_SHARE = 0.4
     const val TOP_COUNT = 5

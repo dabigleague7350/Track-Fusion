@@ -40,6 +40,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -217,14 +218,19 @@ private fun WallpaperLayer(
 ) {
     val context = LocalContext.current
     val player = remember {
-        ExoPlayer.Builder(context).build().apply {
-            volume = 0f
-            repeatMode = Player.REPEAT_MODE_ONE
-            setSeekParameters(SeekParameters.EXACT)
-            trackSelectionParameters = trackSelectionParameters.buildUpon()
-                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
-                .build()
-        }
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(1_500, 6_000, 500, 1_000)
+            .build()
+        ExoPlayer.Builder(context)
+            .setLoadControl(loadControl)
+            .build().apply {
+                volume = 0f
+                repeatMode = Player.REPEAT_MODE_ONE
+                setSeekParameters(SeekParameters.CLOSEST_SYNC)
+                trackSelectionParameters = trackSelectionParameters.buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+                    .build()
+            }
     }
     val currentOnFailed by rememberUpdatedState(onFailed)
     val currentOnFirstFrame by rememberUpdatedState(onFirstFrame)
@@ -275,8 +281,8 @@ private fun WallpaperLayer(
     LaunchedEffect(playing) {
         if (playing) player.play() else player.pause()
     }
-    // Exact song-timeline sync: uses SeekParameters.EXACT and fast 80 ms polling so scrubbing forward,
-    // backward, restarting to 0:00, or pausing immediately jumps the video frame to the matching time.
+    // Low-overhead song-timeline sync: steady playback stays on CLOSEST_SYNC with gentle polling,
+    // only using EXACT seeks when the user scrubs or jumps to a new position.
     LaunchedEffect(syncToSong, videoOffsetMs, songStartMs, videoUri, songPosition) {
         if (!syncToSong || songPosition == null) return@LaunchedEffect
         var lastSongPos = Long.MIN_VALUE
@@ -292,24 +298,25 @@ private fun WallpaperLayer(
                     if (rawTarget >= dur) rawTarget % dur else rawTarget
                 } else rawTarget
                 val songDelta = if (lastSongPos == Long.MIN_VALUE) Long.MAX_VALUE else pos - lastSongPos
-                val scrubbed = songDelta == Long.MAX_VALUE || songDelta < -80L || songDelta > 320L
+                val scrubbed = songDelta == Long.MAX_VALUE || songDelta < -180L || songDelta > 650L
                 val drift = kotlin.math.abs(player.currentPosition - target)
                 val nowMs = android.os.SystemClock.uptimeMillis()
-                val cooled = nowMs - lastSeekAt >= 90L || scrubbed
+                val cooled = nowMs - lastSeekAt >= 350L || scrubbed
                 val needSeek = when {
-                    scrubbed && (target != lastSeekTarget || drift > 80L) -> true
-                    !shouldPlay && songDelta != 0L && drift > 60L -> true
-                    shouldPlay && drift > 260L && cooled -> true
+                    scrubbed && (target != lastSeekTarget || drift > 150L) -> true
+                    !shouldPlay && songDelta != 0L && drift > 120L -> true
+                    shouldPlay && drift > 450L && cooled -> true
                     else -> false
                 }
                 if (needSeek) {
+                    player.setSeekParameters(if (scrubbed || !shouldPlay) SeekParameters.EXACT else SeekParameters.CLOSEST_SYNC)
                     player.seekTo(target)
                     lastSeekTarget = target
                     lastSeekAt = nowMs
                 }
                 lastSongPos = pos
             }
-            delay(80)
+            delay(if (shouldPlay) 220 else 320)
         }
     }
 
@@ -333,7 +340,7 @@ private fun WallpaperLayer(
             val view = playerView ?: return@LaunchedEffect
             if (!firstFrameShown) return@LaunchedEffect
             while (true) {
-                delay(220)
+                delay(480)
                 val texture = view.videoSurfaceView as? TextureView ?: continue
                 val size = player.videoSize
                 if (!texture.isAvailable || size.width <= 0 || size.height <= 0) continue
@@ -364,7 +371,7 @@ private fun WallpaperLayer(
     )
 }
 
-private const val SETTLE_FRAMES = 12
+private const val SETTLE_FRAMES = 4
 
 /**
  * A small, blurred, constantly refreshed copy of the playing video (see

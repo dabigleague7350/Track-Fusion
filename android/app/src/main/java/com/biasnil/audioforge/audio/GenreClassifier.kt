@@ -25,7 +25,7 @@ import java.nio.channels.FileChannel
  */
 class GenreClassifier(private val context: Context) : Closeable {
 
-    private val interpreterLazy = lazy { Interpreter(loadModel(), Interpreter.Options().setNumThreads(1)) }
+    private val interpreterLazy = lazy { Interpreter(loadModel(), Interpreter.Options().setNumThreads(2)) }
     private val interpreter: Interpreter by interpreterLazy
 
     /** YAMNet's class names (display_name), in output order. */

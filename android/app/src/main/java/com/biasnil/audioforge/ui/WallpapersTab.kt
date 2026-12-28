@@ -289,20 +289,10 @@ private fun LevelShowcase() {
     var testing by remember { mutableStateOf(false) }
     var routes by remember { mutableStateOf<List<Pair<String, Boolean>>?>(null) }
     // Same layout as Music services (Settings -> Library): section title, one-line explanation, status ticks.
-    if (levelTracks.isNotEmpty()) {
-        AnalyzeWholeAlbumBar(
-            tracks = levelTracks,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            label = "Analyze album for wallpapers",
-        )
-    }
+    // Clean wallpapers view without intrusive analyzer banner
     SectionHeader("Showcase finder")
     Column(Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
-        Text(
-            "Finds videos for the song or level that is playing and previews them here. No account, no key: they just work.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // Clean UI without description blurb
         androidx.compose.material3.FilledTonalButton(
             onClick = {
                 testing = true

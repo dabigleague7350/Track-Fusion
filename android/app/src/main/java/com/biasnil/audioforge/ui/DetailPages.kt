@@ -223,10 +223,7 @@ fun GroupPage(title: String, tracks: List<Track>, onBack: () -> Unit, onOpenPage
                                 { trackActions.addToPlaylist(tracks) }
                             } else null,
                         )
-                        if (albumPage) {
-                            Spacer(Modifier.height(10.dp))
-                            AnalyzeWholeAlbumBar(tracks = tracks)
-                        }
+                        // Compact album actions (no intrusive inline analyzer bar)
                     }
                 }
                 // Round 10: a boxed set is one album with two (or five) discs, and it used to arrive as one

@@ -95,6 +95,7 @@ fun GameStartScreen(
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.30f), Color.Black.copy(alpha = 0.55f))))) {
+        if (tab == 1) AudacityBackdrop()
         Column(
             Modifier
                 .align(Alignment.TopCenter)

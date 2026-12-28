@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.annotation.RawRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -100,9 +102,7 @@ fun AboutSection(onOpenPage: (Page) -> Unit) {
         AboutDivider()
         SettingAnchor("about.privacy") { AboutRow(AppIcons.PanTool, stringResource(R.string.about_privacy)) { onOpenPage(Page.Privacy) } }
         AboutDivider()
-        var showRomLegal by remember { mutableStateOf(false) }
-        AboutRow(AppIcons.Emulator, "ROMs Legal Notice & Libretro Web") { showRomLegal = true }
-        if (showRomLegal) LegalRomsDialog(onDismiss = { showRomLegal = false })
+        AboutRow(AppIcons.Emulator, "ROMs Legal Notice") { onOpenPage(Page.RomsLegal) }
         AboutDivider()
         SettingAnchor("about.acknowledgements") {
             AboutRow(AppIcons.HeartOutline, stringResource(R.string.about_acknowledgements)) { onOpenPage(Page.Acknowledgements) }
@@ -375,4 +375,114 @@ fun parseTextBlocks(text: String): List<TextBlock> {
     }
     endParagraph()
     return blocks
+}
+
+
+/** Full-screen ROMs legal notice & Libretro / EmulatorJS credits matching Terms, Privacy, and Acknowledgements. */
+@Composable
+fun RomsLegalPage(onBack: () -> Unit) {
+    val context = LocalContext.current
+    Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        topBar = { DetailTopBar("ROMs Legal Notice", onBack, icon = AppIcons.Emulator) },
+    ) { innerPadding ->
+        Column(
+            Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(glassColor())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    "Zero copyrighted software included",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "Track Fusion does not bundle, host, distribute, or link to any copyrighted ROMs, BIOS dumps, firmware images, or commercial game assets.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(glassColor())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    "User responsibility & permitted use",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "Only import homebrew software, public-domain releases, freeware games, or personal backup dumps of software you legally own, in compliance with your local copyright laws.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "Imported files remain strictly on your device and are served only to the in-app player over 127.0.0.1 loopback while a session is open.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(glassColor()),
+            ) {
+                val credits = listOf(
+                    "Libretro / RetroArch" to "https://www.libretro.com",
+                    "Libretro Buildbot" to "https://buildbot.libretro.com",
+                    "EmulatorJS (Libretro Web)" to "https://emulatorjs.org",
+                )
+                credits.forEachIndexed { index, (label, url) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { openLink(context, url) }
+                            .heightIn(min = 52.dp)
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(label, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                url,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            AppIcons.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (index < credits.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 16.dp),
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
 }

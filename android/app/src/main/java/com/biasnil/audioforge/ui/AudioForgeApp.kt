@@ -605,22 +605,18 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
                         val detailMove = isDetail(targetState.lastOrNull()) || isDetail(initialState.lastOrNull())
                         when {
                             opening && detailMove ->
-                                (slideInHorizontally(pageSlide) { dir * it / 3 } +
-                                    fadeIn(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) +
+                                (fadeIn(tween(170, easing = MotionTokens.softLanding)) +
                                     androidx.compose.animation.scaleIn(
-                                        tween(MotionTokens.contentMs, easing = MotionTokens.softLanding),
-                                        initialScale = 0.94f,
+                                        tween(170, easing = MotionTokens.softLanding),
+                                        initialScale = 0.96f,
                                     )) togetherWith
-                                    (slideOutHorizontally(pageSlide) { -dir * it / 10 } +
-                                        fadeOut(tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit)))
+                                    fadeOut(tween(110, easing = MotionTokens.crispExit))
                             closing && detailMove ->
-                                ((slideInHorizontally(pageSlide) { -dir * it / 10 } +
-                                    fadeIn(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding))) togetherWith
-                                    (slideOutHorizontally(pageSlide) { dir * it / 3 } +
-                                        fadeOut(tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit)) +
+                                (fadeIn(tween(140, easing = MotionTokens.softLanding)) togetherWith
+                                    (fadeOut(tween(120, easing = MotionTokens.crispExit)) +
                                         androidx.compose.animation.scaleOut(
-                                            tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit),
-                                            targetScale = 0.94f,
+                                            tween(120, easing = MotionTokens.crispExit),
+                                            targetScale = 0.97f,
                                         ))).apply { targetContentZIndex = -1f }
                             opening ->
                                 (slideInHorizontally(pageSlide) { dir * it } +
@@ -901,6 +897,7 @@ private fun PageContent(page: Page, onOpenPage: (Page) -> Unit, onBack: () -> Un
         Page.Terms -> TermsPage(onBack = onBack)
         Page.Privacy -> PrivacyPage(onBack = onBack)
         Page.Acknowledgements -> AcknowledgementsPage(onBack = onBack, onOpenPage = onOpenPage)
+        Page.RomsLegal -> RomsLegalPage(onBack = onBack)
         is Page.LicenseText -> LicenseTextPage(page.id, onBack = onBack)
         is Page.MediaTracks -> MediaTracksPage(page.entryId, page.newUri, onBack = onBack)
         is Page.PodcastShow -> PodcastShowPage(page.name, onBack = onBack)
@@ -909,7 +906,7 @@ private fun PageContent(page: Page, onOpenPage: (Page) -> Unit, onBack: () -> Un
         Page.BeatTiles -> BeatCascadePage(onBack = onBack)
         Page.BeatCatch -> BubbleOrbitPage(onBack = onBack)
         Page.GameHub -> GameHubPage(onBack = onBack, onOpenGame = onOpenPage)
-        Page.EmulatorCores -> EmulatorCoresPage(onBack = onBack)
+        Page.EmulatorCores -> EmulatorCoresPage(onBack = onBack, onOpenPage = onOpenPage)
         Page.ListeningStats -> ListeningStatsPage(onBack = onBack)
         Page.CleanUpNames -> CleanUpNamesPage(onBack = onBack)
         Page.LeftOutByLength -> LeftOutByLengthPage(onBack = onBack)

@@ -50,7 +50,7 @@ import com.biasnil.audioforge.emu.InstalledCore
 import kotlinx.coroutines.launch
 
 @Composable
-fun EmulatorCoresPage(onBack: () -> Unit) {
+fun EmulatorCoresPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit = {}) {
     val context = LocalContext.current
     val container = LocalAppContainer.current
     val scope = rememberCoroutineScope()
@@ -132,7 +132,7 @@ fun EmulatorCoresPage(onBack: () -> Unit) {
                 onBack = onBack,
                 icon = AppIcons.Emulator,
                 actions = {
-                    TextButton(onClick = { showLegalDialog = true }) {
+                    TextButton(onClick = { onOpenPage(Page.RomsLegal) }) {
                         Text("Legal")
                     }
                 },
@@ -296,7 +296,7 @@ fun EmulatorCoresPage(onBack: () -> Unit) {
                                         SelectChip(song.title, selectedSongUri == song.uri) { selectedSongUri = song.uri }
                                     }
                                 }
-                                AnalyzeWholeAlbumBar(tracks = albumTracks, label = "Analyze album")
+                                // Keep Play tab compact and user-driven
                             }
                         }
                     }

@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.BlendMode
@@ -382,18 +383,21 @@ fun WaveformSeekBar(
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     // 1 = normal scrubbing; lower = finer, while the finger is held well above or below the bar.
     val finePrecision = remember { mutableFloatStateOf(1f) }
-    // Hold-to-zoom-out: holding still widens the visible portion of the waveform for fast overview scrubbing.
+    // Hold-to-zoom-out: stays zoomed out while ANY touch/drag is active, returning 2s after release.
     val holdZoomOut = remember { mutableStateOf(false) }
     val isZoomDragging = remember { mutableStateOf(false) }
-    LaunchedEffect(holdZoomOut.value, isZoomDragging.value) {
-        if (holdZoomOut.value && !isZoomDragging.value) {
+    val activeTouchCount = remember { mutableIntStateOf(0) }
+    LaunchedEffect(holdZoomOut.value, isZoomDragging.value, activeTouchCount.intValue) {
+        if (holdZoomOut.value && !isZoomDragging.value && activeTouchCount.intValue == 0) {
             kotlinx.coroutines.delay(2_000L)
-            holdZoomOut.value = false
+            if (!isZoomDragging.value && activeTouchCount.intValue == 0) {
+                holdZoomOut.value = false
+            }
         }
     }
     val zoomFactor by animateFloatAsState(
-        targetValue = if (holdZoomOut.value) 3.6f else 1f,
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        targetValue = if (holdZoomOut.value) 4.2f else 1f,
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
         label = "waveformZoomOut",
     )
     // Round 10: the gestures sit on the whole bar (bars AND the transport buttons laid over it), so a swipe that
@@ -403,6 +407,15 @@ fun WaveformSeekBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        val downCount = event.changes.count { it.pressed }
+                        activeTouchCount.intValue = downCount
+                    }
+                }
+            }
             .pointerInput(Unit) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { start ->
@@ -415,7 +428,7 @@ fun WaveformSeekBar(
                     onDrag = { change, dragAmount ->
                         change.consume()
                         touchX.floatValue = change.position.x
-                        val msPerPx = (MS_PER_BAR / PITCH_DP.dp.toPx()) * 3.6f
+                        val msPerPx = (MS_PER_BAR / PITCH_DP.dp.toPx()) * 6.0f
                         val base = latestDrag ?: display.floatValue
                         val next = (base - dragAmount.x * msPerPx).coerceIn(0f, latestDuration.toFloat())
                         latestOnDrag(next)
@@ -463,7 +476,7 @@ fun WaveformSeekBar(
                             haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                         }
                         // Same speed whichever way or however fast you drag, so dragging back returns to the same spot.
-                        val effective = precision * SCRUB_GAIN
+                        val effective = precision * SCRUB_GAIN * (if (holdZoomOut.value) 2.2f else 1f)
                         // Dragging the bars to the right goes back in the song.
                         val msPerPx = MS_PER_BAR / PITCH_DP.dp.toPx()
                         shown = (shown - amount * msPerPx * effective).coerceIn(0f, latestDuration.toFloat())

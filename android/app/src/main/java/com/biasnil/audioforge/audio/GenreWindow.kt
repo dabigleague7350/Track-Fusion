@@ -6,11 +6,11 @@ package com.biasnil.audioforge.audio
  */
 data class GenreWindow(val startMs: Long, val lengthMs: Long) {
     companion object {
-        const val LENGTH_MS = 30_000L
+        const val LENGTH_MS = 12_000L
         /** Shorter songs can't be judged. */
         const val MIN_SONG_MS = 5_000L
         /** Songs up to this long are listened to whole. */
-        const val WHOLE_SONG_MAX_MS = 40_000L
+        const val WHOLE_SONG_MAX_MS = 18_000L
 
         /**
          * Unknown length: the first 30 s. Under 5 s: null (too short).

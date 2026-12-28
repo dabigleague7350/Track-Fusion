@@ -206,28 +206,33 @@ private fun MiniPlayerVisualizer(isPlaying: Boolean, modifier: Modifier = Modifi
     val life = animateFloatAsState(if (isPlaying) 1f else 0f, MotionTokens.contentTween(), label = "miniPlayerLife")
     val bars = remember { androidx.compose.runtime.mutableStateListOf(0.24f, 0.43f, 0.62f, 0.43f, 0.24f) }
 
+    androidx.compose.runtime.DisposableEffect(isPlaying) {
+        if (isPlaying) container.playback.acquireVisualizer()
+        onDispose {
+            if (isPlaying) container.playback.releaseVisualizer()
+        }
+    }
+
     androidx.compose.runtime.LaunchedEffect(isPlaying) {
         if (!isPlaying) return@LaunchedEffect
         while (true) {
-            androidx.compose.runtime.withFrameNanos {
-                val fft = container.playback.visualizer.levels()
+            val fft = runCatching { container.playback.visualizer.levels() }.getOrNull()
+            if (fft != null && fft.isNotEmpty()) {
                 val n = fft.size
-                if (n > 0) {
-                    val bucketSize = (n / 5).coerceAtLeast(1)
-                    for (i in 0 until 5) {
-                        val start = (i * bucketSize).coerceAtMost(n - 1)
-                        val end = ((i + 1) * bucketSize).coerceAtMost(n)
-                        var sum = 0f
-                        for (j in start until end) sum += fft[j]
-                        val avg = if (end > start) sum / (end - start) else 0f
-                        val target = (0.18f + avg * 1.15f).coerceIn(0.18f, 1f)
-                        val prev = bars[i]
-                        // Fast attack, smooth musical decay
-                        val rate = if (target > prev) 0.42f else 0.16f
-                        bars[i] = prev + (target - prev) * rate
-                    }
+                val bucketSize = (n / 5).coerceAtLeast(1)
+                for (i in 0 until 5) {
+                    val start = (i * bucketSize).coerceAtMost(n - 1)
+                    val end = ((i + 1) * bucketSize).coerceAtMost(n)
+                    var sum = 0f
+                    for (j in start until end) sum += fft[j]
+                    val avg = if (end > start) sum / (end - start) else 0f
+                    val target = (0.18f + avg * 1.15f).coerceIn(0.18f, 1f)
+                    val prev = bars[i]
+                    val rate = if (target > prev) 0.48f else 0.22f
+                    bars[i] = prev + (target - prev) * rate
                 }
             }
+            kotlinx.coroutines.delay(33L)
         }
     }
 

@@ -641,7 +641,7 @@
     <string name="settings_appearance_summary"></string>
     <string name="settings_playback_summary"></string>
     <string name="settings_smart_summary"></string>
-    <string name="settings_visualizer_summary">The animation on Now Playing</string>
+    <string name="settings_visualizer_summary"></string>
     <string name="settings_wallpaper_summary"></string>
     <string name="settings_lyrics_summary"></string>
     <string name="settings_library_summary"></string>
@@ -876,7 +876,7 @@
         <item quantity="one">Add %d file</item>
         <item quantity="other">Add all %d</item>
     </plurals>
-    <string name="settings_extras">Games &amp; extras</string>
+    <string name="settings_extras">Arcade &amp; tools</string>
     <string name="settings_extras_summary"></string>
     <string name="extras_rare_girl">Secret Vocal-synth cameo</string>
     <string name="extras_beat_hud">Score bar</string>

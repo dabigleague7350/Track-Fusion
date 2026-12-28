@@ -1,4 +1,25 @@
 package com.biasnil.audioforge.ui
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.tween
+
+import kotlin.random.Random
+
+import kotlin.math.sin
+
+import kotlin.math.cos
+
+import kotlin.math.PI
+
+import androidx.compose.ui.graphics.Path
+
+import androidx.compose.animation.core.CubicBezierEasing
+
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.draw.drawWithContent
 
 import kotlinx.coroutines.delay
@@ -877,12 +898,11 @@ private fun QuickPlays(tracks: List<Track>, albums: List<TrackGroup>, data: Home
         },
         QuickPlay(AppIcons.MusicNote, "Genre roulette", if (genreCount == 1) "1 genre" else "$genreCount genres", Color(0xFF4A91A4), genreCount == 0) {
             AeroSounds.play(AeroSounds.Kind.Tap)
-            val genres = songs.filter { it.genre.isNotBlank() }.groupBy { it.genre }.filterValues { it.size >= 5 }
-            val pick = genres.entries.randomOrNull()
-            if (pick == null) {
+            val genres = songs.filter { it.genre.isNotBlank() }.groupBy { it.genre }.filterValues { it.isNotEmpty() }
+            if (genres.isEmpty()) {
                 nothing()
             } else {
-                preview = MixPreview(pick.key, pick.value, pick.value.shuffled().take(40))
+                picker = "roulette"
             }
         },
     )
@@ -902,6 +922,14 @@ private fun QuickPlays(tracks: List<Track>, albums: List<TrackGroup>, data: Home
     when (picker) {
         "decades" -> DecadesDialog { picker = null }
         "sleep" -> SleepTimerDialog { picker = null }
+        "roulette" -> GenreRouletteDialog(
+            songs = songs,
+            onPlayMix = { genreName, genreSongs ->
+                picker = null
+                preview = MixPreview(genreName, genreSongs, genreSongs.shuffled().take(40))
+            },
+            onDismiss = { picker = null },
+        )
     }
 
     preview?.let { current ->
@@ -1167,3 +1195,199 @@ private fun coverTrackOf(album: TrackGroup): Track =
     album.tracks.firstOrNull { it.folderCoverUri != null } ?: album.tracks.first()
 
 
+
+
+/** Interactive animated spinning wheel that lands on a random genre from the user's library. */
+@Composable
+private fun GenreRouletteDialog(
+    songs: List<Track>,
+    onPlayMix: (String, List<Track>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val grouped = remember(songs) {
+        songs.filter { it.genre.isNotBlank() }
+            .groupBy { it.genre.trim() }
+            .entries
+            .sortedByDescending { it.value.size }
+            .take(12)
+    }
+    if (grouped.isEmpty()) {
+        LaunchedEffect(Unit) { onDismiss() }
+        return
+    }
+    val palette = remember {
+        listOf(
+            Color(0xFF00B4D8), Color(0xFF8B5CF6), Color(0xFFFF7A59), Color(0xFF10B981),
+            Color(0xFFF59E0B), Color(0xFFEC4899), Color(0xFF3B82F6), Color(0xFF14B8A6),
+            Color(0xFFE11D48), Color(0xFF6366F1), Color(0xFF84CC16), Color(0xFF06B6D4),
+        )
+    }
+    val rotation = remember { Animatable(0f) }
+    var spinning by remember { mutableStateOf(false) }
+    var pickedIndex by remember { mutableStateOf<Int?>(null) }
+    var lastSlice by remember { mutableStateOf(-1) }
+    val scope = rememberCoroutineScope()
+    val sliceAngle = 360f / grouped.size
+
+    fun spin() {
+        if (spinning) return
+        spinning = true
+        pickedIndex = null
+        val targetSlice = Random.nextInt(grouped.size)
+        // Pointer sits at top (-90 deg). Slice i starts at i * sliceAngle.
+        val sliceCenter = targetSlice * sliceAngle + sliceAngle / 2f
+        val desiredMod = (360f - (sliceCenter % 360f)) % 360f
+        val cur = rotation.value
+        val curMod = ((cur % 360f) + 360f) % 360f
+        val delta = ((desiredMod - curMod) + 360f) % 360f
+        val finalTarget = cur + 360f * 5f + delta
+        scope.launch {
+            AeroSounds.play(AeroSounds.Kind.Tab)
+            rotation.animateTo(
+                targetValue = finalTarget,
+                animationSpec = tween(
+                    durationMillis = 2_800,
+                    easing = CubicBezierEasing(0.16f, 1f, 0.24f, 1f),
+                ),
+            ) {
+                val normalized = (((270f - value) % 360f) + 360f) % 360f
+                val idx = ((normalized / sliceAngle).toInt()) % grouped.size
+                if (idx != lastSlice) {
+                    lastSlice = idx
+                    AeroSounds.play(AeroSounds.Kind.Tap, rate = 1.05f + (idx % 4) * 0.08f)
+                }
+            }
+            val finalNorm = (((360f - (rotation.value % 360f)) % 360f) + 360f) % 360f
+            pickedIndex = ((finalNorm / sliceAngle).toInt()).coerceIn(0, grouped.lastIndex)
+            spinning = false
+            AeroSounds.play(AeroSounds.Kind.AlbumOpen)
+        }
+    }
+
+    LaunchedEffect(Unit) { spin() }
+
+    val shape = RoundedCornerShape(28.dp)
+    val accent = MaterialTheme.colorScheme.primary
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .clip(shape)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.35f).copy(alpha = 0.96f),
+                            Color(0xF50B1320),
+                        )
+                    )
+                )
+                .aeroGloss(28.dp)
+                .border(1.dp, Color.White.copy(alpha = 0.45f), shape)
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                "Genre roulette",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Black,
+                color = Color.White,
+            )
+
+            Box(
+                Modifier.size(252.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                // Wheel
+                Canvas(
+                    Modifier
+                        .size(236.dp)
+                        .graphicsLayer { rotationZ = rotation.value }
+                ) {
+                    val radius = size.minDimension / 2f
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    grouped.forEachIndexed { idx, entry ->
+                        val start = idx * sliceAngle - 90f
+                        drawArc(
+                            color = palette[idx % palette.size],
+                            startAngle = start,
+                            sweepAngle = sliceAngle,
+                            useCenter = true,
+                            topLeft = Offset.Zero,
+                            size = size,
+                        )
+                        drawArc(
+                            color = Color.White.copy(alpha = 0.38f),
+                            startAngle = start,
+                            sweepAngle = sliceAngle,
+                            useCenter = true,
+                            style = Stroke(width = 2.dp.toPx()),
+                        )
+                        // Radial tick dot to keep labels legible without clutter
+                        val midRad = ((start + sliceAngle / 2f) * PI / 180.0)
+                        val dot = Offset(
+                            center.x + (cos(midRad) * radius * 0.68f).toFloat(),
+                            center.y + (sin(midRad) * radius * 0.68f).toFloat(),
+                        )
+                        drawCircle(Color.White.copy(alpha = 0.8f), radius = 3.dp.toPx(), center = dot)
+                    }
+                    // Center hub
+                    drawCircle(Color(0xFF0B1320), radius = radius * 0.22f, center = center)
+                    drawCircle(Color.White, radius = radius * 0.22f, center = center, style = Stroke(3.dp.toPx()))
+                }
+                // Top pointer triangle
+                Canvas(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .size(width = 26.dp, height = 22.dp)
+                ) {
+                    val path = Path().apply {
+                        moveTo(size.width / 2f, size.height)
+                        lineTo(0f, 0f)
+                        lineTo(size.width, 0f)
+                        close()
+                    }
+                    drawPath(path, Color.White)
+                    drawPath(path, Color(0xFF0B1320), style = Stroke(1.5.dp.toPx()))
+                }
+            }
+
+            // Legend pills (compact row of top slice colors)
+            val chosen = pickedIndex?.let { grouped.getOrNull(it) }
+            Text(
+                text = when {
+                    spinning -> "Spinning..."
+                    chosen != null -> "${chosen.key} (${chosen.value.size})"
+                    else -> "Ready"
+                },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (chosen != null) palette[(pickedIndex ?: 0) % palette.size] else Color.White,
+            )
+
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onDismiss) {
+                    Text("Close", color = Color.White.copy(alpha = 0.8f))
+                }
+                OutlinedButton(
+                    onClick = { spin() },
+                    enabled = !spinning,
+                ) {
+                    Text("Spin again", color = Color.White)
+                }
+                Button(
+                    onClick = {
+                        val pick = chosen ?: return@Button
+                        onPlayMix(pick.key, pick.value)
+                    },
+                    enabled = !spinning && chosen != null,
+                ) {
+                    Text("Play mix")
+                }
+            }
+        }
+    }
+}

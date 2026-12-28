@@ -247,6 +247,15 @@ private fun ExtrasSettings(onOpenPage: (Page) -> Unit) {
     val settings by store.settings.collectAsStateWithLifecycle()
     val scheme = MaterialTheme.colorScheme
 
+    SettingsGroupLabel("Quick launch")
+    SettingsGroup {
+        SettingsLinkRow("Rhythm Games") { onOpenPage(Page.GameHub) }
+        SettingsGroupDivider()
+        SettingsLinkRow("Emulator Cores") { onOpenPage(Page.EmulatorCores) }
+        SettingsGroupDivider()
+        SettingsLinkRow("ROMs Legal Notice") { onOpenPage(Page.RomsLegal) }
+    }
+
     SettingsGroupLabel("Best run")
     SettingsGroup {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -341,11 +350,7 @@ private fun ExtrasSettings(onOpenPage: (Page) -> Unit) {
                 onValueChangeFinished = { store.update { it.copy(beatSyncMs = sync.toInt()) } },
                 valueRange = -300f..300f,
             )
-            Text(
-                "Adjust if Bluetooth or headphones feel early or late.",
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-            )
+            // Clean UI without description blurb
         }
     }
 

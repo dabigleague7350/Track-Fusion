@@ -38,6 +38,7 @@ sealed interface Page {
     data object Terms : Page
     data object Privacy : Page
     data object Acknowledgements : Page
+    data object RomsLegal : Page
     /** The full text of one licence from the Acknowledgements list. */
     data class LicenseText(val id: String) : Page
     /** Songs for a visualizer GIF / video: an existing item ([entryId]) or a new one ([newUri]). */
@@ -100,6 +101,7 @@ sealed interface Page {
         Terms -> "terms"
         Privacy -> "privacy"
         Acknowledgements -> "acks"
+        RomsLegal -> "romslegal"
         is LicenseText -> "license:$id"
         is MediaTracks -> if (entryId != null) "media:$entryId" else "medianew:${newUri.orEmpty()}"
         is PodcastShow -> "show:$name"
@@ -148,6 +150,7 @@ sealed interface Page {
             value == "terms" -> Terms
             value == "privacy" -> Privacy
             value == "acks" -> Acknowledgements
+            value == "romslegal" -> RomsLegal
             value.startsWith("license:") -> LicenseText(value.removePrefix("license:"))
             value.startsWith("medianew:") -> MediaTracks(entryId = null, newUri = value.removePrefix("medianew:"))
             value.startsWith("media:") -> MediaTracks(entryId = value.removePrefix("media:"), newUri = null)

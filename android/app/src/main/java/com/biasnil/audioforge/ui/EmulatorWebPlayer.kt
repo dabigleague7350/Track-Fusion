@@ -48,7 +48,9 @@ import com.biasnil.audioforge.emu.ImportedRom
 import java.io.BufferedOutputStream
 import java.io.File
 import java.net.InetAddress
+import java.io.RandomAccessFile
 import java.net.ServerSocket
+import java.net.SocketException
 import java.util.concurrent.atomic.AtomicBoolean
 
 private fun Context.findHostActivity(): Activity? {
@@ -78,74 +80,160 @@ private class LocalRomServer(
         get() = serverSocket?.localPort ?: -1
 
     fun start(): Int {
-        val ss = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
+        val ss = ServerSocket(0, 12, InetAddress.getByName("127.0.0.1"))
         serverSocket = ss
         thread = Thread {
             while (running.get() && !ss.isClosed) {
                 try {
                     val client = ss.accept()
-                    Thread {
-                        client.use { sock ->
-                            sock.soTimeout = 10_000
-                            val reqLine = sock.getInputStream().bufferedReader().readLine() ?: return@use
-                            val path = reqLine.split(" ").getOrNull(1)?.substringBefore("?") ?: "/"
-                            val out = BufferedOutputStream(sock.getOutputStream(), 32 * 1024)
-                            if (path == "/rom") {
-                                val len = romFile.length()
-                                val header = "HTTP/1.1 200 OK\r\n" +
-                                    "Content-Type: application/octet-stream\r\n" +
-                                    "Content-Length: $len\r\n" +
-                                    "Access-Control-Allow-Origin: *\r\n" +
-                                    "Connection: close\r\n\r\n"
-                                out.write(header.toByteArray())
-                                romFile.inputStream().use { it.copyTo(out, bufferSize = 32 * 1024) }
-                                out.flush()
-                            } else {
-                                val safeName = romTitle.replace("\\", "\\\\").replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;").replace("'", "\\'")
-                                val html = """
-                                    <!doctype html>
-                                    <html>
-                                    <head>
-                                      <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-                                      <style>
-                                        html,body{margin:0;padding:0;width:100%;height:100%;background:#05080f;overflow:hidden;font-family:system-ui,sans-serif;color:#dbe7f3;}
-                                        #game{width:100%;height:100%;}
-                                        #note{position:fixed;bottom:8px;left:12px;font-size:11px;opacity:.55;pointer-events:none;}
-                                      </style>
-                                    </head>
-                                    <body>
-                                      <div id="game"></div>
-                                      <div id="note">Powered by Libretro Web / EmulatorJS · Slot $slot</div>
-                                      <script>
-                                        window.EJS_player = '#game';
-                                        window.EJS_core = '$ejsCore';
-                                        window.EJS_gameName = '$safeName';
-                                        window.EJS_gameUrl = '/rom';
-                                        window.EJS_color = '#38bdf8';
-                                        window.EJS_startOnLoaded = true;
-                                        window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
-                                        window.EJS_Buttons = { fullscreen: false, netplay: false };
-                                      </script>
-                                      <script src="https://cdn.emulatorjs.org/stable/data/loader.js"></script>
-                                    </body>
-                                    </html>
-                                """.trimIndent().toByteArray(Charsets.UTF_8)
-                                val header = "HTTP/1.1 200 OK\r\n" +
-                                    "Content-Type: text/html; charset=utf-8\r\n" +
-                                    "Content-Length: ${html.size}\r\n" +
-                                    "Connection: close\r\n\r\n"
-                                out.write(header.toByteArray())
-                                out.write(html)
-                                out.flush()
-                            }
-                        }
-                    }.apply { isDaemon = true; start() }
+                    Thread({
+                        handleClient(client)
+                    }, "LocalRomClient").apply {
+                        isDaemon = true
+                        start()
+                    }
                 } catch (_: Throwable) {
-                    if (!running.get()) break
+                    if (!running.get() || ss.isClosed) break
                 }
             }
         }.apply { isDaemon = true; name = "LocalRomServer"; start() }
         return ss.localPort
+    }
+
+    private fun handleClient(client: java.net.Socket) {
+        try {
+            client.use { sock ->
+                if (!running.get() || sock.isClosed) return
+                sock.soTimeout = 10_000
+                sock.tcpNoDelay = true
+                val reader = sock.getInputStream().bufferedReader(Charsets.US_ASCII)
+                val reqLine = reader.readLine() ?: return
+                var rangeHeader: String? = null
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.isEmpty()) break
+                    if (line.startsWith("Range:", ignoreCase = true)) {
+                        rangeHeader = line.substringAfter(":").trim()
+                    }
+                }
+                if (sock.isClosed || !running.get()) return
+                val parts = reqLine.split(" ")
+                val method = parts.getOrNull(0)?.uppercase() ?: "GET"
+                val path = parts.getOrNull(1)?.substringBefore("?") ?: "/"
+                val isHead = method == "HEAD"
+                val out = BufferedOutputStream(sock.getOutputStream(), 32 * 1024)
+
+                if (path == "/rom") {
+                    if (!romFile.exists() || !romFile.isFile) {
+                        val notFound = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                        out.write(notFound.toByteArray(Charsets.US_ASCII))
+                        out.flush()
+                        return
+                    }
+                    val total = romFile.length()
+                    var start = 0L
+                    var end = (total - 1L).coerceAtLeast(0L)
+                    var partial = false
+                    if (rangeHeader != null && rangeHeader.startsWith("bytes=") && total > 0L) {
+                        val spec = rangeHeader.removePrefix("bytes=").substringBefore(",").trim()
+                        val dash = spec.indexOf('-')
+                        if (dash >= 0) {
+                            val sPart = spec.substring(0, dash).trim()
+                            val ePart = spec.substring(dash + 1).trim()
+                            val parsedStart = sPart.toLongOrNull()
+                            val parsedEnd = ePart.toLongOrNull()
+                            if (parsedStart != null) {
+                                start = parsedStart.coerceIn(0L, total - 1L)
+                                end = (parsedEnd ?: (total - 1L)).coerceIn(start, total - 1L)
+                                partial = true
+                            } else if (parsedEnd != null && parsedEnd > 0L) {
+                                start = (total - parsedEnd).coerceAtLeast(0L)
+                                end = total - 1L
+                                partial = true
+                            }
+                        }
+                    }
+                    val contentLen = if (total == 0L) 0L else (end - start + 1L)
+                    val header = buildString {
+                        if (partial) append("HTTP/1.1 206 Partial Content\r\n")
+                        else append("HTTP/1.1 200 OK\r\n")
+                        append("Content-Type: application/octet-stream\r\n")
+                        append("Accept-Ranges: bytes\r\n")
+                        if (partial) append("Content-Range: bytes $start-$end/$total\r\n")
+                        append("Content-Length: $contentLen\r\n")
+                        append("Access-Control-Allow-Origin: *\r\n")
+                        append("Cache-Control: no-store\r\n")
+                        append("Connection: close\r\n\r\n")
+                    }
+                    out.write(header.toByteArray(Charsets.US_ASCII))
+                    if (!isHead && contentLen > 0L) {
+                        val buf = ByteArray(32 * 1024)
+                        RandomAccessFile(romFile, "r").use { raf ->
+                            raf.seek(start)
+                            var remaining = contentLen
+                            while (remaining > 0L && running.get() && !sock.isClosed) {
+                                val want = minOf(buf.size.toLong(), remaining).toInt()
+                                val n = raf.read(buf, 0, want)
+                                if (n <= 0) break
+                                out.write(buf, 0, n)
+                                remaining -= n
+                            }
+                        }
+                    }
+                    out.flush()
+                } else if (path == "/favicon.ico") {
+                    val empty = "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n"
+                    out.write(empty.toByteArray(Charsets.US_ASCII))
+                    out.flush()
+                } else {
+                    val safeName = romTitle
+                        .replace("\\", "\\\\")
+                        .replace("&", "&amp;")
+                        .replace("<", "&lt;")
+                        .replace("\"", "&quot;")
+                        .replace("'", "\\'")
+                    val html = """
+                        <!doctype html>
+                        <html>
+                        <head>
+                          <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+                          <style>
+                            html,body{margin:0;padding:0;width:100%;height:100%;background:#05080f;overflow:hidden;font-family:system-ui,sans-serif;color:#dbe7f3;}
+                            #game{width:100%;height:100%;}
+                            #note{position:fixed;bottom:8px;left:12px;font-size:11px;opacity:.55;pointer-events:none;}
+                          </style>
+                        </head>
+                        <body>
+                          <div id="game"></div>
+                          <div id="note">Libretro Web / EmulatorJS · Slot $slot</div>
+                          <script>
+                            window.EJS_player = '#game';
+                            window.EJS_core = '$ejsCore';
+                            window.EJS_gameName = '$safeName';
+                            window.EJS_gameUrl = '/rom';
+                            window.EJS_color = '#38bdf8';
+                            window.EJS_startOnLoaded = true;
+                            window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+                            window.EJS_Buttons = { fullscreen: false, netplay: false };
+                          </script>
+                          <script src="https://cdn.emulatorjs.org/stable/data/loader.js"></script>
+                        </body>
+                        </html>
+                    """.trimIndent().toByteArray(Charsets.UTF_8)
+                    val header = "HTTP/1.1 200 OK\r\n" +
+                        "Content-Type: text/html; charset=utf-8\r\n" +
+                        "Content-Length: ${html.size}\r\n" +
+                        "Connection: close\r\n\r\n"
+                    out.write(header.toByteArray(Charsets.US_ASCII))
+                    if (!isHead) out.write(html)
+                    out.flush()
+                }
+            }
+        } catch (_: SocketException) {
+            // Android WebView routinely resets sockets when cancelling fetches or closing the player.
+        } catch (_: Throwable) {
+            // Never let a background localhost socket thread terminate the app process.
+        }
     }
 
     fun stop() {
