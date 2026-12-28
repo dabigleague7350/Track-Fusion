@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -381,6 +382,13 @@ fun WaveformSeekBar(
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     // 1 = normal scrubbing; lower = finer, while the finger is held well above or below the bar.
     val finePrecision = remember { mutableFloatStateOf(1f) }
+    // Hold-to-zoom-out: holding still widens the visible portion of the waveform for fast overview scrubbing.
+    val holdZoomOut = remember { mutableStateOf(false) }
+    val zoomFactor by animateFloatAsState(
+        targetValue = if (holdZoomOut.value) 3.6f else 1f,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "waveformZoomOut",
+    )
     // Round 10: the gestures sit on the whole bar (bars AND the transport buttons laid over it), so a swipe that
     // starts on a button still scrubs; a plain tap on a button still presses it, the way a list item inside a
     // scrolling list still taps. Before, the five buttons covered most of the bar and a drag from them did nothing.
@@ -389,12 +397,37 @@ fun WaveformSeekBar(
         modifier = modifier
             .fillMaxWidth()
             .pointerInput(Unit) {
-                // No tap action: touching the bar only marks the spot. Moving through the song takes a swipe.
-                detectTapGestures(
-                    onPress = { offset ->
-                        touchX.floatValue = offset.x
-                        tryAwaitRelease()
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { start ->
+                        holdZoomOut.value = true
+                        touchX.floatValue = start.x
+                        scrubFrom.floatValue = display.floatValue
+                        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        touchX.floatValue = change.position.x
+                        val msPerPx = (MS_PER_BAR / PITCH_DP.dp.toPx()) * 3.6f
+                        val base = latestDrag ?: display.floatValue
+                        val next = (base - dragAmount.x * msPerPx).coerceIn(0f, latestDuration.toFloat())
+                        latestOnDrag(next)
+                    },
+                    onDragEnd = {
+                        holdZoomOut.value = false
                         touchX.floatValue = -1f
+                        latestDrag?.let {
+                            display.floatValue = it
+                            holdUntil[0] = System.nanoTime() + HOLD_NANOS
+                            latestOnSeek(it.toLong())
+                        }
+                        latestOnDrag(null)
+                        scrubFrom.floatValue = -1f
+                    },
+                    onDragCancel = {
+                        holdZoomOut.value = false
+                        touchX.floatValue = -1f
+                        latestOnDrag(null)
+                        scrubFrom.floatValue = -1f
                     },
                 )
             }
@@ -492,6 +525,7 @@ fun WaveformSeekBar(
             endMs = if (latestDuration > 0) latestDuration.toFloat() else Float.MAX_VALUE,
             inset = inset,
             heightScale = 0.35f + 0.65f * arrived,
+            zoomOut = zoomFactor,
         )
         if (swap != null && arrived < 1f) {
             addBars(
@@ -605,21 +639,23 @@ private fun DrawScope.addBars(
     endMs: Float,
     inset: Float,
     heightScale: Float,
+    zoomOut: Float = 1f,
 ) {
     val width = size.width
     val height = size.height
-    val pitch = PITCH_DP.dp.toPx()
-    val barWidth = BAR_DP.dp.toPx()
+    val z = zoomOut.coerceAtLeast(1f)
+    val pitch = (PITCH_DP.dp.toPx() / z).coerceAtLeast(2.dp.toPx())
+    val barWidth = (BAR_DP.dp.toPx() / z).coerceAtLeast(1.4.dp.toPx())
     val minBar = 4.dp.toPx()
-    // Air above and below: a bar can no longer run into the top or bottom edge of the card (the "broken edges").
     val railGap = 7.dp.toPx()
     val maxBar = (height - 2f * railGap).coerceAtLeast(minBar)
     val centre = width / 2f
+    val step = if (z > 2.2f) 2 else 1
     val currentBar = floor(shownMs / MS_PER_BAR).toInt()
-    val halfBars = (centre / pitch).toInt() + 2
-    for (n in (currentBar - halfBars)..(currentBar + halfBars)) {
+    val halfBars = ((centre / pitch).toInt() + 4)
+    val startN = (currentBar - halfBars) - ((currentBar - halfBars) % step)
+    for (n in startN..(currentBar + halfBars) step step) {
         val startMs = n * MS_PER_BAR
-        // x of this bar's left edge; it slides smoothly with the clock.
         val x = centre + (startMs - shownMs) / MS_PER_BAR * pitch
         if (x + pitch < inset || x > width - inset) continue
         if (n < 0 || startMs > endMs) {

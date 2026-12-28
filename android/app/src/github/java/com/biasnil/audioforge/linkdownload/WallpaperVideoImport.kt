@@ -51,12 +51,6 @@ fun WallpaperVideoImporter(onSaved: (Uri) -> Unit) {
     var status by remember { mutableStateOf<String?>(null) }
 
     SectionHeader("Download a video wallpaper")
-    Text(
-        "Paste a video URL from YouTube or another yt-dlp-supported site. The downloaded clip is saved on your device and applied inside Track Fusion.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-    )
     TextField(
         value = link,
         onValueChange = { link = it; error = null; status = null },
@@ -115,12 +109,6 @@ fun WallpaperVideoImporter(onSaved: (Uri) -> Unit) {
     }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
     status?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
-    Text(
-        "Only download videos you own or have permission to use. Availability depends on the source site's extractor and access rules.",
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-    )
 }
 
 /**
@@ -136,7 +124,15 @@ fun WallpaperVideoDownloadButton(url: String, durationSeconds: Int?, onSaved: (U
     var busy by remember(url) { mutableStateOf(false) }
     var error by remember(url) { mutableStateOf<String?>(null) }
     val tooShort = durationSeconds != null && durationSeconds < MIN_FOOTAGE_SECONDS
+    val isVeryLong = durationSeconds != null && durationSeconds > 5_400
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        if (isVeryLong) {
+            Text(
+                "Long video (${durationSeconds!! / 3600}h+) — use Preview above to check timestamps quickly before cutting.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         OutlinedButton(
             enabled = !busy && !tooShort,
             onClick = {

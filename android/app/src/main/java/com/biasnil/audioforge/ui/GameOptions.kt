@@ -124,7 +124,7 @@ internal object GameOptions {
     private var prefsLoaded = false
 
     /** Special power-up notes (Star Nova, Shield, Slow-Time) across all 3 minigames. */
-    var powerUpsOn by mutableStateOf(true)
+    var powerUpsOn by mutableStateOf(false)
         private set
 
     /** Relaxed / No-fail mode: misses never break your combo or end a run abruptly. */
@@ -151,9 +151,9 @@ internal object GameOptions {
 
     fun activePreset(difficulty: Int, approach: Int, density: Int): Int = when {
         difficulty == 0 && approach == 0 && density == 0 && relaxMode -> 0
-        difficulty == 1 && approach == 1 && density == 1 && !relaxMode && !noHolds && !noBombs && !mirrorLanes && !strictTiming -> 1
-        difficulty == 2 && approach == 2 && density == 2 && !relaxMode && !strictTiming -> 2
-        difficulty == 3 && approach == 3 && density == 3 && strictTiming && mirrorLanes -> 3
+        difficulty == 1 && approach == 1 && density == 1 && !relaxMode && !noHolds && !noBombs && !mirrorLanes -> 1
+        difficulty == 2 && approach == 2 && density == 2 && !relaxMode && !mirrorLanes -> 2
+        difficulty == 3 && approach == 3 && density == 3 && mirrorLanes -> 3
         else -> -1
     }
 
@@ -161,27 +161,27 @@ internal object GameOptions {
         when (index) {
             0 -> {
                 setDifficulty(store, 0); setApproach(store, 0); setDensity(store, 0)
-                setPowerUps(context, true); setRelaxMode(context, true)
+                setPowerUps(context, false); setRelaxMode(context, true)
                 setNoHolds(context, false); setNoBombs(context, true)
                 setMirrorLanes(context, false); setStrictTiming(context, false)
             }
             1 -> {
                 setDifficulty(store, 1); setApproach(store, 1); setDensity(store, 1)
-                setPowerUps(context, true); setRelaxMode(context, false)
+                setPowerUps(context, false); setRelaxMode(context, false)
                 setNoHolds(context, false); setNoBombs(context, false)
                 setMirrorLanes(context, false); setStrictTiming(context, false)
             }
             2 -> {
                 setDifficulty(store, 2); setApproach(store, 2); setDensity(store, 2)
-                setPowerUps(context, true); setRelaxMode(context, false)
+                setPowerUps(context, false); setRelaxMode(context, false)
                 setNoHolds(context, false); setNoBombs(context, false)
                 setMirrorLanes(context, false); setStrictTiming(context, false)
             }
             3 -> {
                 setDifficulty(store, 3); setApproach(store, 3); setDensity(store, 3)
-                setPowerUps(context, true); setRelaxMode(context, false)
+                setPowerUps(context, false); setRelaxMode(context, false)
                 setNoHolds(context, false); setNoBombs(context, false)
-                setMirrorLanes(context, true); setStrictTiming(context, true)
+                setMirrorLanes(context, true); setStrictTiming(context, false)
             }
         }
     }
@@ -190,7 +190,7 @@ internal object GameOptions {
         if (prefsLoaded) return
         prefsLoaded = true
         val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        powerUpsOn = p.getBoolean(KEY_POWER_UPS, true)
+        powerUpsOn = p.getBoolean(KEY_POWER_UPS, false)
         relaxMode = p.getBoolean(KEY_RELAX, false)
         noHolds = p.getBoolean(KEY_NO_HOLDS, false)
         noBombs = p.getBoolean(KEY_NO_BOMBS, false)

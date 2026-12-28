@@ -76,7 +76,7 @@ class SongsTabState {
     /** Multi-select mode (Select Songs). */
     var selecting by mutableStateOf(false)
     /** The search box is open (from the options menu). */
-    var searchOpen by mutableStateOf(false)
+    var searchOpen by mutableStateOf(true)
     var selection by mutableStateOf(emptySet<String>())
 
     fun endSelecting() {

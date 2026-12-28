@@ -131,12 +131,13 @@ fun WallpaperDraftHost() {
                     VideoTrimmer.saveFromStream(context, url, range?.first ?: 0L, range?.second ?: current.durationMs) { progress = it }
                 } ?: VideoTrimmer.saveAsWallpaper(context, current.file, range)
                 saveWallpaperFit(context, saved.toString(), fitWhole)
-                current.onSaved(saved)
                 val savedStr = saved.toString()
+                val wantFollow = followSong
+                current.onSaved(saved)
                 container.store.update { st ->
                     st.copy(
                         wallpapers = st.wallpapers.map { entry ->
-                            if (entry.videoUri == savedStr) entry.copy(syncToSong = followSong) else entry
+                            if (entry.videoUri == savedStr) entry.copy(syncToSong = wantFollow) else entry
                         },
                     )
                 }

@@ -104,7 +104,7 @@ fun MiniPlayerBar(state: PlaybackState, onOpenNowPlaying: () -> Unit, modifier: 
                             onVerticalDrag = { _, amount -> dragged += amount },
                         )
                     }
-                    .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 14.dp),
+                    .padding(start = 10.dp, end = 6.dp, top = 10.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AnimatedContent(
@@ -138,11 +138,12 @@ fun MiniPlayerBar(state: PlaybackState, onOpenNowPlaying: () -> Unit, modifier: 
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(8.dp))
                         MiniPlayerVisualizer(
                             isPlaying = state.isPlaying,
-                            modifier = Modifier.width(18.dp).height(20.dp),
+                            modifier = Modifier.width(20.dp).height(20.dp),
                         )
+                        Spacer(Modifier.width(4.dp))
                     }
                 }
                 // Previous, play/pause, next: always in this order, left to right.

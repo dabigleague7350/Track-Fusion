@@ -285,7 +285,6 @@ fun AudioForgeApp(container: AppContainer) {
                 GoldenCounterBadge()
                 // The bubble transition that goes with the intro sound (once per launch).
                 BubbleIntroOverlay()
-                FeatureGuideHost()
                 // Clean screen with a song playing: a bubble on every beat, to pop in time (like osu!).
                 BeatBubbleOverlay()
                 // Bubbles Beat's intro menu, pause button and pause menu.
@@ -1044,118 +1043,117 @@ private fun LibraryScreen(onOpenPage: (Page) -> Unit, onRequestAudioPermission: 
                     alpha = r.coerceIn(0f, 1f)
                 }
         ) {
-            if (selectedKey == HOME_TAB_KEY) {
-                HomeScreen(
-                    tabs = barTabs + moreTabs,
-                    onOpen = { opened ->
-                        onLeaveGameOverlay()
-                        if (opened in barTabs) {
-                            selectedKey = opened.name
-                        } else {
-                            moreTabName = opened.name
-                            selectedKey = MORE_KEY
-                        }
-                    },
-                    onOpenPage = onOpenPage,
-                    onRequestAudioPermission = onRequestAudioPermission,
-                )
-                return@Column
+            val destKey = when {
+                selectedKey == HOME_TAB_KEY -> HOME_TAB_KEY
+                selectedKey == MORE_KEY && moreTab == null -> MORE_KEY
+                else -> (if (selectedKey == MORE_KEY) moreTab else LibraryTab.valueOf(selectedKey))?.name ?: HOME_TAB_KEY
             }
-            val tab = if (selectedKey == MORE_KEY) moreTab else LibraryTab.valueOf(selectedKey)
-            if (tab == null) {
-                MoreList(moreTabs, onOpenPage = onOpenPage, onOpen = {
-                    AeroSounds.play(AeroSounds.Kind.PageOpen)
-                    moreTabName = it.name
-                })
-                return@Column
-            }
-            val selectingSongs = tab == LibraryTab.Songs && songsState.selecting
-            TabHeader(
-                title = if (selectingSongs) stringResource(R.string.selected_count, songsState.selection.size)
-                else stringResource(tab.title),
-                onBack = if (selectedKey == MORE_KEY) ({
-                    AeroSounds.play(AeroSounds.Kind.PageClose)
-                    moreTabName = null
-                }) else null,
-                // A gear next to the title, so Settings is clearly Settings.
-                icon = tab.icon,
-            ) {
-                if (scanning) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .padding(end = 12.dp)
-                            .size(20.dp),
-                        strokeWidth = 2.dp,
+            val destOrder = listOf(HOME_TAB_KEY) + barTabs.map { it.name } + listOf(MORE_KEY) + moreTabs.map { it.name }
+            AnimatedContent(
+                targetState = destKey,
+                transitionSpec = {
+                    val fromIdx = destOrder.indexOf(initialState).takeIf { it >= 0 } ?: 0
+                    val toIdx = destOrder.indexOf(targetState).takeIf { it >= 0 } ?: 0
+                    val move = if (toIdx >= fromIdx) 1 else -1
+                    (fadeIn(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) +
+                        slideInHorizontally(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) { move * it / 16 }) togetherWith
+                        (fadeOut(tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit)) +
+                            slideOutHorizontally(tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit)) { -move * it / 20 })
+                },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                label = "mainDestination",
+            ) { currentDest ->
+                if (currentDest == HOME_TAB_KEY) {
+                    HomeScreen(
+                        tabs = barTabs + moreTabs,
+                        onOpen = { opened ->
+                            onLeaveGameOverlay()
+                            if (opened in barTabs) {
+                                selectedKey = opened.name
+                            } else {
+                                moreTabName = opened.name
+                                selectedKey = MORE_KEY
+                            }
+                        },
+                        onOpenPage = onOpenPage,
+                        onRequestAudioPermission = onRequestAudioPermission,
                     )
-                }
-                when (tab) {
-                    LibraryTab.Songs -> SongsHeaderActions(songsState, shownSongs?.songs.orEmpty(), onOpenPage)
-                    LibraryTab.Playlists -> PlaylistsHeaderActions(onOpenPage)
-                    LibraryTab.Albums -> AlbumsHeaderActions()
-                    LibraryTab.Charts -> ChartsHeaderActions()
-                    LibraryTab.Podcasts -> PodcastsHeaderActions(onOpenPage)
-                    LibraryTab.Audiobooks -> AudiobooksHeaderActions(onOpenPage)
-                    else -> Unit
-                }
-            }
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                // The old tab fades out before the new one fades in, so two lists are never read at once.
-                AnimatedContent(
-                    targetState = tab,
-                    transitionSpec = {
-                        val move = if (targetState.ordinal >= initialState.ordinal) 1 else -1
-                        (fadeIn(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) +
-                            slideInHorizontally(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) { move * it / 16 }) togetherWith
-                            (fadeOut(tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit)) +
-                                slideOutHorizontally(tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit)) { -move * it / 20 })
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                    label = "libraryTab",
-                ) { shown ->
-                    Box(Modifier.fillMaxSize()) {
-                        when (shown) {
-                        LibraryTab.Songs -> TracksTab(songsState, shownSongs, onRequestAudioPermission)
-                        LibraryTab.Albums -> AlbumsTab(
-                            onOpenAlbum = { onOpenPage(Page.AlbumDetail(it)) },
-                            onRequestAudioPermission = onRequestAudioPermission,
-                        )
-                        LibraryTab.Artists -> GroupsTab(
-                            groups = libraryGroups.artists,
-                            ready = libraryGroups.ready || tracks.isEmpty(),
-                            unknownName = R.string.unknown_artist,
-                            onOpenGroup = { onOpenPage(Page.ArtistDetail(it)) },
-                            tracksOf = { tracksByArtist(tracks, it.name) },
-                            onRequestAudioPermission = onRequestAudioPermission,
-                            roundArtwork = true,
-                            showAlbumCount = true,
-                        )
-                        LibraryTab.Genres -> {
-                            // Detected genres appear song by song while the analysis is still running.
-                            val tagged = rememberTagged(tracks)
-                            val genreList = remember(tagged) { genreGroups(tagged) }
-                            GroupsTab(
-                            groups = genreList,
-                            ready = libraryGroups.ready || tracks.isEmpty(),
-                            unknownName = R.string.unknown_genre,
-                            onOpenGroup = { onOpenPage(Page.GenreDetail(it)) },
-                            tracksOf = { tracksInGenre(tagged, it.name) },
-                            onRequestAudioPermission = onRequestAudioPermission,
-                        )
+                } else if (currentDest == MORE_KEY) {
+                    MoreList(moreTabs, onOpenPage = onOpenPage, onOpen = {
+                        AeroSounds.play(AeroSounds.Kind.PageOpen)
+                        moreTabName = it.name
+                    })
+                } else {
+                    val shown = LibraryTab.valueOf(currentDest)
+                    Column(Modifier.fillMaxSize()) {
+                        val selectingSongs = shown == LibraryTab.Songs && songsState.selecting
+                        TabHeader(
+                            title = if (selectingSongs) stringResource(R.string.selected_count, songsState.selection.size)
+                            else stringResource(shown.title),
+                            onBack = if (selectedKey == MORE_KEY) ({
+                                AeroSounds.play(AeroSounds.Kind.PageClose)
+                                moreTabName = null
+                            }) else null,
+                            icon = shown.icon,
+                        ) {
+                            if (scanning) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier
+                                        .padding(end = 12.dp)
+                                        .size(20.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            }
+                            when (shown) {
+                                LibraryTab.Songs -> SongsHeaderActions(songsState, shownSongs?.songs.orEmpty(), onOpenPage)
+                                LibraryTab.Playlists -> PlaylistsHeaderActions(onOpenPage)
+                                LibraryTab.Albums -> AlbumsHeaderActions()
+                                LibraryTab.Charts -> ChartsHeaderActions()
+                                LibraryTab.Podcasts -> PodcastsHeaderActions(onOpenPage)
+                                LibraryTab.Audiobooks -> AudiobooksHeaderActions(onOpenPage)
+                                else -> Unit
+                            }
                         }
-                        LibraryTab.Folders -> FoldersTab(onRequestAudioPermission)
-                        LibraryTab.Playlists -> PlaylistsTab(onOpenPage)
-                        LibraryTab.Equalizer -> EqualizerTab()
-                        LibraryTab.Effects -> EffectsTab(onOpenPage)
-                        LibraryTab.Settings -> SettingsTab(onOpenPage)
-                        LibraryTab.Wallpapers -> WallpapersTab(onOpenPage)
-                        LibraryTab.Podcasts -> PodcastsTab(onOpenPage)
-                        LibraryTab.Audiobooks -> AudiobooksTab(onOpenPage)
-                        LibraryTab.Radio -> RadioTab()
-                        LibraryTab.Charts -> ChartsTab()
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            when (shown) {
+                                LibraryTab.Songs -> TracksTab(songsState, shownSongs, onRequestAudioPermission)
+                                LibraryTab.Albums -> AlbumsTab(
+                                    onOpenAlbum = { onOpenPage(Page.AlbumDetail(it)) },
+                                    onRequestAudioPermission = onRequestAudioPermission,
+                                )
+                                LibraryTab.Artists -> GroupsTab(
+                                    groups = libraryGroups.artists,
+                                    ready = libraryGroups.ready || tracks.isEmpty(),
+                                    unknownName = R.string.unknown_artist,
+                                    onOpenGroup = { onOpenPage(Page.ArtistDetail(it)) },
+                                    tracksOf = { tracksByArtist(tracks, it.name) },
+                                    onRequestAudioPermission = onRequestAudioPermission,
+                                    roundArtwork = true,
+                                    showAlbumCount = true,
+                                )
+                                LibraryTab.Genres -> {
+                                    val tagged = rememberTagged(tracks)
+                                    val genreList = remember(tagged) { genreGroups(tagged) }
+                                    GroupsTab(
+                                        groups = genreList,
+                                        ready = libraryGroups.ready || tracks.isEmpty(),
+                                        unknownName = R.string.unknown_genre,
+                                        onOpenGroup = { onOpenPage(Page.GenreDetail(it)) },
+                                        tracksOf = { tracksInGenre(tagged, it.name) },
+                                        onRequestAudioPermission = onRequestAudioPermission,
+                                    )
+                                }
+                                LibraryTab.Folders -> FoldersTab(onRequestAudioPermission)
+                                LibraryTab.Playlists -> PlaylistsTab(onOpenPage)
+                                LibraryTab.Equalizer -> EqualizerTab()
+                                LibraryTab.Effects -> EffectsTab(onOpenPage)
+                                LibraryTab.Settings -> SettingsTab(onOpenPage)
+                                LibraryTab.Wallpapers -> WallpapersTab(onOpenPage)
+                                LibraryTab.Podcasts -> PodcastsTab(onOpenPage)
+                                LibraryTab.Audiobooks -> AudiobooksTab(onOpenPage)
+                                LibraryTab.Radio -> RadioTab()
+                                LibraryTab.Charts -> ChartsTab()
+                            }
                         }
                     }
                 }
@@ -1209,9 +1207,9 @@ private fun MoreList(tabs: List<LibraryTab>, onOpen: (LibraryTab) -> Unit, onOpe
             MoreTile(icon, title, caption, tint, { AeroSounds.play(AeroSounds.Kind.Tap); onOpenPage(page) }, modifier)
         }
     val core = pages + moreSettingsEntries(onOpenPage) +
-        extra("page-Games", "Rhythm games", "Pop bubbles to your songs", AppIcons.Gamepad, Page.GameHub)
+        extra("page-Games", "Rhythm games", "", AppIcons.Gamepad, Page.GameHub)
     val uneven = core.count { MorePageLayout.sectionKey(it.key) == "discover" } % 2 == 1
-    val withStats = if (uneven) core + extra("page-Stats", "Listening stats", "What you play most", AppIcons.MusicNote, Page.ListeningStats) else core
+    val withStats = if (uneven) core + extra("page-Stats", "Listening stats", "", AppIcons.MusicNote, Page.ListeningStats) else core
     val entries = withStats
         .sortedWith(compareBy<MoreEntry> { MorePageLayout.orderIndex(it.key) }.thenBy { it.key })
     val sections = MorePageLayout.sectionOrder.mapNotNull { sectionKey ->
@@ -1345,20 +1343,20 @@ private fun MoreSectionHeader(name: String, count: Int) {
 
 /** A line under each page's name on More: what is actually in there. Empty when there is nothing honest to say. */
 private fun moreCaption(tab: LibraryTab): String = when (tab) {
-    LibraryTab.Songs -> "Everything you own, A to Z"
-    LibraryTab.Albums -> "By record, covers and all"
-    LibraryTab.Artists -> "Everyone in the library"
-    LibraryTab.Genres -> "Rock, jazz, everything between"
-    LibraryTab.Folders -> "The way the files are filed"
-    LibraryTab.Playlists -> "Mixes you made yourself"
-    LibraryTab.Podcasts -> "Episodes you follow"
-    LibraryTab.Audiobooks -> "Long listens, chapter by chapter"
-    LibraryTab.Radio -> "Stations from the internet"
-    LibraryTab.Charts -> "What is big right now"
-    LibraryTab.Equalizer -> "Ten bands, and the presets"
-    LibraryTab.Effects -> "Reverb, bass, the room"
-    LibraryTab.Wallpapers -> "What the app looks like"
-    LibraryTab.Settings -> "Every switch in the app"
+    LibraryTab.Songs -> ""
+    LibraryTab.Albums -> ""
+    LibraryTab.Artists -> ""
+    LibraryTab.Genres -> ""
+    LibraryTab.Folders -> ""
+    LibraryTab.Playlists -> ""
+    LibraryTab.Podcasts -> ""
+    LibraryTab.Audiobooks -> ""
+    LibraryTab.Radio -> ""
+    LibraryTab.Charts -> ""
+    LibraryTab.Equalizer -> ""
+    LibraryTab.Effects -> ""
+    LibraryTab.Wallpapers -> ""
+    LibraryTab.Settings -> ""
 }
 
 @Composable

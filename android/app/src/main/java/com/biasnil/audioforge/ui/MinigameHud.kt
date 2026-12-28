@@ -1,4 +1,6 @@
 package com.biasnil.audioforge.ui
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -77,4 +79,15 @@ private fun MetricCell(label: String, value: String, accent: Color, modifier: Mo
             modifier = Modifier.fillMaxWidth(),
         )
     }
+}
+
+
+/** Classic black backdrop used solely when playing the bundled Audacity test track. */
+@androidx.compose.runtime.Composable
+fun AudacityBackdrop(modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
+    androidx.compose.foundation.layout.Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(androidx.compose.ui.graphics.Color.Black),
+    )
 }

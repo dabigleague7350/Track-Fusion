@@ -163,9 +163,9 @@ object YtDlp {
     fun streamOf(url: String): Pair<Long, String> {
         val request = YoutubeDLRequest(url.trim()).apply {
             addOption("--no-playlist")
-            addOption("-f", "b[height<=720][ext=mp4][protocol^=http]/b[ext=mp4][protocol^=http]")
+            addOption("-f", "b[height<=480][ext=mp4][protocol^=http]/b[height<=720][ext=mp4][protocol^=http]/b[ext=mp4][protocol^=http]")
             addOption("--no-warnings")
-            addOption("--socket-timeout", "12")
+            addOption("--socket-timeout", "8")
             addOption("--print", "%(duration)s|%(url)s")
         }
         val line = try {

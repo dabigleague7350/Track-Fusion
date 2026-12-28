@@ -85,14 +85,25 @@ fun tracksInGenre(tracks: List<Track>, genre: String): List<Track> =
                 .thenBy(nameOrder) { it.title }
         )
 
-/** An album's artist line: the one artist, or "" when several share it (shown as Various Artists). */
+/** An album's artist line: the top contributing artist (with "and others" when others helped noticeably). */
 fun albumArtist(group: TrackGroup): String? {
-    val artists = group.tracks.flatMap { splitArtistNames(it.artist) }.distinctBy { it.lowercase(Locale.ROOT) }
-    return when (artists.size) {
-        0 -> null
-        1 -> artists.first()
-        else -> ""
+    val counts = LinkedHashMap<String, Pair<String, Int>>()
+    for (track in group.tracks) {
+        val unique = splitArtistNames(track.artist).distinctBy { it.lowercase(Locale.ROOT) }
+        for (name in unique) {
+            val key = name.lowercase(Locale.ROOT)
+            val prev = counts[key]
+            counts[key] = (prev?.first ?: name) to ((prev?.second ?: 0) + 1)
+        }
     }
+    if (counts.isEmpty()) return null
+    val ranked = counts.values.sortedByDescending { it.second }
+    val top = ranked.first()
+    if (ranked.size == 1) return top.first
+    val runnerUp = ranked[1]
+    val totalTracks = group.tracks.size.coerceAtLeast(1)
+    val othersHelped = runnerUp.second >= 2 || (runnerUp.second.toFloat() / totalTracks) >= 0.34f
+    return if (othersHelped) "${top.first} and others" else top.first
 }
 
 /** How many different albums an artist's tracks come from. */

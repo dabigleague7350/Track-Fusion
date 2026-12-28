@@ -1,4 +1,5 @@
 package com.biasnil.audioforge.ui
+import androidx.compose.ui.draw.drawWithContent
 
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
@@ -140,12 +141,30 @@ fun HomeScreen(
         // stagger and each new tile drops into whichever column is shorter.
         val gridState = androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState()
         val full = StaggeredGridItemSpan.FullLine
-        Box(Modifier.weight(1f)) {
+        Box(
+            Modifier
+                .weight(1f)
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    val topFade = 28.dp.toPx().coerceAtMost(size.height * 0.12f)
+                    val bottomFade = 40.dp.toPx().coerceAtMost(size.height * 0.14f)
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            (topFade / size.height).coerceIn(0.01f, 0.25f) to Color.Black,
+                            (1f - (bottomFade / size.height)).coerceIn(0.75f, 0.99f) to Color.Black,
+                            1f to Color.Transparent,
+                        ),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                },
+        ) {
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Fixed(2),
             state = gridState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = HOME_EDGE, end = HOME_EDGE, top = 4.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(start = HOME_EDGE, end = HOME_EDGE, top = 12.dp, bottom = 48.dp),
             verticalItemSpacing = 10.dp,
             horizontalArrangement = Arrangement.spacedBy(0.dp),
         ) {
@@ -158,32 +177,6 @@ fun HomeScreen(
                             onOpen = { onOpenPage(Page.NowPlaying) },
                             onToggle = { container.playback.togglePlayPause() },
                         )
-                    }
-                }
-            }
-            item(key = "quick-actions", span = full) {
-                FullBleed {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        androidx.compose.material3.FilledTonalButton(
-                            onClick = { onOpenPage(Page.Search) },
-                            modifier = Modifier.weight(1f),
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                        ) {
-                            Icon(AppIcons.Search, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (AppSearch.query.isNotBlank()) AppSearch.query else "Search songs", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        }
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = { FeatureGuideState.show() },
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                        ) {
-                            Icon(AppIcons.Info, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Guide", maxLines = 1)
-                        }
                     }
                 }
             }

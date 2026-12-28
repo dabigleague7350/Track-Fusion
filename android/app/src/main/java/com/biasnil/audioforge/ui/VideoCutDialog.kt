@@ -176,14 +176,14 @@ fun VideoCutDialog(
                         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("Follow song", style = MaterialTheme.typography.titleSmall)
-                                Text("Sync this clip to the song timeline", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
                             }
                             Switch(checked = followSong, onCheckedChange = { followSong = it }, enabled = !busy)
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("Fit whole video", style = MaterialTheme.typography.titleSmall)
-                                Text("Show full frame without cropping edges", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
                             }
                             Switch(checked = fitWhole, onCheckedChange = { fitWhole = it }, enabled = !busy)
                         }

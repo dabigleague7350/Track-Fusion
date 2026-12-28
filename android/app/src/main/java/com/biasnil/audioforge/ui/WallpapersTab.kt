@@ -1,4 +1,6 @@
 package com.biasnil.audioforge.ui
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -80,12 +82,7 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
     ) {
         // Per-video Follow Song and Fit options live right inside the video cut/part picker.
         SectionHeader(stringResource(R.string.wallpaper_global))
-        Text(
-            text = stringResource(R.string.wallpaper_global_explanation),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
+
         Text(
             text = settings.globalWallpaperUri.ifEmpty { null }?.let(wallpapers::displayName)
                 ?: stringResource(R.string.wallpaper_none),
@@ -326,40 +323,43 @@ private fun LevelShowcase() {
         return
     }
     val covered = levelTracks.count { container.wallpapers.resolveVideoFor(it.uri, settings) != null }
-    androidx.compose.material3.Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.34f)),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = "${current.title} · ${current.artist}",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = "${levelTracks.size} level songs · $covered assigned",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text("Search terms") },
-                singleLine = true,
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.54f),
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f),
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        Text(
+            text = "${current.title} · ${current.artist}",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = "${levelTracks.size} level songs · $covered assigned",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        androidx.compose.material3.TextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text("Search terms") },
+            singleLine = true,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            colors = androidx.compose.material3.TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+                focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
     // Tries each wording in turn and shows the first that finds anything, so a too-specific first try
     // does not end in "no results".
@@ -388,12 +388,7 @@ private fun LevelShowcase() {
     else listOf("$cleanGame $cleanTitle gameplay", "$cleanGame gameplay", "$cleanTitle gameplay")
     val musicWords = if (edited) listOf("$query music", query)
     else listOf("$cleanTitle $cleanArtist", "$cleanTitle music", cleanTitle)
-    Text(
-        "Search results come from public catalogues. Availability and downloadable formats vary by host; a search result is not a guarantee that its video can be used as a wallpaper.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-    )
+
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
         Button(
             enabled = !searching && query.isNotBlank(),

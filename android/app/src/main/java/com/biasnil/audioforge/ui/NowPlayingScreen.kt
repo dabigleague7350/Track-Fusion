@@ -1,4 +1,7 @@
 package com.biasnil.audioforge.ui
+import com.biasnil.audioforge.data.splitArtistNames
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.Constraints
@@ -593,9 +596,9 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
-                        0.5f to Color.Transparent,
-                        0.8f to Color.Black.copy(alpha = 0.6f),
-                        1f to Color.Black.copy(alpha = 0.92f),
+                        0.40f to Color.Transparent,
+                        0.72f to Color.Black.copy(alpha = 0.72f),
+                        1f to Color.Black.copy(alpha = 0.97f),
                     ),
                 ),
             )
@@ -1138,6 +1141,7 @@ private fun StageCover(shown: SettledCover, playing: Boolean) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TitleBlock(
     title: String,
@@ -1148,38 +1152,85 @@ private fun TitleBlock(
     onArtist: (() -> Unit)? = null,
 ) {
     val type = MaterialTheme.typography
+    val artistParts = remember(artist) { splitArtistNames(artist).filter { it.isNotBlank() } }
     Column(
-        modifier.height(if (large) 64.dp else 52.dp),
+        modifier.padding(horizontal = 8.dp),
         horizontalAlignment = if (large) Alignment.CenterHorizontally else Alignment.Start,
-        verticalArrangement = Arrangement.spacedBy(if (large) 4.dp else 2.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(if (large) 6.dp else 3.dp, Alignment.CenterVertically),
     ) {
-        TitleButton(title, if (large) type.titleLarge else type.titleMedium, FontWeight.Bold, onTitle, fixedHeight = if (large) 34.dp else 28.dp)
         TitleButton(
-            artist.ifEmpty { stringResource(R.string.unknown_artist) },
-            if (large) type.bodyLarge else type.bodyMedium,
-            FontWeight.SemiBold,
-            onArtist,
-            fixedHeight = if (large) 26.dp else 22.dp,
+            title,
+            if (large) type.titleLarge else type.titleMedium,
+            FontWeight.Bold,
+            onTitle,
+            maxLines = 2,
         )
+        if (artistParts.size <= 1) {
+            TitleButton(
+                artistParts.firstOrNull() ?: stringResource(R.string.unknown_artist),
+                if (large) type.bodyMedium else type.bodySmall,
+                FontWeight.SemiBold,
+                onArtist,
+                maxLines = 1,
+            )
+        } else {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp, if (large) Alignment.CenterHorizontally else Alignment.Start),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                artistParts.take(6).forEach { name ->
+                    TitleButton(
+                        name,
+                        if (large) type.labelLarge else type.labelMedium,
+                        FontWeight.SemiBold,
+                        onArtist,
+                        maxLines = 1,
+                        compact = true,
+                    )
+                }
+                if (artistParts.size > 6) {
+                    TitleButton(
+                        "+${artistParts.size - 6}",
+                        type.labelMedium,
+                        FontWeight.SemiBold,
+                        onArtist,
+                        maxLines = 1,
+                        compact = true,
+                    )
+                }
+            }
+        }
     }
 }
 
-/** One fixed-height line of the song's name; a pill when it opens something. */
-@OptIn(ExperimentalFoundationApi::class)
+/** Static, non-scrolling title/artist pill. */
 @Composable
 private fun TitleButton(
     text: String,
     style: androidx.compose.ui.text.TextStyle,
     weight: FontWeight,
     onClick: (() -> Unit)?,
-    fixedHeight: androidx.compose.ui.unit.Dp,
+    maxLines: Int = 1,
+    compact: Boolean = false,
 ) {
     val pill = if (onClick == null) Modifier else Modifier
         .clip(RoundedCornerShape(50))
-        .background(Color.Black.copy(alpha = 0.26f))
+        .background(Color.Black.copy(alpha = 0.34f))
         .clickable(onClick = onClick)
-    Row(pill.height(fixedHeight).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = style, fontWeight = weight, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f, fill = false).basicMarquee())
+    Row(
+        pill.padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 3.dp else 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            style = style,
+            fontWeight = weight,
+            color = Color.White,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

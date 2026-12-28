@@ -264,9 +264,10 @@ fun AuroraBackground(
             size = Size(w, h * 0.6f),
         )
         // Auroral curtains: upright rays hanging from a folding lower edge, mirrored in the lake.
+        if (light) daySky(t)
         val col = w / 56f
         val turn = t * 2f * PI.toFloat()
-        for (band in 0 until 3) {
+        for (band in 0 until if (light) 0 else 3) {
             for (n in 0..56) {
                 val u = n / 56f
                 val edge = h * (0.24f + band * 0.14f) + sin(u * 7f + band * 2.1f + turn * (band + 1)) * h * 0.035f + sin(u * 3f - band) * h * 0.04f
@@ -319,6 +320,7 @@ fun AuroraBackground(
                 size = Size(w * 0.68f, h * 0.044f),
             )
         }
+        if (light) aeroVisitors(t, true)
         drawRect(veil)
         if (showBubbles) drawBubbleField(AERO_BUBBLES, tb, animated)
         if (showTouchEffects) {
@@ -691,6 +693,7 @@ fun DarkAeroBackground(
             val low = floorY + (floorY - d.y * h - bob) * 0.24f
             drawOval(Color(0x224FD8FF), Offset(d.x * w - rr * 0.8f, low - rr * 0.18f), Size(rr * 1.6f, rr * 0.36f))
         }
+        darkAeroTraffic(t)
         drawRect(veil)
         if (showBubbles) drawBubbleField(AERO_BUBBLES, tb, animated)
         if (showTouchEffects) {
@@ -916,6 +919,7 @@ fun TechnozenBackground(
             val by = h * (0.45f + i * 0.09f) + wave(t, 3f + i, i * 0.2f) * 20.dp.toPx()
             butterfly(Offset(bx, by), (9f + i * 1.5f).dp.toPx(), wave(t, 140f + i * 10f, i * 0.1f), green.copy(alpha = 0.92f), Color.White)
         }
+        zenVisitors(t)
         drawRect(veil)
         if (showBubbles) drawBubbleField(AERO_BUBBLES, tb, animated)
         if (showTouchEffects) {

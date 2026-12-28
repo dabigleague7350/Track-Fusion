@@ -111,9 +111,6 @@ fun GameStartScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(AppIcons.Back, contentDescription = stringResource(R.string.back), tint = white) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { FeatureGuideState.show() }) {
-                        Text("? Guide", color = Color(0xFF7AE8FF), fontWeight = FontWeight.Bold)
-                    }
                     if (mode >= 1) IconButton(onClick = onBack) { Icon(AppIcons.Close, contentDescription = stringResource(R.string.game_close), tint = white) }
                 }
             }
@@ -212,7 +209,7 @@ fun GameStartScreen(
                         letterSpacing = 1.6.sp,
                     )
                     Text("Audacity", color = white, fontSize = 30.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
-                    Text("Track Fusion · 0:41", color = soft, fontSize = 14.sp, textAlign = TextAlign.Center)
+                    Text("dabigleague · 1:34", color = soft, fontSize = 14.sp, textAlign = TextAlign.Center)
                 }
                 Column(card, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -246,7 +243,6 @@ fun GameStartScreen(
                     selected = settings.beatDifficulty,
                     accent = accent,
                     
-                    lines = GameOptions.difficultyHints(),
                     onPick = { GameOptions.setDifficulty(container.store, it) },
                 )
                 Text(stringResource(R.string.game_combo_multiplier_ceiling, GameOptions.maximumComboMultiplier(settings.beatDifficulty)), color = soft, fontSize = 12.sp)
@@ -260,12 +256,7 @@ fun GameStartScreen(
                     selected = settings.beatTuneFocus,
                     accent = accent,
                     
-                    lines = GameOptions.focusHints(),
                     onPick = { GameOptions.setFocus(container.store, it) },
-                )
-                Text(
-                    stringResource(R.string.game_focus_help),
-                    color = soft, fontSize = 12.sp,
                 )
             }
 
@@ -276,7 +267,6 @@ fun GameStartScreen(
                     labels = GameOptions.approachLabels(),
                     selected = settings.beatApproach,
                     accent = accent,
-                    lines = GameOptions.approachHints(),
                     onPick = { GameOptions.setApproach(container.store, it) },
                 )
                 Spacer(Modifier.height(4.dp))
@@ -286,7 +276,6 @@ fun GameStartScreen(
                     selected = settings.beatDensity,
                     accent = accent,
                     
-                    lines = GameOptions.densityHints(),
                     onPick = { GameOptions.setDensity(container.store, it) },
                 )
             }
@@ -320,46 +309,37 @@ fun GameStartScreen(
                 }
             }
 
-            // Extras: special power-ups and relaxed practice mode.
-            Column(card, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Gameplay extras", color = white, fontWeight = FontWeight.SemiBold)
-                ScreenToggle(
-                    "Special power-ups",
-                    "Spawn Star Nova (2×), Shield and Slow-Time notes in every minigame",
-                    GameOptions.powerUpsOn, white, soft, accent,
-                ) { GameOptions.setPowerUps(context, it) }
-                ScreenToggle(
-                    "Relaxed mode",
-                    "Misses keep your combo alive so you can enjoy any song stress-free",
-                    GameOptions.relaxMode, white, soft, accent,
-                ) { GameOptions.setRelaxMode(context, it) }
-                ScreenToggle(
-                    "No holds",
-                    "Convert hold notes into plain taps",
-                    GameOptions.noHolds, white, soft, accent,
-                ) { GameOptions.setNoHolds(context, it) }
-                ScreenToggle(
-                    "No bombs",
-                    "Remove hazard bombs in Bubbles Orbit",
-                    GameOptions.noBombs, white, soft, accent,
-                ) { GameOptions.setNoBombs(context, it) }
-                ScreenToggle(
-                    "Mirror layout",
-                    "Flip lanes and spawn positions left-to-right",
-                    GameOptions.mirrorLanes, white, soft, accent,
-                ) { GameOptions.setMirrorLanes(context, it) }
-                ScreenToggle(
-                    "Strict timing",
-                    "25% tighter timing windows for high-score runs",
-                    GameOptions.strictTiming, white, soft, accent,
-                ) { GameOptions.setStrictTiming(context, it) }
+            // Orbit-only modifiers (Beat Bubbles & Tiles Bubbles use classic pre-power-up rules).
+            if (mode == 2) {
+                Column(card, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Gameplay extras", color = white, fontWeight = FontWeight.SemiBold)
+                    ScreenToggle(
+                        "Relaxed mode",
+                        "",
+                        GameOptions.relaxMode, white, soft, accent,
+                    ) { GameOptions.setRelaxMode(context, it) }
+                    ScreenToggle(
+                        "No holds",
+                        "",
+                        GameOptions.noHolds, white, soft, accent,
+                    ) { GameOptions.setNoHolds(context, it) }
+                    ScreenToggle(
+                        "No bombs",
+                        "",
+                        GameOptions.noBombs, white, soft, accent,
+                    ) { GameOptions.setNoBombs(context, it) }
+                    ScreenToggle(
+                        "Mirror layout",
+                        "",
+                        GameOptions.mirrorLanes, white, soft, accent,
+                    ) { GameOptions.setMirrorLanes(context, it) }
+                }
             }
 
             // Lyrics.
             Row(card, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.game_show_lyrics), color = white, fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(R.string.game_lyrics_hint), color = soft, fontSize = 12.sp)
                 }
                 Switch(
                     checked = settings.cleanLyrics,

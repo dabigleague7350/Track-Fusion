@@ -465,7 +465,7 @@ fun CoverImage(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(cornerRadius))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f)),
         contentAlignment = Alignment.Center,
     ) {
         val image = bitmap?.let { remember(it) { it.asImageBitmap() } }

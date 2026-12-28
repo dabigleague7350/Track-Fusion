@@ -705,6 +705,7 @@ fun SynthwaveBackground(
             drawLine(lerp(Color(0xFFFF7A59), neon, k / 10f).copy(alpha = 0.48f - k * 0.036f), Offset(w * 0.5f - half, y), Offset(w * 0.5f + half, y), (2.2f + k * 0.52f).dp.toPx(), StrokeCap.Round)
         }
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, neon.copy(alpha = if (light) 0.28f else 0.40f), Color.Transparent), startY = horizon - h * 0.055f, endY = horizon + h * 0.065f), topLeft = Offset(0f, horizon - h * 0.055f), size = Size(w, h * 0.12f))
+        synthDrive(t, horizon, light)
         drawRect(veil)
         drawBackdropTouchEffect()
     }

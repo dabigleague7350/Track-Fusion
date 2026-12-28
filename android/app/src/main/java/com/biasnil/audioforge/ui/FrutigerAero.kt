@@ -641,7 +641,7 @@ fun FrutigerAeroBackground(
                     drawCircle(Color.White.copy(alpha = 0.05f + 0.10f * pulse), radius = r, center = c, style = thinStroke)
                 }
                 // A small flock crossing the sky, wings beating.
-                for (k in 0 until 5) {
+                for (k in 0 until if (light) 5 else 0) {
                     val u = (t + k * 0.012f + (k % 2) * 0.008f) % 1f
                     val x = w * (u * 1.3f - 0.15f)
                     val y = h * (0.27f + (k % 3) * 0.014f) + sin(2.0 * PI * (t * 6f + k * 0.3f)).toFloat() * 6.dp.toPx()
@@ -653,6 +653,8 @@ fun FrutigerAeroBackground(
                     ribbonPath.quadraticBezierTo(x + span * 0.5f, y - span * 0.35f - lift * 0.4f, x + span, y - lift)
                     drawPath(ribbonPath, Color(0xCC1D4F7A), style = thinStroke)
                 }
+                if (!light) nightfall(t, Offset(size.width * 0.2f, size.height * 0.064f), true, Color(0xFFFFE27A), 0.74f, 0.97f)
+                aeroVisitors(t, light)
                 drawRect(veil)
                 if (showBubbles) drawBubbleField(bubbles, tb, animated)
                 if (showTouchEffects) {

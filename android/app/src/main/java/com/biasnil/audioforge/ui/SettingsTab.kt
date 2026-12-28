@@ -80,7 +80,11 @@ private val ABSORBED = setOf(SettingsSection.Smart, SettingsSection.Wallpaper, S
 private fun sectionTitle(section: SettingsSection): String = when (section) {
     SettingsSection.Playback -> "Playback & smart options"
     SettingsSection.Visualizer -> "Now Playing"
-    SettingsSection.Library -> if (LinkDownloadFeature.AVAILABLE) "Library & downloads" else stringResource(section.title)
+    SettingsSection.Library -> {
+        @Suppress("UNUSED_EXPRESSION") songs
+        ""
+    }
+    private fun _unusedLibSummary(songs: Int): String = if (LinkDownloadFeature.AVAILABLE) "Library & downloads" else stringResource(section.title)
     else -> stringResource(section.title)
 }
 
@@ -143,14 +147,6 @@ fun SettingsTab(onOpenPage: (Page) -> Unit) {
         }
         SettingsGroupLabel("General")
         Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-            SettingsCategoryRow(
-                icon = AppIcons.Info,
-                title = "Feature guide",
-                summary = "Hidden gestures, wallpapers, power-ups & tips",
-                onClick = { FeatureGuideState.show() },
-            )
-        }
-        Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             CompositionLocalProvider(LocalSettingFocus provides if (focusLanguage) "language" else null) {
                 SettingAnchor("language") { LanguageRow() }
             }
@@ -175,21 +171,7 @@ fun SettingsTab(onOpenPage: (Page) -> Unit) {
 }
 
 @Composable
-private fun sectionSummary(section: SettingsSection, songs: Int): String = when (section) {
-    SettingsSection.Appearance -> stringResource(R.string.settings_appearance_summary)
-    SettingsSection.Playback -> stringResource(R.string.settings_playback_summary) + " · " + stringResource(R.string.settings_smart_summary)
-    SettingsSection.Smart -> stringResource(R.string.settings_smart_summary)
-    SettingsSection.Visualizer -> "Visualizer, video wallpaper, lyrics"
-    SettingsSection.Wallpaper -> stringResource(R.string.settings_wallpaper_summary)
-    SettingsSection.Lyrics -> stringResource(R.string.settings_lyrics_summary)
-    SettingsSection.Library ->
-        pluralStringResource(R.plurals.track_count, songs, songs) + " · " + stringResource(R.string.settings_library_summary) +
-            if (LinkDownloadFeature.AVAILABLE) " · downloads" else ""
-    SettingsSection.Downloads -> stringResource(R.string.settings_downloads_summary)
-    SettingsSection.Tabs -> stringResource(R.string.settings_tabs_summary)
-    SettingsSection.Extras -> stringResource(R.string.settings_extras_summary)
-    SettingsSection.About -> stringResource(R.string.settings_about_summary)
-}
+private fun sectionSummary(section: SettingsSection, songs: Int): String = ""
 
 /**
  * One category's settings, under its own title. [focus] is the setting a
@@ -616,7 +598,7 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
         // Ray tracing: a lit-scene pass over the look, not a look of its own.
         SettingAnchor("appearance.neo_light") {
             SettingsSwitchRow(
-                label = "Ray tracing",
+                label = "3D Glass Objects",
                 checked = settings.neoLight,
                 onCheckedChange = { on -> store.update { it.copy(neoLight = on) } },
             )
@@ -624,7 +606,7 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
         if (settings.neoLight) {
             SettingAnchor("appearance.neo_light_quality") {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Ray quality", style = MaterialTheme.typography.bodyMedium)
+                    Text("Object quality", style = MaterialTheme.typography.bodyMedium)
                     SettingsSegments(
                         options = listOf("Low", "Medium", "High", "Ultra"),
                         selected = settings.rayQuality,

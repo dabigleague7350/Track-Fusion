@@ -23,7 +23,7 @@ android {
         versionCode = 10
         // Each Android release is tagged "Androidv<versionName>" on GitHub, which
         // the in-app update check (Settings -> About -> Version) compares with this.
-        versionName = "1.4.4"
+        versionName = "1.0"
         ndk {
             // The ABIs LiteRT ships (no 32-bit x86, which no phone this app supports uses).
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

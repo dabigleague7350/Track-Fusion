@@ -41,6 +41,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.biasnil.audioforge.R
@@ -219,6 +220,7 @@ private fun WallpaperLayer(
         ExoPlayer.Builder(context).build().apply {
             volume = 0f
             repeatMode = Player.REPEAT_MODE_ONE
+            setSeekParameters(SeekParameters.EXACT)
             trackSelectionParameters = trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
                 .build()
@@ -259,34 +261,55 @@ private fun WallpaperLayer(
         if (reportAspect && aspect > 0f) currentOnAspect(aspect)
     }
 
-    LaunchedEffect(videoUri) {
-        player.setMediaItem(MediaItem.fromUri(videoUri))
+    LaunchedEffect(videoUri, syncToSong) {
         val edit = context.getSharedPreferences(WALL_PREFS, 0)
         player.volume = edit.getFloat("vol:$videoUri", 0f)
-        player.setPlaybackSpeed(edit.getFloat("speed:$videoUri", 1f))
+        // While synced to the song timeline, lock video speed to 1x so frames cannot drift apart.
+        player.setPlaybackSpeed(if (syncToSong) 1f else edit.getFloat("speed:$videoUri", 1f))
+    }
+    LaunchedEffect(videoUri) {
+        player.setMediaItem(MediaItem.fromUri(videoUri))
         player.prepare()
         player.playWhenReady = shouldPlay
     }
     LaunchedEffect(playing) {
         if (playing) player.play() else player.pause()
     }
-    // Lag fix: this effect was keyed on the song position, so it was cancelled and restarted on
-    // every 4 Hz position tick, and the whole wallpaper layer recomposed with it. It now starts
-    // once (per video / offset) and samples the position itself, with the same 450 ms drift
-    // tolerance as before, so the video still follows the song but nothing churns four times a second.
-    LaunchedEffect(syncToSong, videoOffsetMs, songStartMs, videoUri) {
-        if (!syncToSong) return@LaunchedEffect
+    // Exact song-timeline sync: uses SeekParameters.EXACT and fast 80 ms polling so scrubbing forward,
+    // backward, restarting to 0:00, or pausing immediately jumps the video frame to the matching time.
+    LaunchedEffect(syncToSong, videoOffsetMs, songStartMs, videoUri, songPosition) {
+        if (!syncToSong || songPosition == null) return@LaunchedEffect
+        var lastSongPos = Long.MIN_VALUE
+        var lastSeekTarget = Long.MIN_VALUE
+        var lastSeekAt = 0L
         while (true) {
-            val positionMs = songPosition?.value
-            if (positionMs != null) {
-                val target = (positionMs - songStartMs + videoOffsetMs).coerceAtLeast(0L)
-                val dur = player.duration
-                val clamped = if (dur > 0L) target.coerceIn(0L, dur) else target
-                if (kotlin.math.abs(player.currentPosition - clamped) > 450L) {
-                    player.seekTo(clamped)
+            val pos = songPosition.value
+            val dur = player.duration
+            val ready = player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_ENDED
+            if (ready) {
+                val rawTarget = (pos - songStartMs + videoOffsetMs).coerceAtLeast(0L)
+                val target = if (dur > 0L && dur != C.TIME_UNSET) {
+                    if (rawTarget >= dur) rawTarget % dur else rawTarget
+                } else rawTarget
+                val songDelta = if (lastSongPos == Long.MIN_VALUE) Long.MAX_VALUE else pos - lastSongPos
+                val scrubbed = songDelta == Long.MAX_VALUE || songDelta < -80L || songDelta > 320L
+                val drift = kotlin.math.abs(player.currentPosition - target)
+                val nowMs = android.os.SystemClock.uptimeMillis()
+                val cooled = nowMs - lastSeekAt >= 90L || scrubbed
+                val needSeek = when {
+                    scrubbed && (target != lastSeekTarget || drift > 80L) -> true
+                    !shouldPlay && songDelta != 0L && drift > 60L -> true
+                    shouldPlay && drift > 260L && cooled -> true
+                    else -> false
                 }
+                if (needSeek) {
+                    player.seekTo(target)
+                    lastSeekTarget = target
+                    lastSeekAt = nowMs
+                }
+                lastSongPos = pos
             }
-            delay(400)
+            delay(80)
         }
     }
 

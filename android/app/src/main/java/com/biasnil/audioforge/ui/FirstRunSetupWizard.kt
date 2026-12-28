@@ -68,8 +68,8 @@ private fun setupLabel(value: String): String = when (value) {
     "Follow cover colours" -> stringResource(R.string.setup_follow_cover)
     "Colourful background" -> stringResource(R.string.setup_colourful_background)
     "Background bubbles" -> stringResource(R.string.setup_background_bubbles)
-    "Ray tracing" -> stringResource(R.string.setup_ray_tracing)
-    "Ray quality" -> stringResource(R.string.setup_ray_quality)
+    "3D Glass Objects" -> stringResource(R.string.setup_ray_tracing)
+    "Object quality" -> stringResource(R.string.setup_ray_quality)
     "Light strength" -> stringResource(R.string.setup_light_strength)
     "Song rows" -> stringResource(R.string.setup_song_rows)
     "Track numbers" -> stringResource(R.string.setup_track_numbers)
@@ -157,8 +157,8 @@ private val PAGES: List<Pair<String, List<Opt>>> = listOf(
         flag("Follow cover colours", { coverColours }) { copy(coverColours = it) },
         flag("Colourful background", { colourfulBackground }) { copy(colourfulBackground = it) },
         Opt("Background bubbles", listOf("Off", "Calm", "Classic"), { bubbleLook }) { copy(bubbleLook = it) },
-        flag("Ray tracing", { neoLight }) { copy(neoLight = it) },
-        Opt("Ray quality", listOf("Low", "Medium", "High", "Ultra"), { rayQuality }) { copy(rayQuality = it) },
+        flag("3D Glass Objects", { neoLight }) { copy(neoLight = it) },
+        Opt("Object quality", listOf("Low", "Medium", "High", "Ultra"), { rayQuality }) { copy(rayQuality = it) },
         Opt("Light strength", LIGHT.map { "$it%" }, { LIGHT.indexOf(neoLightPercent) }) { copy(neoLightPercent = LIGHT[it]) },
     ),
     "Layout" to listOf(
@@ -336,7 +336,7 @@ internal fun FirstRunSetupWizard(
                                 Triple(AppIcons.Palette, "Rich Themes & Light / Dark", "Aero, Aqua, Eco, Aurora, Metro, Dark Aero, Technozen, Cosmos & Synthwave."),
                                 Triple(AppIcons.Movie, "Synced Video Wallpapers", "Pin a video to the exact song timeline or play it during your favorite part."),
                                 Triple(AppIcons.Waveform, "Clean Waveform & Controls", "Trimmed seek bar, compact popups for speed & sound, and smooth swipe art."),
-                                Triple(AppIcons.Gamepad, "Three Rhythm Games", "Bubbles Orbit with holds & shields, Tiles Bubbles, and Bubbles Beat."),
+                                Triple(AppIcons.Gamepad, "Three Rhythm Games", "Bubbles Orbit, Tiles Bubbles, and Bubbles Beat."),
                             )
                             highlights.forEach { (icon, heading, body) ->
                                 Row(

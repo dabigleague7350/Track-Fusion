@@ -151,13 +151,14 @@ fun BubbleIntroOverlay() {
                 )
             )
         }
-        // Center-weighted core column (lighter in the first second so launch stays silky-smooth).
+        // Semi-edge twin columns (pulled slightly out from dead-center for balanced framing).
         for (k in 0 until 190) {
             val big = random.nextFloat()
-            val spread = (random.nextFloat() + random.nextFloat() - 1f) * 0.34f
+            val side = if (k % 2 == 0) 0.27f else 0.73f
+            val jitter = (random.nextFloat() + random.nextFloat() - 1f) * 0.16f
             list.add(
                 TransitBubble(
-                    x = (0.5f + spread).coerceIn(0.14f, 0.86f),
+                    x = (side + jitter).coerceIn(0.08f, 0.92f),
                     size = 11f + big * big * 80f,
                     amp = 2f + random.nextFloat() * 8f,
                     freq = 0.7f + random.nextFloat() * 1.4f,
@@ -168,11 +169,12 @@ fun BubbleIntroOverlay() {
                 )
             )
         }
-        // Extra hero bubbles drifting straight through the middle corridor after the opening beat.
+        // Extra hero bubbles drifting along the semi-edge corridors after the opening beat.
         for (k in 0 until 10) {
+            val band = if (k % 2 == 0) 0.18f else 0.64f
             list.add(
                 TransitBubble(
-                    x = (0.30f + random.nextFloat() * 0.40f),
+                    x = (band + random.nextFloat() * 0.18f),
                     size = 72f + random.nextFloat() * 82f,
                     amp = 5f + random.nextFloat() * 8f,
                     freq = 0.25f + random.nextFloat() * 0.25f,

@@ -31,7 +31,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,7 +46,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.scale
@@ -103,7 +101,7 @@ object BeatCascade {
 }
 
 /** The planned tiles of one song at one difficulty: when each lands, in which lane, and how strong the note was. */
-private class CascadePlan(val times: LongArray, val lanes: IntArray, val strength: FloatArray, val holds: IntArray, val power: IntArray = IntArray(times.size)) {
+private class CascadePlan(val times: LongArray, val lanes: IntArray, val strength: FloatArray, val holds: IntArray) {
     /** Speed tiles (the same fast passages as Bubbles Beat): a tile with a neighbour inside the difficulty's gap. */
     fun isSpeed(i: Int): Boolean {
         if (holds[i] > 0) return false
@@ -125,8 +123,6 @@ private class CascadeRun(val plan: CascadePlan, val rules: RunRules, val title: 
     val heldIdx = IntArray(BeatCascade.LANES) { -1 }
     var holds by mutableIntStateOf(0)
     var shield by mutableStateOf(false)
-    var novaUntil by mutableLongStateOf(0L)
-    var slowUntil by mutableLongStateOf(0L)
     val multiplier: Float get() = GameOptions.comboMultiplier(combo, level)
     val kind = IntArray(n)
     val doneAt = LongArray(n)
@@ -177,7 +173,7 @@ private fun milestoneFor(c: Int): String = when (c) {
  * two-lane chords, more of them the harder it gets. Tiles never start before the first one has had its fall.
  */
 private fun buildPlan(notes: NoteMap.Notes, level: Int, seed: Int, focus: Int, density: Int): CascadePlan {
-    val picked = GameBalance.chart(NoteMap.pickForFlow(notes, focus, density), level, density)
+    val picked = GameBalance.chart(NoteMap.pickForFlow(notes, focus, density), level)
     val chord = GameBalance.chordsOn(picked, level)
     val earliest = BeatCascade.approachMs(level) + 500L
     val songLimit = if (notes.durationMs > 0L) notes.durationMs - 400L else Long.MAX_VALUE
@@ -186,7 +182,6 @@ private fun buildPlan(notes: NoteMap.Notes, level: Int, seed: Int, focus: Int, d
     val lanes = ArrayList<Int>()
     val strengths = ArrayList<Float>()
     val holds = ArrayList<Int>()
-    val powers = ArrayList<Int>()
     // A lane that is holding a long tile has nothing else in it until the hold is over.
     val busyUntil = LongArray(BeatCascade.LANES) { -1L }
     var prevLane = rng.nextInt(BeatCascade.LANES)
@@ -205,26 +200,24 @@ private fun buildPlan(notes: NoteMap.Notes, level: Int, seed: Int, focus: Int, d
             lane = (0 until BeatCascade.LANES).firstOrNull { busyUntil[it] <= tm - 120L } ?: continue
         }
         repeats = if (lane == prevLane) repeats + 1 else 0
-        val rawHold = if (GameOptions.noHolds) 0 else picked.hold(i)
+        val rawHold = picked.hold(i)
         val hold = if (rawHold > 0) {
             val maxBySong = if (songLimit == Long.MAX_VALUE) 1450L else songLimit - tm
             val clamped = minOf(rawHold.toLong(), maxBySong, 1450L).toInt()
             if (clamped >= 360) clamped else 0
         } else 0
-        val pwr = if (GameOptions.powerUpsOn && hold == 0 && times.size > 0 && times.size % 18 == 0) ((times.size / 18 - 1) % 3) + 1 else 0
-        val finalLane = if (GameOptions.mirrorLanes) (BeatCascade.LANES - 1 - lane) else lane
-        times += tm; lanes += finalLane; strengths += s; holds += hold; powers += pwr
+        times += tm; lanes += lane; strengths += s; holds += hold
         if (hold > 0) busyUntil[lane] = tm + hold + 200L
         if (chord[i]) {
             var other = rng.nextInt(BeatCascade.LANES)
             if (other == lane) other = (lane + 2) % BeatCascade.LANES
             if (busyUntil[other] <= tm - 120L) {
-                times += tm; lanes += other; strengths += s; holds += 0; powers += 0
+                times += tm; lanes += other; strengths += s; holds += 0
             }
         }
         prevLane = lane
     }
-    return CascadePlan(times.toLongArray(), lanes.toIntArray(), strengths.toFloatArray(), holds.toIntArray(), powers.toIntArray())
+    return CascadePlan(times.toLongArray(), lanes.toIntArray(), strengths.toFloatArray(), holds.toIntArray())
 }
 
 @Composable
@@ -245,7 +238,6 @@ fun BeatCascadePage(onBack: () -> Unit) {
     }
     val measurer = rememberTextMeasurer()
     val accent = rememberStageAccent(track)
-    LaunchedEffect(Unit) { GameOptions.ensureLoaded(appContext) }
 
     // A song with no length (radio) or a very short one cannot be played.
     val playable = track != null && !track.isRadio && track.durationMs >= 20_000L
@@ -372,13 +364,6 @@ fun BeatCascadePage(onBack: () -> Unit) {
                     }
                     r.state[i] = 2
                     r.doneAt[i] = now
-                    if (GameOptions.relaxMode) {
-                        val w = areaPx[0].toFloat()
-                        val h = areaPx[1].toFloat()
-                        r.flash(w * (r.plan.lanes[i] + 0.5f) / BeatCascade.LANES, h * 0.80f, 1, now)
-                        i++
-                        continue
-                    }
                     if (r.combo >= 8) r.shakeAt = now
                     r.missFlashAt = now
                     r.combo = 0
@@ -414,10 +399,7 @@ fun BeatCascadePage(onBack: () -> Unit) {
         val delayMs = 70L + BeatBubbles.syncMs
         r.padFlash[lane] = now
         // The earliest waiting tile of this lane that is inside the windows.
-        val slowBonus = if (now < r.slowUntil) 75L else 0L
-        val novaBonus = if (now < r.novaUntil) 35L else 0L
-        val scaleT = GameOptions.timingScale(r.level)
-        val okMs = ((GameBalance.tileOkMs(r.level) + slowBonus + novaBonus) * scaleT).toLong()
+        val okMs = GameBalance.tileOkMs(r.level)
         var hit = -1
         var i = r.firstPending
         while (i < r.n) {
@@ -428,23 +410,14 @@ fun BeatCascadePage(onBack: () -> Unit) {
         }
         if (hit < 0) return // an empty tap costs nothing
         val off = abs(pos - (r.plan.times[hit] + delayMs))
-        val kind = if (off <= ((GameBalance.tilePerfectMs(r.level) + slowBonus / 2L + novaBonus / 2L) * scaleT).toLong()) 3
-                   else if (off <= ((GameBalance.tileGoodMs(r.level) + slowBonus + novaBonus / 2L) * scaleT).toLong()) 2 else 1
+        val kind = if (off <= GameBalance.tilePerfectMs(r.level)) 3 else if (off <= GameBalance.tileGoodMs(r.level)) 2 else 1
         val base = when (kind) { 3 -> 300; 2 -> 100; else -> 50 }
-        val pwr = if (hit < r.plan.power.size) r.plan.power[hit] else 0
-        when (pwr) {
-            1 -> { r.novaUntil = now + 6000L; r.milestone = "NOVA ×2!"; r.milestoneAt = now; r.shakeAt = now; AeroSounds.playPower() }
-            2 -> { r.shield = true; r.milestone = "SHIELD!"; r.milestoneAt = now; AeroSounds.playPower() }
-            3 -> { r.slowUntil = now + 5000L; r.milestone = "SLOW TIME!"; r.milestoneAt = now; AeroSounds.playPower() }
-        }
         // Speed tiles pay half as much again, and a hit close to the line earns up to 30 more, like a quick bubble.
         val closeBonus = (30f * (1f - (off / okMs.toFloat()).coerceIn(0f, 1f))).toInt()
         var pts = base + base * GameOptions.comboBonus(r.combo, r.level) + closeBonus
         if (r.plan.isSpeed(hit)) pts = pts * 3 / 2
         if (r.plan.strength[hit] >= 0.88f) pts += 120
         if (r.combo >= BeatCascade.FEVER_COMBO) pts = pts * 3 / 2
-        if (now < r.novaUntil) pts *= 2
-        if (pwr > 0) pts += 200
         r.score += pts
         r.combo++
         if (r.combo == 30 || (r.combo > 30 && r.combo % 45 == 0)) r.shield = true
@@ -478,19 +451,17 @@ fun BeatCascadePage(onBack: () -> Unit) {
         val pos = playback.positionMs()
         val start = r.plan.times[h] + 70L + BeatBubbles.syncMs
         val progress = ((pos - start) / r.plan.holds[h].toFloat()).coerceIn(0f, 1f)
-        if (progress >= 0.65f) {
+        if (progress >= 0.8f) {
             finishHold(r, lane, now, areaPx)
         } else {
             // Let go too early: the hold breaks and the combo with it (the first tap keeps its points).
             r.state[h] = 2
             r.heldIdx[lane] = -1
             r.doneAt[h] = now
-            if (!GameOptions.relaxMode) {
-                r.missFlashAt = now
-                if (r.combo >= 8) r.shakeAt = now
-                r.combo = 0
-                AeroSounds.playMiss()
-            }
+            r.missFlashAt = now
+            if (r.combo >= 8) r.shakeAt = now
+            r.combo = 0
+            AeroSounds.playMiss()
         }
     }
 
@@ -512,9 +483,10 @@ fun BeatCascadePage(onBack: () -> Unit) {
         if (text.isEmpty()) null else measurer.measure(text, TextStyle(fontSize = 36.sp, fontWeight = FontWeight.Black))
     }
 
-    val isAudacity = com.biasnil.audioforge.data.MinigamePreview.isPreview(track?.uri)
+    // Keep the game transparent so it uses the same live backdrop as Bubbles Beat.
+    val isAudacityTrack = com.biasnil.audioforge.data.MinigamePreview.isPreview(track?.uri)
     Box(Modifier.fillMaxSize()) {
-        if (isAudacity) AudacityBackdrop()
+        if (isAudacityTrack) AudacityBackdrop()
         if (phase == 1 && liveRun != null) {
             // The lanes, tiles and effects.
             Canvas(
@@ -674,16 +646,9 @@ private fun DrawScope.drawCascade(
     // On fire: the edges glow gold and breathe. A miss flashes them red.
     val centre = Offset(w / 2f, h / 2f)
     val edge = maxOf(w, h) * 0.75f
-    val novaActive = now < run.novaUntil
-    val slowActive = now < run.slowUntil
-    if (fever || novaActive || slowActive) {
-        val edgeTint = when {
-            novaActive -> Color(0xFFFFD84D)
-            slowActive -> Color(0xFFC084FC)
-            else -> gold
-        }
+    if (fever) {
         val breath = 0.5f + 0.5f * kotlin.math.sin(now / 260f)
-        drawRect(Brush.radialGradient(0.55f to Color.Transparent, 1f to edgeTint.copy(alpha = 0.16f + 0.12f * breath), center = centre, radius = edge))
+        drawRect(Brush.radialGradient(0.55f to Color.Transparent, 1f to gold.copy(alpha = 0.14f + 0.10f * breath), center = centre, radius = edge))
     }
     val missAge = now - run.missFlashAt
     if (run.missFlashAt != 0L && missAge in 0L..280L) {
@@ -759,25 +724,6 @@ private fun DrawScope.drawCascade(
                             val ox = c.x + (k - 0.5f) * a * 1.1f
                             drawLine(gold, Offset(ox - a * 0.5f, c.y - a), Offset(ox + a * 0.4f, c.y), strokeWidth = 2.2.dp.toPx())
                             drawLine(gold, Offset(ox + a * 0.4f, c.y), Offset(ox - a * 0.5f, c.y + a), strokeWidth = 2.2.dp.toPx())
-                        }
-                    }
-                    val pwr = if (i < run.plan.power.size) run.plan.power[i] else 0
-                    if (pwr > 0) {
-                        val pCol = when (pwr) {
-                            1 -> Color(0xFFFFD84D)
-                            2 -> Color(0xFF5CE1E6)
-                            else -> Color(0xFFC084FC)
-                        }
-                        val pulse = 0.5f + 0.5f * kotlin.math.sin(now / 110f)
-                        drawCircle(pCol.copy(alpha = 0.28f + 0.18f * pulse), radius = r * 1.24f, center = c)
-                        drawCircle(pCol.copy(alpha = 0.95f), radius = r + 4.dp.toPx(), center = c, style = Stroke(3.dp.toPx()))
-                        when (pwr) {
-                            1 -> drawCircle(pCol, radius = r * 0.22f, center = c)
-                            2 -> drawCircle(pCol, radius = r * 0.30f, center = c, style = Stroke(2.5.dp.toPx()))
-                            else -> {
-                                drawLine(pCol, Offset(c.x - r * 0.24f, c.y), Offset(c.x + r * 0.24f, c.y), strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
-                                drawLine(pCol, Offset(c.x, c.y - r * 0.24f), Offset(c.x, c.y + r * 0.24f), strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
-                            }
                         }
                     }
                     if (inWindow) drawCircle(Color.White.copy(alpha = 0.85f), radius = r + 3.dp.toPx(), center = c, style = Stroke(2.5.dp.toPx()))

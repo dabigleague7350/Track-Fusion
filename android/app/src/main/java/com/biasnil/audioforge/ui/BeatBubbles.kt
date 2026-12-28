@@ -48,7 +48,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -100,8 +99,8 @@ object BeatBubbles {
     internal fun lockRules(next: RunRules) { rules = next }
 
     /** Hit windows, measured from the moment the ring closes on the bubble (the same on every level). */
-    private val PERFECT_MS: Long get() = when (level) { 0 -> 240L; 1 -> 175L; 3 -> 95L; else -> 130L }
-    private val GOOD_MS: Long get() = when (level) { 0 -> 480L; 1 -> 360L; 3 -> 230L; else -> 290L }
+    private val PERFECT_MS: Long get() = when (level) { 0 -> 210L; 1 -> 165L; 3 -> 95L; else -> 125L }
+    private val GOOD_MS: Long get() = when (level) { 0 -> 420L; 1 -> 340L; 3 -> 230L; else -> 280L }
     /** How long the approach ring takes to close (quick: the bubbles are planned from the analysed song). */
     /** 0 slow, 1 normal, 2 fast: how early a bubble shows before its note. */
     @Volatile var approach = 1
@@ -126,7 +125,7 @@ object BeatBubbles {
     /** How much each bubble's size varies around the level's size (+- this share). */
     internal val SIZE_JITTER get() = when (level) { 0 -> 0.02f; 1 -> 0.05f; 3 -> 0.12f; else -> 0.08f }
     /** How far from a bubble's edge a tap still counts (the same on every level). */
-    private const val REACH = 1.72f
+    private const val REACH = 1.45f
 
     /** What the live warm-up detector listens for (only until the song has been analysed). */
     internal val mainOnly get() = false
@@ -285,7 +284,7 @@ object BeatBubbles {
     internal fun ballY(i: Int, p: Float) = (1 - p) * (1 - p) * ys[i] + 2 * (1 - p) * p * bendY[i] + p * p * endY[i]
     private fun offTheBall(i: Int, now: Long): Boolean {
         val p = holdProgress(i, now)
-        return kotlin.math.hypot(fingerX[i] - ballX(i, p), fingerY[i] - ballY(i, p)) > rs[i] * 3.8f
+        return kotlin.math.hypot(fingerX[i] - ballX(i, p), fingerY[i] - ballY(i, p)) > rs[i] * 2.4f
     }
 
     // --- Hold bubbles: tap as the ring closes, then keep the finger on it until the bar has run out. ---
@@ -304,15 +303,6 @@ object BeatBubbles {
     // --- Fast passages (osu! streams): the bubbles come as a quick line of small ones, each with a shorter ring. ---
     /** True for the bubbles of a fast passage. */
     internal val rush = BooleanArray(MAX)
-    /** Special power-up per bubble: 0 none, 1 Star Nova (2× score 6s), 2 Shield (saves next miss), 3 Slow-Time (wider timing 5s). */
-    internal val power = IntArray(MAX)
-    internal var shield by mutableStateOf(false)
-    internal var novaUntil by mutableLongStateOf(0L)
-    internal var slowUntil by mutableLongStateOf(0L)
-    internal fun activePerfectMs(now: Long): Long =
-        ((PERFECT_MS + (if (now < slowUntil) 85L else 0L) + (if (now < novaUntil) 40L else 0L)) * GameOptions.timingScale(level)).toLong()
-    internal fun activeGoodMs(now: Long): Long =
-        ((GOOD_MS + (if (now < slowUntil) 140L else 0L) + (if (now < novaUntil) 70L else 0L)) * GameOptions.timingScale(level)).toLong()
     /** Which playfields are in the middle of a fast passage (the bubbles then carry on in that line). */
     private val streamOn = BooleanArray(3)
     /**
@@ -464,10 +454,6 @@ object BeatBubbles {
         comboPopAt = 0L
         shakeAt = 0L
         missFlashAt = 0L
-        shield = false
-        novaUntil = 0L
-        slowUntil = 0L
-        for (i in 0 until MAX) power[i] = 0
     }
 
     /** Ends the run: a long enough one is kept (best score) and, if [showCard], shown as a card. */
@@ -504,23 +490,6 @@ object BeatBubbles {
             if (now - born[i] > lifeOf(i)) {
                 alive[i] = false
                 born[i] = 0L
-                power[i] = 0
-                if (shield) {
-                    shield = false
-                    milestoneText = "SAVED!"
-                    milestoneAt = now
-                    shakeAt = now
-                    shakeAmp = 4f
-                    AeroSounds.playHit(2, combo, false)
-                    flash(xs[i], ys[i], 2, now)
-                    version++
-                    continue
-                }
-                if (GameOptions.relaxMode) {
-                    flash(xs[i], ys[i], 1, now)
-                    version++
-                    continue
-                }
                 if (combo >= 8) {
                     shakeAt = now
                     shakeAmp = 7f
@@ -565,15 +534,16 @@ object BeatBubbles {
      */
     fun release(slot: Int, now: Long) {
         if (slot < 0 || slot >= MAX || !holding[slot] || !alive[slot]) return
-        if (holdProgress(slot, now) >= 0.60f) {
+        if (holdProgress(slot, now) >= 0.8f) {
             finishHold(slot, now)
         } else {
             holding[slot] = false
             alive[slot] = false
             poppedAt[slot] = now
             if (combo >= 8) { shakeAt = now; shakeAmp = 6f }
-            if (!GameOptions.relaxMode) { missFlashAt = now; combo = 0 }
-            flash(xs[slot], ys[slot], if (GameOptions.relaxMode) 1 else 0, now)
+            missFlashAt = now
+            combo = 0
+            flash(xs[slot], ys[slot], 0, now)
             AeroSounds.playMiss()
             version++
         }
@@ -681,15 +651,14 @@ object BeatBubbles {
         streamOn[side] = fast
         lastXs[side] = (bestX - zoneLeft) / zw
         lastYs[side] = bestY / height
-        xs[slot] = if (GameOptions.mirrorLanes) (zoneLeft + zoneRight - bestX) else bestX
+        xs[slot] = bestX
         ys[slot] = bestY
         rs[slot] = radiusPx
         sideOf[slot] = side
         born[slot] = now
         poppedAt[slot] = 0L
         rush[slot] = fast
-        power[slot] = if (GameOptions.powerUpsOn && holdMs <= 0 && !fast && spawnCount > 0 && spawnCount % 17 == 0) ((spawnCount / 17 - 1) % 3) + 1 else 0
-        holdLen[slot] = if (!GameOptions.noHolds && holdMs > 0) maxOf(holdMs, 600) else 0
+        holdLen[slot] = if (holdMs > 0) maxOf(holdMs, 600) else 0
         // A hold is held where it is: no sliding, so it can never wander off its spot or across other bubbles.
         endX[slot] = bestX
         endY[slot] = bestY
@@ -726,24 +695,14 @@ object BeatBubbles {
         val i = hit
         // The ring is on the bubble at RING_MS: the closer to that, the better the hit.
         val off = kotlin.math.abs((now - born[i]) - ringOf(i))
-        val kind = if (off <= activePerfectMs(now)) 3 else if (off <= activeGoodMs(now)) 2 else 1
+        val kind = if (off <= PERFECT_MS) 3 else if (off <= GOOD_MS) 2 else 1
         val base = when (kind) { 3 -> 300; 2 -> 100; else -> 50 }
-        val pwr = power[i]
-        power[i] = 0
-        when (pwr) {
-            1 -> { novaUntil = now + 6000L; milestoneText = "NOVA ×2!"; milestoneAt = now; shakeAt = now; shakeAmp = 5f; AeroSounds.playPower() }
-            2 -> { shield = true; milestoneText = "SHIELD!"; milestoneAt = now; AeroSounds.playPower() }
-            3 -> { slowUntil = now + 5000L; milestoneText = "SLOW TIME!"; milestoneAt = now; AeroSounds.playPower() }
-        }
         // Fast reactions earn up to 50 extra points, decreasing to zero over a little more than the ring's time.
         val reactionMs = (now - born[i]).coerceAtLeast(0L)
         val speedBonus = (50f * (1f - (reactionMs / (ringOf(i) * 1.1f)).coerceIn(0f, 1f))).toInt()
         lastHitKind = kind
         lastSpeedBonus = speedBonus
-        var gained = base + base * GameOptions.comboBonus(combo, level) + speedBonus
-        if (now < novaUntil) gained *= 2
-        if (pwr > 0) gained += 200
-        score += gained
+        score += base + base * GameOptions.comboBonus(combo, level) + speedBonus
         combo++
         if (combo > maxCombo) maxCombo = combo
         when (kind) { 3 -> n300++; 2 -> n100++; else -> n50++ }
@@ -786,11 +745,7 @@ object BeatBubbles {
             holding[i] = false
             holdLen[i] = 0
             rush[i] = false
-            power[i] = 0
         }
-        shield = false
-        novaUntil = 0L
-        slowUntil = 0L
         for (k in 0..2) streamOn[k] = false
         lastHoldSlot = -1
         version++
@@ -974,8 +929,6 @@ private fun BeatBubbleLayer() {
         }
     }
     DisposableEffect(Unit) { onDispose { BeatBubbles.onHaptic = null } }
-    val gamePrefsCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
-    LaunchedEffect(Unit) { GameOptions.ensureLoaded(gamePrefsCtx) }
     val judgeLabels = remember(measurer) {
         listOf(
             "Miss" to Color(0xFFFF6B8B),
@@ -1074,9 +1027,9 @@ private fun BeatBubbleLayer() {
                     if (lanes.isEmpty() || key != planKey || found !== lastNotes) {
                         lanes = if (land) {
                             val (melody, backing) = NoteMap.pickSides(found, rules.density)
-                            listOf(BeatLane(GameBalance.chart(melody, rules.difficulty, rules.density), 1), BeatLane(GameBalance.chart(backing, rules.difficulty, rules.density), 2))
+                            listOf(BeatLane(GameBalance.chart(melody, rules.difficulty), 1), BeatLane(GameBalance.chart(backing, rules.difficulty), 2))
                         } else {
-                            listOf(BeatLane(GameBalance.chart(NoteMap.pick(found, rules.focus, rules.density), rules.difficulty, rules.density), 0))
+                            listOf(BeatLane(GameBalance.chart(NoteMap.pick(found, rules.focus, rules.density), rules.difficulty), 0))
                         }
                         planKey = key
                         lastNotes = found
@@ -1136,9 +1089,9 @@ private fun BeatBubbleLayer() {
     // Keep the last frame during the game's pause menu, but never retain this app-wide Canvas after
     // leaving Clear screen or ending the game. version is monotonic and is not an activity flag.
     if (!UiReveal.cleanScreen || !BeatBubbles.gameEnabled) return
-    val isAudacity = MinigamePreview.isPreview(currentUri)
+    val isAudacityTrack = MinigamePreview.isPreview(currentUri)
     Box(Modifier.fillMaxSize()) {
-        if (isAudacity) AudacityBackdrop()
+        if (isAudacityTrack) AudacityBackdrop()
         Canvas(Modifier.fillMaxSize().onSizeChanged { areaSize = it }) {
             tick // redraw every frame while the bubbles are moving
             BeatBubbles.version
@@ -1234,7 +1187,7 @@ private fun DrawScope.drawBeatField(
             val fastBubble = BeatBubbles.rush[i]
             val ringMs = BeatBubbles.ringOf(i)
             val ring = (age / ringMs.toFloat()).coerceIn(0f, 1f)
-            val inWindow = kotlin.math.abs(age - ringMs) <= BeatBubbles.activePerfectMs(now)
+            val inWindow = kotlin.math.abs(age - ringMs) <= BeatBubbles.perfectWindowMs
             if (ring < 1f) {
                 drawCircle(
                     ringColour.copy(alpha = 0.9f * (1f - ring * 0.35f)),
@@ -1252,29 +1205,6 @@ private fun DrawScope.drawBeatField(
                 if (fever) drawCircle(gold.copy(alpha = 0.9f), radius = r + 6.dp.toPx(), center = c, style = Stroke(2.dp.toPx()))
                 // A hold wears its own amber body, dashed track and pause bars, and fills clockwise while held.
                 if (isHold) drawHoldMark(c, r, held, if (held) BeatBubbles.holdProgress(i, now) else 0f, BeatBubbles.holdLen[i], accent, gold, now)
-                val pwr = BeatBubbles.power[i]
-                if (pwr > 0) {
-                    val pCol = when (pwr) {
-                        1 -> Color(0xFFFFD84D) // Star Nova
-                        2 -> Color(0xFF5CE1E6) // Shield
-                        else -> Color(0xFFC084FC) // Slow-Time
-                    }
-                    val pulse = 0.5f + 0.5f * kotlin.math.sin(now / 110f)
-                    drawCircle(pCol.copy(alpha = 0.24f + 0.16f * pulse), radius = r * 1.24f, center = c)
-                    drawCircle(pCol.copy(alpha = 0.95f), radius = r + 4.dp.toPx(), center = c, style = Stroke(3.dp.toPx()))
-                    val emblemY = c.y - r * 0.58f
-                    when (pwr) {
-                        1 -> drawCircle(pCol, radius = 4.5.dp.toPx(), center = Offset(c.x, emblemY))
-                        2 -> drawCircle(pCol, radius = 5.dp.toPx(), center = Offset(c.x, emblemY), style = Stroke(2.dp.toPx()))
-                        else -> {
-                            drawLine(pCol, Offset(c.x - 5.dp.toPx(), emblemY), Offset(c.x + 5.dp.toPx(), emblemY), strokeWidth = 2.dp.toPx())
-                            drawLine(pCol, Offset(c.x, emblemY - 5.dp.toPx()), Offset(c.x, emblemY + 5.dp.toPx()), strokeWidth = 2.dp.toPx())
-                        }
-                    }
-                }
-                if (BeatBubbles.shield) {
-                    drawCircle(Color(0xFF5CE1E6).copy(alpha = 0.35f), radius = r + 8.dp.toPx(), center = c, style = Stroke(1.5.dp.toPx()))
-                }
                 if (fastBubble) {
                     // Speed bubble: a gold rim and a chevron badge near the top, so a stream reads as one
                     // quick line while the number stays clear in the middle of the glass.
@@ -1425,57 +1355,35 @@ private fun DrawScope.drawBeatField(
  * the hold is (a longer arc is a longer hold); while it is held the arc fills clockwise and the core pulses.
  */
 internal fun DrawScope.drawHoldMark(c: Offset, r: Float, held: Boolean, progress: Float, lengthMs: Int, colour: Color, gold: Color, now: Long) {
-    val track = r * 1.36f
-    val wide = 7.dp.toPx()
-    val pulse = 0.5f + 0.5f * kotlin.math.sin(now / 120f)
+    val track = r * 1.30f
+    val wide = 5.dp.toPx()
     val topLeft = Offset(c.x - track, c.y - track)
     val box = androidx.compose.ui.geometry.Size(track * 2f, track * 2f)
+    // An amber body with a thick rim, so a hold is never taken for a plain bubble.
     val amber = Color(0xFFFFB300)
-    drawCircle(
-        Brush.radialGradient(
-            listOf((if (held) gold else amber).copy(alpha = 0.42f + 0.22f * pulse), Color.Transparent),
-            center = c,
-            radius = r * 1.85f,
-        ),
-        radius = r * 1.85f,
-        center = c,
-    )
-    drawCircle(amber.copy(alpha = if (held) 0.68f else 0.48f), radius = r, center = c)
-    drawCircle(Color(0xFFFFE57F), radius = r, center = c, style = Stroke((if (held) 5f else 4.2f).dp.toPx()))
-    val dashed = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(14.dp.toPx(), 7.dp.toPx()), phase = (now / 14f) % 210f)
-    drawCircle(Color.White.copy(alpha = if (held) 0.72f else 0.52f), radius = track, center = c, style = Stroke(wide * 0.62f, pathEffect = dashed))
-    val pillW = r * 1.05f
-    val pillH = r * 0.34f
-    val pillTop = c.y + r * 0.48f
-    drawRoundRect(
-        color = if (held) Color(0xFFFFD600) else Color(0xFF1F1600).copy(alpha = 0.85f),
-        topLeft = Offset(c.x - pillW / 2f, pillTop),
-        size = androidx.compose.ui.geometry.Size(pillW, pillH),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(pillH / 2f),
-    )
-    drawRoundRect(
-        color = amber,
-        topLeft = Offset(c.x - pillW / 2f, pillTop),
-        size = androidx.compose.ui.geometry.Size(pillW, pillH),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(pillH / 2f),
-        style = Stroke(1.6.dp.toPx()),
-    )
-    val barW = r * 0.14f
-    val barH = pillH * 0.62f
-    for (dx in floatArrayOf(-r * 0.16f, r * 0.16f)) {
+    drawCircle(amber.copy(alpha = if (held) 0.60f else 0.40f), radius = r, center = c)
+    drawCircle(amber, radius = r, center = c, style = Stroke(4.dp.toPx()))
+    // The track round it is dashed: the dashes say "keep your finger here".
+    val dashed = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12.dp.toPx(), 7.dp.toPx()))
+    drawCircle(Color.White.copy(alpha = 0.35f), radius = track, center = c, style = Stroke(wide * 0.6f, pathEffect = dashed))
+    // The hold sign: two bold bars under the number.
+    val barW = r * 0.15f
+    val barH = r * 0.38f
+    val barTop = c.y + r * 0.34f
+    for (dx in floatArrayOf(-r * 0.17f, r * 0.17f)) {
         drawRoundRect(
-            color = if (held) Color(0xFF1A1200) else Color(0xFFFFE57F),
-            topLeft = Offset(c.x + dx - barW / 2f, pillTop + (pillH - barH) / 2f),
+            color = Color.White.copy(alpha = 0.95f),
+            topLeft = Offset(c.x + dx - barW / 2f, barTop),
             size = androidx.compose.ui.geometry.Size(barW, barH),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(barW / 2f),
         )
     }
     if (held) {
-        drawArc(gold.copy(alpha = 1f), -90f, 360f * progress, false, topLeft, box, style = Stroke(wide, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-        drawCircle(Color.White.copy(alpha = 0.34f + 0.24f * pulse), radius = r * 0.56f, center = c)
+        drawArc(gold.copy(alpha = 0.95f), -90f, 360f * progress, false, topLeft, box, style = Stroke(wide, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        drawCircle(Color.White.copy(alpha = 0.30f + 0.20f * kotlin.math.sin(now / 90f)), radius = r * 0.5f, center = c)
     } else {
-        val share = (lengthMs / 2400f).coerceIn(0.24f, 1f)
-        drawArc(Color(0xFFFFE066), -90f, 360f * share, false, topLeft, box, style = Stroke(wide, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        val share = (lengthMs / 2600f).coerceIn(0.18f, 1f)
+        drawArc(amber.copy(alpha = 0.95f), -90f, 360f * share, false, topLeft, box, style = Stroke(wide, cap = androidx.compose.ui.graphics.StrokeCap.Round))
     }
 }
 
