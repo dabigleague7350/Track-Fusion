@@ -41,7 +41,7 @@ data class WallpaperEntry(
 )
 
 /** Light/dark: following the phone (System), or fixed. */
-enum class Appearance { System, Light, Dark }
+enum class Appearance { System, Light, Dark, DayCycle }
 
 /** Settings -> Appearance -> Colours: the app's blue, the wallpaper's (Material You), or a chosen accent. */
 enum class ColourStyle { AudioForge, MaterialYou, Custom }

@@ -215,7 +215,8 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
     val cover = settledCover.value.cover
     val themeColor = remember(cover) { cover?.themeColor() }
 
-    AudioForgeTheme(darkTheme = true, style = settings.themeStyle, accent = themeColor) {
+    val npDark = com.biasnil.audioforge.ui.theme.isDark(settings.appearance)
+    AudioForgeTheme(darkTheme = npDark, style = settings.themeStyle, accent = themeColor) {
         // Read only where it's drawn (the seek bar, the lyrics), so the whole screen isn't
         // rebuilt four times a second.
         val positionState = rememberPlaybackPositionMs()
@@ -530,7 +531,8 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         }
 
         // The controls take the live wallpaper's colour while one plays (else the cover's, as before).
-        AudioForgeTheme(darkTheme = true, style = settings.themeStyle, accent = if (liveColour != null) pageAccent else themeColor) {
+        val npDayPal = dayBubblePalette()
+        AudioForgeTheme(darkTheme = npDark, style = settings.themeStyle, accent = if (liveColour != null) pageAccent else themeColor) {
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
@@ -595,12 +597,23 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     drawRect(Brush.verticalGradient(listOf(tint.value, Color.Transparent, Color.Transparent)))
                 },
             )
+            val daySync = settings.appearance == com.biasnil.audioforge.data.Appearance.DayCycle
+            val baseBottom = when {
+                daySync && !npDark -> androidx.compose.ui.graphics.lerp(npDayPal.tint, Color(0xFF0E2036), 0.28f)
+                daySync -> androidx.compose.ui.graphics.lerp(Color(0xFF060E1E), npDayPal.line, 0.42f)
+                !npDark -> androidx.compose.ui.graphics.lerp(Color(0xFFEEF6FC), themeColor ?: Color(0xFF5CC8FF), 0.14f)
+                else -> Color.Black
+            }
+            val topWash = if (daySync) npDayPal.rim.copy(alpha = if (npDark) 0.20f else 0.26f)
+                else if (!npDark) Color.White.copy(alpha = 0.34f)
+                else Color.Transparent
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
-                        0.40f to Color.Transparent,
-                        0.72f to Color.Black.copy(alpha = 0.72f),
-                        1f to Color.Black.copy(alpha = 0.97f),
+                        0.0f to topWash,
+                        0.42f to Color.Transparent,
+                        0.72f to baseBottom.copy(alpha = if (npDark) 0.72f else 0.56f),
+                        1f to baseBottom.copy(alpha = if (npDark) 0.94f else 0.88f),
                     ),
                 ),
             )
@@ -1372,7 +1385,10 @@ private fun rememberSeekUi(): SeekUi {
 @Composable
 private fun TimeRow(state: PlaybackState, seekUi: SeekUi, position: State<Long>) {
     val shown = seekUi.shown(position.value)
-    val pill = Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.65f)).padding(horizontal = 12.dp, vertical = 2.dp)
+    val npDay = dayBubblePalette()
+    val npDarkTime = com.biasnil.audioforge.ui.theme.isDark(LocalAppContainer.current.store.settings.collectAsStateWithLifecycle().value.appearance)
+    val pillBg = if (npDarkTime) Color.Black.copy(alpha = 0.52f) else androidx.compose.ui.graphics.lerp(Color.Black, npDay.line, 0.45f).copy(alpha = 0.42f)
+    val pill = Modifier.clip(RoundedCornerShape(50)).background(pillBg).padding(horizontal = 12.dp, vertical = 2.dp)
     Row(
         Modifier
             .fillMaxWidth()
@@ -1883,7 +1899,7 @@ private fun Extras(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(30.dp))
-            .background(Color.Black.copy(alpha = 0.6f))
+            .background(if (com.biasnil.audioforge.ui.theme.isDark(LocalAppContainer.current.store.settings.collectAsStateWithLifecycle().value.appearance)) Color.Black.copy(alpha = 0.50f) else androidx.compose.ui.graphics.lerp(Color(0xFF102438), dayBubblePalette().line, 0.45f).copy(alpha = 0.42f))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

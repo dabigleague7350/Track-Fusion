@@ -103,10 +103,9 @@ private val PAGES: List<Pair<String, List<Opt>>> = listOf(
                 extraLook = p.extraLook,
             )
         },
-        Opt("Appearance", listOf("System", "Light", "Dark"), { appearance.ordinal }) { copy(appearance = Appearance.entries[it]) },
-        Opt("Time of day", DAY_PHASES, { timeOfDayMode.coerceIn(0, 7) }) {
-            TimeOfDayState.selectedMode = it
-            copy(timeOfDayMode = it)
+        Opt("Appearance", listOf("System", "Light", "Dark", "Day cycle"), { appearance.ordinal }) {
+            TimeOfDayState.selectedMode = 0
+            copy(appearance = Appearance.entries[it], timeOfDayMode = 0)
         },
         Opt("Look", LOOKS.map { it.first }, {
             val look = if (ecoLook) 3 else if (aquaLook) 2 else if (frutigerAero) 1 else 0
@@ -165,6 +164,10 @@ internal fun FirstRunSetupWizard(
     var picks by rememberSaveable { mutableStateOf(listOf<Pair<Int, Int>>()) }
     val all = remember { PAGES.flatMap { it.second } }
     fun withPicks(base: AppSettings) = picks.fold(base) { s, (o, i) -> all[o].write(s, i) }
+    fun setOpt(label: String, value: Int) {
+        val idx = all.indexOfFirst { it.title == label }
+        if (idx >= 0) picks = picks.filterNot { it.first == idx } + (idx to value)
+    }
     val draft = withPicks(initial)
     val accent = Color(draft.accentColor)
     val last = PAGES.size + 2 // 0 hero, 1 language, 2..5 steps, 6 done
@@ -265,62 +268,117 @@ internal fun FirstRunSetupWizard(
                     label = "wizardStep",
                 ) { currentPage ->
                     when (currentPage) {
-                        0 -> Column(
-                            Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Box(
-                                Modifier
-                                    .size(124.dp)
-                                    .graphicsLayer {
-                                        scaleX = glow
-                                        scaleY = glow
-                                    }
-                                    .clip(CircleShape)
-                                    .background(
-                                        Brush.radialGradient(
-                                            listOf(accent.copy(alpha = 0.85f), Color(0xFF10395C).copy(alpha = 0.72f), Color(0xFF071626)),
-                                        ),
-                                    )
-                                    .border(2.dp, Color.White.copy(alpha = 0.48f), CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(AppIcons.Play, contentDescription = null, tint = Color.White, modifier = Modifier.size(54.dp))
-                            }
-                            Spacer(Modifier.height(26.dp))
-                            Text(
-                                "Track Fusion",
-                                color = Color.White,
-                                fontSize = 36.sp,
-                                fontWeight = FontWeight.Black,
-                                textAlign = TextAlign.Center,
+                        0 -> {
+                            var previewIdx by remember { mutableIntStateOf(0) }
+                            val featureActions = listOf(
+                                Triple(AppIcons.Palette, "Themes", 2),
+                                Triple(AppIcons.Movie, "Wallpapers", 3),
+                                Triple(AppIcons.Waveform, "Sound Studio", 4),
+                                Triple(AppIcons.Gamepad, "Rhythm", 4),
+                                Triple(AppIcons.Moon, "Day cycle", 2),
                             )
-                            Spacer(Modifier.height(22.dp))
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                            Column(
+                                Modifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
                             ) {
-                                listOf(
-                                    AppIcons.Palette to "Themes",
-                                    AppIcons.Movie to "Wallpapers",
-                                    AppIcons.Waveform to "Waveform",
-                                    AppIcons.Gamepad to "Games",
-                                    AppIcons.Emulator to "Cores",
-                                ).forEach { (icon, lbl) ->
-                                    Row(
+                                // Interactive concentric Aero glass orb: tapping plays sound & cycles accent preview!
+                                Box(contentAlignment = Alignment.Center) {
+                                    Box(
                                         Modifier
-                                            .clip(RoundedCornerShape(50))
-                                            .background(Color.White.copy(alpha = 0.10f))
-                                            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
-                                            .clickable { AeroSounds.play(AeroSounds.Kind.Tap) }
-                                            .padding(horizontal = 14.dp, vertical = 9.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
+                                            .size(172.dp)
+                                            .graphicsLayer {
+                                                scaleX = glow * 1.05f
+                                                scaleY = glow * 1.05f
+                                            }
+                                            .clip(CircleShape)
+                                            .border(1.5.dp, dayBubblePalette().rim.copy(alpha = 0.26f), CircleShape),
+                                    )
+                                    Box(
+                                        Modifier
+                                            .size(144.dp)
+                                            .graphicsLayer {
+                                                scaleX = 0.96f + (glow - 0.85f) * 0.35f
+                                                scaleY = 0.96f + (glow - 0.85f) * 0.35f
+                                            }
+                                            .clip(CircleShape)
+                                            .border(1.5.dp, Color.White.copy(alpha = 0.32f), CircleShape),
+                                    )
+                                    Box(
+                                        Modifier
+                                            .size(116.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                Brush.radialGradient(
+                                                    listOf(
+                                                        androidx.compose.ui.graphics.lerp(accent, Color.White, 0.30f),
+                                                        accent.copy(alpha = 0.78f),
+                                                        Color(0xFF0A243F),
+                                                    ),
+                                                ),
+                                            )
+                                            .border(2.dp, Color.White.copy(alpha = 0.72f), CircleShape)
+                                            .clickable {
+                                                val nextDay = (TimeOfDayState.selectedMode % 7) + 1
+                                                TimeOfDayState.selectedMode = nextDay
+                                                AeroSounds.playDayShift(nextDay)
+                                                previewIdx = (previewIdx + 1) % ACCENTS.size
+                                                setOpt("Accent", previewIdx)
+                                            },
+                                        contentAlignment = Alignment.Center,
                                     ) {
-                                        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-                                        Text(lbl, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                        Icon(AppIcons.Play, contentDescription = null, tint = Color.White, modifier = Modifier.size(50.dp))
+                                    }
+                                }
+                                Spacer(Modifier.height(22.dp))
+                                Text(
+                                    "Track Fusion",
+                                    color = Color.White,
+                                    fontSize = 38.sp,
+                                    fontWeight = FontWeight.Black,
+                                    textAlign = TextAlign.Center,
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "Tap orb to preview sky & colour",
+                                    color = Color.White.copy(alpha = 0.68f),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                                Spacer(Modifier.height(22.dp))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                                ) {
+                                    featureActions.forEach { (icon, lbl, targetStep) ->
+                                        Row(
+                                            Modifier
+                                                .clip(RoundedCornerShape(50))
+                                                .background(
+                                                    Brush.horizontalGradient(
+                                                        listOf(accent.copy(alpha = 0.24f), Color.White.copy(alpha = 0.10f)),
+                                                    ),
+                                                )
+                                                .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(50))
+                                                .clickable {
+                                                    if (lbl == "Day cycle") {
+                                                        val nextPhase = (TimeOfDayState.selectedMode % 7) + 1
+                                                        TimeOfDayState.selectedMode = nextPhase
+                                                        AeroSounds.playDayShift(nextPhase)
+                                                        setOpt("Appearance", Appearance.DayCycle.ordinal)
+                                                    } else {
+                                                        AeroSounds.play(AeroSounds.Kind.PageOpen)
+                                                        page = targetStep.coerceIn(0, last)
+                                                    }
+                                                }
+                                                .padding(horizontal = 15.dp, vertical = 10.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                            Text(lbl, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                        }
                                     }
                                 }
                             }
@@ -378,7 +436,7 @@ internal fun FirstRunSetupWizard(
                                             fontSize = 16.sp,
                                         )
                                         Text(
-                                            DAY_PHASES[draft.timeOfDayMode.coerceIn(0, 7)],
+                                            listOf("System", "Light", "Dark", "Day cycle")[draft.appearance.ordinal.coerceIn(0, 3)],
                                             color = accent,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 13.sp,
@@ -453,7 +511,7 @@ internal fun FirstRunSetupWizard(
                     Spacer(Modifier.weight(1f))
                     if (page < last) {
                         TextButton(onClick = { AeroSounds.play(AeroSounds.Kind.PageOpen); page = last }) {
-                            Text(stringResource(R.string.setup_skip_to_end), color = Color.White.copy(alpha = 0.72f))
+                            Text("Skip", color = Color.White.copy(alpha = 0.72f))
                         }
                     }
                     Button(

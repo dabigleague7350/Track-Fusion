@@ -37,7 +37,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * One-tap batch NoteMap analyzer for an album so every song is ready immediately
- * for rhythm games, synced wallpapers, and emulator soundtrack pairing.
+ * for rhythm games, synced wallpapers, and Sound Studio.
  */
 @Composable
 fun AnalyzeWholeAlbumBar(

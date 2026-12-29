@@ -45,6 +45,9 @@ data class ShowcaseVideo(
  * tapping Preview uses the app's own WebView overlay, not an external browser or YouTube app.
  */
 object ShowcaseSearchRepository {
+    private const val SEARCH_CACHE_TTL_MS = 10 * 60_000L
+    private val searchCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<ShowcaseVideo>>>()
+
     /**
      * Searches YouTube and Internet Archive together. Results are balanced so Archive stays visible even when
      * YouTube works; the Piped and Invidious mirrors are used only to fill gaps when the primary sources return
@@ -54,6 +57,10 @@ object ShowcaseSearchRepository {
         val clean = query.trim()
         require(clean.isNotEmpty()) { "Enter a song or level to search for." }
         val wanted = limit.coerceIn(1, 20)
+        val cacheKey = "${clean.lowercase()}:$wanted"
+        searchCache[cacheKey]?.let { (at, cached) ->
+            if (System.currentTimeMillis() - at < SEARCH_CACHE_TTL_MS && cached.isNotEmpty()) return@coroutineScope cached
+        }
         val fetchLimit = maxOf(wanted, 15)
         val youtubeJob = async {
             try { Result.success(searchYoutube(clean, 20)) }
@@ -86,31 +93,33 @@ object ShowcaseSearchRepository {
         addAll(archiveRanked)
         addAll(youtubeRanked)
 
-        // Mirrors are fallback sources for YouTube; source + ID dedupes the same video across mirrors.
-        for (host in PIPED_HOSTS) {
-            if (results.size >= wanted) break
-            try {
-                addAll(rankForQuery(clean, searchPiped(host, clean, fetchLimit), wanted))
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                failures += e
+        // Race fallback mirrors concurrently so dead hosts never stall the search.
+        if (results.size < wanted) {
+            val pipedJobs = PIPED_HOSTS.map { host ->
+                async {
+                    try { searchPiped(host, clean, fetchLimit) }
+                    catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: Exception) { emptyList() }
+                }
             }
-        }
-        for (host in INVIDIOUS_HOSTS) {
-            if (results.size >= wanted) break
-            try {
-                addAll(rankForQuery(clean, searchInvidious(host, clean, fetchLimit), wanted))
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                failures += e
+            val invJobs = INVIDIOUS_HOSTS.map { host ->
+                async {
+                    try { searchInvidious(host, clean, fetchLimit) }
+                    catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: Exception) { emptyList() }
+                }
+            }
+            (pipedJobs + invJobs).forEach { job ->
+                val list = job.await()
+                if (list.isNotEmpty()) addAll(rankForQuery(clean, list, wanted))
             }
         }
         if (results.isEmpty() && failures.isNotEmpty()) {
             throw IOException("Video search is unreachable right now (${failures.first().message}). Check the connection and try again.")
         }
-        results.values.take(wanted)
+        val finalList = results.values.take(wanted)
+        if (finalList.isNotEmpty()) searchCache[cacheKey] = System.currentTimeMillis() to finalList
+        finalList
     }
 
     /** Prefer titles that contain the searched game/song words; drop obvious unrelated results. */
@@ -158,8 +167,8 @@ object ShowcaseSearchRepository {
             "&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=runtime&rows=" +
             limit.coerceIn(1, 20) + "&output=json"
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 8_000
-            readTimeout = 12_000
+            connectTimeout = 4_500
+            readTimeout = 7_500
             setRequestProperty("User-Agent", "TrackFusion/1.0")
         }
         try {
@@ -200,14 +209,14 @@ object ShowcaseSearchRepository {
         }
     }
 
-    private val PIPED_HOSTS = listOf("https://pipedapi.kavin.rocks", "https://pipedapi.adminforge.de", "https://api.piped.private.coffee")
-    private val INVIDIOUS_HOSTS = listOf("https://inv.nadeko.net", "https://yewtu.be", "https://invidious.nerdvpn.de")
+    private val PIPED_HOSTS = listOf("https://api.piped.private.coffee", "https://pipedapi.kavin.rocks", "https://pipedapi.adminforge.de", "https://pipedapi.darkness.services")
+    private val INVIDIOUS_HOSTS = listOf("https://inv.nadeko.net", "https://invidious.nerdvpn.de", "https://yewtu.be", "https://invidious.jing.rocks")
 
     private suspend fun searchInvidious(host: String, clean: String, limit: Int): List<ShowcaseVideo> = withContext(Dispatchers.IO) {
         val address = "$host/api/v1/search?q=" + URLEncoder.encode(clean, "UTF-8") + "&type=video"
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 7_000
-            readTimeout = 10_000
+            connectTimeout = 4_000
+            readTimeout = 6_500
             setRequestProperty("User-Agent", "TrackFusion/1.0 (Android)")
         }
         try {
@@ -235,8 +244,8 @@ object ShowcaseSearchRepository {
 
     private suspend fun searchPiped(host: String, clean: String, limit: Int): List<ShowcaseVideo> = withContext(Dispatchers.IO) {
         val connection = (URL("$host/search?q=" + URLEncoder.encode(clean, "UTF-8") + "&filter=videos").openConnection() as HttpURLConnection).apply {
-            connectTimeout = 7_000
-            readTimeout = 10_000
+            connectTimeout = 4_000
+            readTimeout = 6_500
             setRequestProperty("User-Agent", "TrackFusion/1.0")
         }
         try {
@@ -263,8 +272,8 @@ object ShowcaseSearchRepository {
     /** YouTube's JSON search, the one its website calls: no key and no page to scrape. Also used by the song search. */
     suspend fun searchYoutube(clean: String, limit: Int): List<ShowcaseVideo> = withContext(Dispatchers.IO) {
         val connection = (URL("https://www.youtube.com/youtubei/v1/search?prettyPrint=false").openConnection() as HttpURLConnection).apply {
-            connectTimeout = 9_000
-            readTimeout = 12_000
+            connectTimeout = 5_000
+            readTimeout = 8_000
             requestMethod = "POST"
             doOutput = true
             setRequestProperty("Content-Type", "application/json")

@@ -79,7 +79,7 @@ fun CleanScreenOverlay() {
             Surface(
                 shape = CircleShape,
                 color = accent.copy(alpha = if (on) 0.92f else 0.78f),
-                contentColor = onAccent,
+                contentColor = Color.White,
                 shadowElevation = if (on) 6.dp else 0.dp,
                 modifier = Modifier
                     .size(46.dp)
@@ -107,10 +107,10 @@ fun CleanScreenOverlay() {
                                 .width(20.dp)
                                 .height(3.dp)
                                 .clip(RoundedCornerShape(50))
-                                .background(onAccent),
+                                .background(Color.White),
                         )
                     } else {
-                        Icon(AppIcons.Fullscreen, contentDescription = "Clear mode", modifier = Modifier.size(22.dp), tint = onAccent)
+                        Icon(AppIcons.Fullscreen, contentDescription = "Clear mode", modifier = Modifier.size(22.dp), tint = Color.White)
                     }
                 }
             }

@@ -761,7 +761,7 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
     val settings by container.store.settings.collectAsStateWithLifecycle()
     val playback by container.playback.state.collectAsStateWithLifecycle()
     Box(modifier) {
-        TimeOfDayState.selectedMode = settings.timeOfDayMode
+        TimeOfDayState.selectedMode = if (settings.appearance == com.biasnil.audioforge.data.Appearance.DayCycle) settings.timeOfDayMode else 0
         // Every look follows the user's Light / Dark / System appearance, including Aurora and Dark Aero.
         val light = !com.biasnil.audioforge.ui.theme.isDark(settings.appearance)
         val veil = glassVeil(light, settings.pureBlack)
@@ -772,7 +772,7 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
         // Plain main background: with an own colour (custom, Material You, or the cover's) it is a soft gradient of that colour.
         val ownColour = settings.colourStyle != ColourStyle.AudioForge || (settings.coverColours && !BeatBubbles.gameMode && current != null && !current.isRadio)
         // Decorative scenery uses the same selected accent, not a hard-coded blue, whenever the look has its own colour.
-        val tint: androidx.compose.ui.graphics.Color? = if (settings.skyTint || ownColour) accent else null
+        val tint: androidx.compose.ui.graphics.Color? = if (settings.skyTint) accent else null
         when {
             // Original rich animated themes with clean Light and Dark support (no flat overlay wash).
             settings.ecoLook -> EcoBackground(light = light, veil = veil, tint = tint)
@@ -898,7 +898,6 @@ private fun PageContent(page: Page, onOpenPage: (Page) -> Unit, onBack: () -> Un
         Page.Terms -> TermsPage(onBack = onBack)
         Page.Privacy -> PrivacyPage(onBack = onBack)
         Page.Acknowledgements -> AcknowledgementsPage(onBack = onBack, onOpenPage = onOpenPage)
-        Page.RomsLegal -> RomsLegalPage(onBack = onBack)
         is Page.LicenseText -> LicenseTextPage(page.id, onBack = onBack)
         is Page.MediaTracks -> MediaTracksPage(page.entryId, page.newUri, onBack = onBack)
         is Page.PodcastShow -> PodcastShowPage(page.name, onBack = onBack)
@@ -907,7 +906,7 @@ private fun PageContent(page: Page, onOpenPage: (Page) -> Unit, onBack: () -> Un
         Page.BeatTiles -> BeatCascadePage(onBack = onBack)
         Page.BeatCatch -> BubbleOrbitPage(onBack = onBack)
         Page.GameHub -> GameHubPage(onBack = onBack, onOpenGame = onOpenPage)
-        Page.EmulatorCores -> EmulatorCoresPage(onBack = onBack, onOpenPage = onOpenPage)
+        Page.SoundStudio -> SoundStudioPage(onBack = onBack, onOpenPage = onOpenPage)
         Page.ListeningStats -> ListeningStatsPage(onBack = onBack)
         Page.CleanUpNames -> CleanUpNamesPage(onBack = onBack)
         Page.LeftOutByLength -> LeftOutByLengthPage(onBack = onBack)
@@ -1207,7 +1206,7 @@ private fun MoreList(tabs: List<LibraryTab>, onOpen: (LibraryTab) -> Unit, onOpe
         }
     val core = pages + moreSettingsEntries(onOpenPage) +
         extra("page-Games", "Rhythm games", "", AppIcons.Gamepad, Page.GameHub) +
-        extra("page-EmulatorCores", "Emulator Cores", "", AppIcons.Emulator, Page.EmulatorCores)
+        extra("page-SoundStudio", "Sound Studio", "", AppIcons.Waveform, Page.SoundStudio)
     val uneven = core.count { MorePageLayout.sectionKey(it.key) == "discover" } % 2 == 1
     val withStats = if (uneven) core + extra("page-Stats", "Listening stats", "", AppIcons.MusicNote, Page.ListeningStats) else core
     val entries = withStats

@@ -252,9 +252,7 @@ private fun ExtrasSettings(onOpenPage: (Page) -> Unit) {
     SettingsGroup {
         SettingsLinkRow("Rhythm Games") { onOpenPage(Page.GameHub) }
         SettingsGroupDivider()
-        SettingsLinkRow("Emulator Cores") { onOpenPage(Page.EmulatorCores) }
-        SettingsGroupDivider()
-        SettingsLinkRow("ROMs Legal Notice") { onOpenPage(Page.RomsLegal) }
+        SettingsLinkRow("Sound Studio") { onOpenPage(Page.SoundStudio) }
     }
 
     SettingsGroupLabel("Best run")
@@ -538,44 +536,84 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
         val options = Appearance.entries
         SettingsSegments(
             options = options.map { option ->
-                stringResource(
-                    when (option) {
-                        Appearance.System -> R.string.settings_appearance_system
-                        Appearance.Light -> R.string.settings_appearance_light
-                        Appearance.Dark -> R.string.settings_appearance_dark
-                    }
-                )
+                when (option) {
+                    Appearance.System -> stringResource(R.string.settings_appearance_system)
+                    Appearance.Light -> stringResource(R.string.settings_appearance_light)
+                    Appearance.Dark -> stringResource(R.string.settings_appearance_dark)
+                    Appearance.DayCycle -> "Day cycle"
+                }
             },
             selected = options.indexOf(settings.appearance),
-            onSelect = { i -> store.update { it.copy(appearance = options[i]) } },
+            onSelect = { i ->
+                val next = options[i]
+                if (next == Appearance.DayCycle) {
+                    TimeOfDayState.selectedMode = 0
+                    store.update { it.copy(appearance = next, timeOfDayMode = 0) }
+                    AeroSounds.playDayShift(currentDayPhase())
+                } else {
+                    TimeOfDayState.selectedMode = 0
+                    store.update { it.copy(appearance = next) }
+                }
+            },
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
-    }
-    SettingAnchor("appearance.time_of_day") {
-        val labels = listOf("Auto", "Dawn", "Morning", "Midday", "Afternoon", "Sunset", "Evening", "Night")
-        Text(
-            text = "Time of day: ${labels[settings.timeOfDayMode.coerceIn(0, 7)]}",
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        )
-        androidx.compose.foundation.layout.Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            labels.forEachIndexed { idx, label ->
-                val picked = settings.timeOfDayMode == idx
-                androidx.compose.material3.FilterChip(
-                    selected = picked,
-                    onClick = {
-                        AeroSounds.playDayShift(idx)
-                        TimeOfDayState.selectedMode = idx
-                        store.update { it.copy(timeOfDayMode = idx) }
-                    },
-                    label = { Text(label, maxLines = 1) },
+        if (settings.appearance == Appearance.DayCycle) {
+            val phase = currentDayPhase()
+            val names = listOf("Auto", "Dawn", "Morning", "Midday", "Afternoon", "Sunset", "Evening", "Night")
+            val pal = dayBubblePalette(phase)
+            val isManual = settings.timeOfDayMode > 0
+            val phaseLabel = if (isManual) names[settings.timeOfDayMode.coerceIn(1, 7)] else "Auto · ${names[phase.coerceIn(1, 7)]}"
+            val horizon = when (phase) {
+                1 -> listOf(androidx.compose.ui.graphics.Color(0xFF4F4680), androidx.compose.ui.graphics.Color(0xFFFFA996))
+                2 -> listOf(androidx.compose.ui.graphics.Color(0xFF2B8ED9), androidx.compose.ui.graphics.Color(0xFFFFE1A8))
+                3 -> listOf(androidx.compose.ui.graphics.Color(0xFF159CE0), androidx.compose.ui.graphics.Color(0xFF96ECFF))
+                4 -> listOf(androidx.compose.ui.graphics.Color(0xFF3E78BA), androidx.compose.ui.graphics.Color(0xFFFFC178))
+                5 -> listOf(androidx.compose.ui.graphics.Color(0xFF5D2D6E), androidx.compose.ui.graphics.Color(0xFFFF7A6B))
+                6 -> listOf(androidx.compose.ui.graphics.Color(0xFF1E295E), androidx.compose.ui.graphics.Color(0xFF6B77D8))
+                else -> listOf(androidx.compose.ui.graphics.Color(0xFF0A142E), androidx.compose.ui.graphics.Color(0xFF2B4B8E))
+            }
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(horizon))
+                    .border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.42f), androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                    .clickable {
+                        val nextPhase = (phase % 7) + 1
+                        AeroSounds.playDayShift(nextPhase)
+                        TimeOfDayState.selectedMode = nextPhase
+                        store.update { it.copy(timeOfDayMode = nextPhase) }
+                    }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(if (phase >= 6) androidx.compose.ui.graphics.Color(0xFFE6EEFF) else pal.popGlow),
                 )
+                Column(Modifier.weight(1f)) {
+                    Text(phaseLabel, color = androidx.compose.ui.graphics.Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text(
+                        if (isManual) "Tap to preview next · Reset below" else "Tap to preview sky phases live",
+                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.80f),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+                if (isManual) {
+                    androidx.compose.material3.TextButton(
+                        onClick = {
+                            AeroSounds.playDayShift(0)
+                            TimeOfDayState.selectedMode = 0
+                            store.update { it.copy(timeOfDayMode = 0) }
+                        },
+                    ) {
+                        Text("Auto", color = androidx.compose.ui.graphics.Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    }
+                }
             }
         }
     }
@@ -649,30 +687,24 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
         }
         SettingsRowDivider()
         val bubblesAvailable = lookIndex != 0 && !metro
-        SettingAnchor("appearance.bubbles") {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    "Background bubbles",
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (bubblesAvailable) 1f else 0.55f),
-                )
-                SettingsSegments(
-                    options = listOf("Off", "Calm", "Classic"),
-                    selected = settings.bubbleLook,
-                    enabled = bubblesAvailable,
-                    onSelect = { i -> store.update { it.copy(bubbleLook = i) } },
-                )
-                Text(
-                    text = when {
-                        lookIndex == 0 -> "The Classic look has no bubbles"
-                        metro -> "The Metro look has no bubbles"
-                        else -> "Popped: ${AeroBubbles.total}, golden: ${AeroBubbles.goldenCount} (1 pop in 100)"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        if (bubblesAvailable) {
+            SettingAnchor("appearance.bubbles") {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Background bubbles")
+                    SettingsSegments(
+                        options = listOf("Off", "Calm", "Classic"),
+                        selected = settings.bubbleLook,
+                        onSelect = { i -> store.update { it.copy(bubbleLook = i) } },
+                    )
+                    Text(
+                        text = "Popped: ${AeroBubbles.total}, golden: ${AeroBubbles.goldenCount} (1 in 100)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
+            SettingsRowDivider()
         }
-        SettingsRowDivider()
         SettingAnchor("appearance.ui_sounds") {
             SettingsSwitchRow(
                 label = "Interface sounds",
@@ -690,33 +722,25 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
                 onCheckedChange = { on -> store.update { it.copy(coverColours = on) } },
             )
         }
-        // Sits right under the switch it depends on.
-        SettingAnchor("appearance.colourful_background") {
-            SettingsSwitchRow(
-                label = "Colourful background",
-                checked = settings.colourfulBackground,
-                enabled = settings.coverColours && lookIndex == 0,
-                note = when {
-                    lookIndex != 0 -> "Only for the Classic look"
-                    !settings.coverColours -> "Needs Colours follow the cover"
-                    else -> null
-                },
-                onCheckedChange = { on -> store.update { it.copy(colourfulBackground = on) } },
-            )
+        if (lookIndex == 0 && settings.coverColours) {
+            SettingsRowDivider()
+            SettingAnchor("appearance.colourful_background") {
+                SettingsSwitchRow(
+                    label = "Colourful background",
+                    checked = settings.colourfulBackground,
+                    onCheckedChange = { on -> store.update { it.copy(colourfulBackground = on) } },
+                )
+            }
         }
-        SettingsRowDivider()
-        SettingAnchor("appearance.sky_tint") {
-            SettingsSwitchRow(
-                label = "Tint the sky with the colours",
-                checked = settings.skyTint,
-                enabled = lookIndex != 0 && !metro,
-                note = when {
-                    lookIndex == 0 -> "The Classic look has no sky"
-                    metro -> "Metro keeps its own colours"
-                    else -> null
-                },
-                onCheckedChange = { on -> store.update { it.copy(skyTint = on) } },
-            )
+        if (lookIndex != 0 && !metro) {
+            SettingsRowDivider()
+            SettingAnchor("appearance.sky_tint") {
+                SettingsSwitchRow(
+                    label = "Tint the sky with the colours",
+                    checked = settings.skyTint,
+                    onCheckedChange = { on -> store.update { it.copy(skyTint = on) } },
+                )
+            }
         }
     }
 

@@ -85,6 +85,7 @@ fun isDark(appearance: Appearance): Boolean = when (appearance) {
     Appearance.System -> isSystemInDarkTheme()
     Appearance.Light -> false
     Appearance.Dark -> true
+    Appearance.DayCycle -> com.biasnil.audioforge.ui.isNightPhase()
 }
 
 @Composable

@@ -74,8 +74,9 @@ fun GameHubPage(onBack: () -> Unit, onOpenGame: (Page) -> Unit) {
                 )
             }
             HubGame.values().forEach { game ->
-                HubCard(game, ink, Modifier.weight(1f, fill = false).height(132.dp)) { onOpenGame(game.page) }
+                HubCard(game, ink, Modifier.weight(1f, fill = false).height(118.dp)) { onOpenGame(game.page) }
             }
+            SoundStudioHubCard(ink, Modifier.weight(1f, fill = false).height(104.dp)) { onOpenGame(Page.SoundStudio) }
         }
     }
 }
@@ -110,16 +111,9 @@ fun MinigamesSheet(onDismiss: () -> Unit, onOpenGame: (Page) -> Unit) {
                         onOpenGame(game.page)
                     }
                 }
-                Text(
-                    "Emulator Cores",
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-                EmulatorHubCard(Color.White, Modifier.height(86.dp)) {
+                SoundStudioHubCard(Color.White, Modifier.height(86.dp)) {
                     onDismiss()
-                    onOpenGame(Page.EmulatorCores)
+                    onOpenGame(Page.SoundStudio)
                 }
             }
         }
@@ -199,14 +193,14 @@ private fun HubArt(game: HubGame, tint: Color, modifier: Modifier) {
 }
 
 
-/** Separate Emulator Cores launcher card styled to match the Rhythm Game HubCard artwork. */
+/** Native Sound Studio launcher card styled to match the Rhythm Game HubCard artwork. */
 @Composable
-private fun EmulatorHubCard(ink: Color, modifier: Modifier, onClick: () -> Unit) {
-    val tint = lerp(Color(0xFF0EA5E9), MaterialTheme.colorScheme.primary, 0.32f)
+private fun SoundStudioHubCard(ink: Color, modifier: Modifier, onClick: () -> Unit) {
+    val tint = lerp(Color(0xFF06B6D4), MaterialTheme.colorScheme.primary, 0.35f)
     val shape = RoundedCornerShape(28.dp)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val press by animateFloatAsState(if (pressed) 0.96f else 1f, MotionTokens.pressSpring(), label = "emuHubPress")
+    val press by animateFloatAsState(if (pressed) 0.96f else 1f, MotionTokens.pressSpring(), label = "studioHubPress")
     Row(
         modifier
             .fillMaxWidth()
@@ -215,7 +209,7 @@ private fun EmulatorHubCard(ink: Color, modifier: Modifier, onClick: () -> Unit)
                 scaleY = press
             }
             .clip(shape)
-            .background(Brush.horizontalGradient(listOf(tint.copy(alpha = 0.58f), Color(0xFF1A2238).copy(alpha = 0.45f))))
+            .background(Brush.horizontalGradient(listOf(tint.copy(alpha = 0.56f), Color(0xFF0C223A).copy(alpha = 0.42f))))
             .border(1.5.dp, Color.White.copy(alpha = 0.38f), shape)
             .clickable(interaction, indication = null) {
                 AeroSounds.play(AeroSounds.Kind.Tap)
@@ -225,71 +219,46 @@ private fun EmulatorHubCard(ink: Color, modifier: Modifier, onClick: () -> Unit)
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        EmulatorHubArt(tint, Modifier.size(72.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Emulator Cores", color = ink, fontSize = 19.sp, fontWeight = FontWeight.Black, maxLines = 1)
+        SoundStudioHubArt(tint, Modifier.size(72.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("Sound Studio", color = ink, fontSize = 19.sp, fontWeight = FontWeight.Black, maxLines = 1)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf("NES", "SNES", "N64", "GBA").forEach { tag ->
+                listOf("Mixer", "Visualizer", "BPM").forEach { tag ->
                     Text(
                         tag,
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = Color.White.copy(alpha = 0.90f),
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color.Black.copy(alpha = 0.35f))
+                            .background(Color.Black.copy(alpha = 0.32f))
                             .padding(horizontal = 5.dp, vertical = 1.5.dp),
                     )
                 }
             }
         }
         Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-            Icon(AppIcons.Play, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+            Icon(AppIcons.Waveform, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
         }
     }
 }
 
-/** Stylized retro console cartridge + D-pad + ABXY thumbnail matching [HubArt]. */
+/** Stylized live audio wavebars thumbnail matching [HubArt]. */
 @Composable
-private fun EmulatorHubArt(tint: Color, modifier: Modifier) {
-    Canvas(modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xFF0E1626))) {
+private fun SoundStudioHubArt(tint: Color, modifier: Modifier) {
+    Canvas(modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xFF0A1626))) {
         val u = size.minDimension
-        // Subtle CRT scanlines
-        for (y in 1..6) {
+        val heights = floatArrayOf(0.28f, 0.56f, 0.38f, 0.72f, 0.46f, 0.62f, 0.30f)
+        val step = u / (heights.size + 1)
+        heights.forEachIndexed { idx, frac ->
+            val x = step * (idx + 1)
+            val half = u * frac * 0.42f
             drawLine(
-                tint.copy(alpha = 0.14f),
-                Offset(0f, u * y / 7f),
-                Offset(u, u * y / 7f),
-                u * 0.015f,
+                color = lerp(tint, Color.White, idx / heights.size.toFloat() * 0.5f),
+                start = Offset(x, u * 0.5f - half),
+                end = Offset(x, u * 0.5f + half),
+                strokeWidth = u * 0.065f,
             )
         }
-        // Cartridge body
-        drawRoundRect(
-            color = Color(0xFF1F2A44),
-            topLeft = Offset(u * 0.18f, u * 0.14f),
-            size = androidx.compose.ui.geometry.Size(u * 0.64f, u * 0.44f),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(u * 0.08f, u * 0.08f),
-        )
-        // Label strip glow
-        drawRoundRect(
-            brush = Brush.horizontalGradient(listOf(tint, Color(0xFF7C4DFF))),
-            topLeft = Offset(u * 0.25f, u * 0.21f),
-            size = androidx.compose.ui.geometry.Size(u * 0.50f, u * 0.22f),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(u * 0.05f, u * 0.05f),
-        )
-        // Handheld controller bar
-        drawRoundRect(
-            color = Color(0xFF283552),
-            topLeft = Offset(u * 0.10f, u * 0.56f),
-            size = androidx.compose.ui.geometry.Size(u * 0.80f, u * 0.30f),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(u * 0.15f, u * 0.15f),
-        )
-        // D-pad cross
-        drawRect(Color.White.copy(alpha = 0.9f), Offset(u * 0.22f, u * 0.68f), androidx.compose.ui.geometry.Size(u * 0.18f, u * 0.06f))
-        drawRect(Color.White.copy(alpha = 0.9f), Offset(u * 0.28f, u * 0.62f), androidx.compose.ui.geometry.Size(u * 0.06f, u * 0.18f))
-        // ABXY glowing buttons
-        drawCircle(Color(0xFFFF5E8A), u * 0.048f, Offset(u * 0.72f, u * 0.66f))
-        drawCircle(Color(0xFFFFD166), u * 0.048f, Offset(u * 0.80f, u * 0.74f))
-        drawCircle(tint, u * 0.048f, Offset(u * 0.64f, u * 0.74f))
     }
 }

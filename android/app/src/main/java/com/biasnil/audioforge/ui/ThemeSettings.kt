@@ -220,83 +220,8 @@ fun ThemeSettings() {
         }
         // Description removed.
     }
-
-    SettingAnchor("appearance.custom_accent") {
-        ThemeGroupLabel("Any colour")
-        // Hue and opacity write the same accentColor as the swatches, so the theme uses the selected colour.
-        var hsv by remember { mutableStateOf(hsvOf(settings.accentColor)) }
-        var opacity by remember { mutableStateOf(android.graphics.Color.alpha(settings.accentColor) / 255f) }
-        LaunchedEffect(settings.accentColor) {
-            val now = hsvOf(settings.accentColor)
-            if (kotlin.math.abs(now[0] - hsv[0]) > 1f || kotlin.math.abs(now[1] - hsv[1]) > 0.02f) hsv = now
-            opacity = android.graphics.Color.alpha(settings.accentColor) / 255f
-        }
-        Column(
-            // No black cover behind the colour controls any more: a faint glass panel with a hairline, so the
-            // scenery shows through and the panel still has an edge on every look.
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color.White.copy(alpha = 0.09f))
-                .border(1.dp, readableInk().copy(alpha = 0.22f), RoundedCornerShape(18.dp))
-                .padding(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Brush.verticalGradient(listOf(Color(accentFrom(hsv, opacity)), Color(accentFrom(hsv, opacity)).copy(alpha = 0.45f))))
-                        .border(1.5.dp, Color.White.copy(alpha = 0.6f), CircleShape),
-                )
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = hueName(hsv[0]),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            // Hue: the whole wheel, drawn as a gradient under a plain slider.
-            Box(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(18.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                (0..12).map { i -> Color(android.graphics.Color.HSVToColor(floatArrayOf(i * 30f, 0.78f, 0.98f))) }
-                            )
-                        ),
-                )
-                Slider(
-                    value = hsv[0],
-                    onValueChange = { h ->
-                        hsv = floatArrayOf(h, hsv[1], hsv[2])
-                        store.update { it.copy(colourStyle = ColourStyle.Custom, accentColor = accentFrom(hsv, opacity)) }
-                    },
-                    valueRange = 0f..360f,
-                    colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.Transparent, inactiveTrackColor = Color.Transparent),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.theme_accent_transparent), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Slider(
-                    value = opacity.coerceIn(0.35f, 1f),
-                    onValueChange = { value ->
-                        opacity = value
-                        store.update { it.copy(colourStyle = ColourStyle.Custom, accentColor = accentFrom(hsv, opacity)) }
-                    },
-                    valueRange = 0.35f..1f,
-                    colors = SliderDefaults.colors(thumbColor = Color(accentFrom(hsv, opacity)), activeTrackColor = Color(accentFrom(hsv, opacity))),
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                )
-                Text(stringResource(R.string.theme_accent_opaque), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-
 }
+
 
 /** A small heading inside the theme block (the settings pages' own one is private to them). */
 @Composable

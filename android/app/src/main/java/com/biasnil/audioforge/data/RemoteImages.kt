@@ -51,8 +51,8 @@ object RemoteImages {
         return bitmap
     }
 
-    private const val CACHE_KB = 16 * 1024
-    private const val MAX_PARALLEL = 4
-    private const val TIMEOUT_MS = 10_000
-    private const val RETRY_FAILED_AFTER_MS = 10 * 60_000L
+    private const val CACHE_KB = 24 * 1024
+    private const val MAX_PARALLEL = 6
+    private const val TIMEOUT_MS = 6_500
+    private const val RETRY_FAILED_AFTER_MS = 2 * 60_000L
 }

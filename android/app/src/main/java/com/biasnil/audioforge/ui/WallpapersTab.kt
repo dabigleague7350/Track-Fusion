@@ -627,14 +627,26 @@ private fun ArchiveDownloadButton(identifier: String, onSaved: (Uri) -> Unit) {
                 stage = "Finding stream\u2026"
                 scope.launch {
                     try {
-                        val stream = com.biasnil.audioforge.data.ArchiveDownloader.streamUrl(identifier)
-                        stage = "Reading duration\u2026"
-                        val ms = withContext(Dispatchers.IO) { com.biasnil.audioforge.data.VideoTrimmer.remoteDurationMs(stream) }
-                        if (ms == null || ms < MIN_WALLPAPER_SECONDS * 1000L) {
-                            error = "This video is too short or can't be previewed. Try another result."
+                        val mirrors = com.biasnil.audioforge.data.ArchiveDownloader.streamMirrors(identifier)
+                        var pickedStream: String? = null
+                        var pickedMs: Long? = null
+                        for ((idx, candidate) in mirrors.withIndex()) {
+                            stage = if (idx == 0) "Loading preview\u2026" else "Trying mirror ${idx + 1}/${mirrors.size}\u2026"
+                            val ms = withContext(Dispatchers.IO) {
+                                runCatching { com.biasnil.audioforge.data.VideoTrimmer.remoteDurationMs(candidate) }.getOrNull()
+                            }
+                            if (ms != null && ms >= MIN_WALLPAPER_SECONDS * 1000L) {
+                                pickedStream = candidate
+                                pickedMs = ms
+                                break
+                            }
+                        }
+                        if (pickedStream == null || pickedMs == null) {
+                            error = "No working mirror responded. Tap to retry or pick another result."
                         } else {
+                            AeroSounds.playSuccess()
                             val work = java.io.File(context.cacheDir, "archive-video-" + java.util.UUID.randomUUID())
-                            WallpaperDrafts.offer(WallpaperDraft(work, work, ms, null, onSaved, stream))
+                            WallpaperDrafts.offer(WallpaperDraft(work, work, pickedMs, null, onSaved, pickedStream))
                         }
                     } catch (e: CancellationException) {
                         throw e
