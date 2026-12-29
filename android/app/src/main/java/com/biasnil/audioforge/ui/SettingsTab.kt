@@ -454,16 +454,8 @@ internal fun moreSettingsEntries(onOpenPage: (Page) -> Unit): List<MoreEntry> {
 
 /** An explanation under a setting: readable size, not the smallest text. */
 @Composable
-internal fun SettingsNote(text: String, modifier: Modifier = Modifier) {
-    // On bare scenery a note gets the same card as the options; inside a card it doesn't need one.
-    val backing = if (LocalInSettingsPanel.current) Modifier else settingsSurface()
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.then(backing).padding(horizontal = 16.dp, vertical = 8.dp),
-    )
-}
+@Suppress("UNUSED_PARAMETER")
+internal fun SettingsNote(text: String, modifier: Modifier = Modifier) = Unit
 
 /** Library numbers (as on the desktop), refresh, duplicates, listening stats. */
 @Composable

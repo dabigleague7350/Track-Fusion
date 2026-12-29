@@ -478,7 +478,7 @@ fun EmulatorCoresPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit = {}) {
                     }
                 }
 
-                else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                3 -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     item {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("Touch Controls", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)

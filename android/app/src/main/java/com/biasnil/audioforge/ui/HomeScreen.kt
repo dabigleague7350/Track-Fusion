@@ -1250,7 +1250,7 @@ private fun GenreRouletteDialog(
                     easing = CubicBezierEasing(0.16f, 1f, 0.24f, 1f),
                 ),
             ) {
-                val normalized = (((270f - value) % 360f) + 360f) % 360f
+                val normalized = (((360f - (value % 360f)) % 360f) + 360f) % 360f
                 val idx = ((normalized / sliceAngle).toInt()) % grouped.size
                 if (idx != lastSlice) {
                     lastSlice = idx

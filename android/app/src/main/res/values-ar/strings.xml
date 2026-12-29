@@ -131,10 +131,10 @@
     <string name="game_name_tiles">فقاعات المربعات</string>
     <string name="game_name_orbit">فقاعات المدار</string>
     <string name="game_name_slice">فقاعات الشرائح</string>
-    <string name="game_desc_beat">اضغط على كل فقاعة عند انغلاق حلقة الإيقاع.</string>
-    <string name="game_desc_tiles">التقط النغمات الساقطة عبر أربعة مسارات.</string>
-    <string name="game_desc_orbit">وجّه الغلاف حول الحلقة لالتقاط كل إيقاع.</string>
-    <string name="game_desc_slice">مرّر فوق النغمات أثناء تحركها مع الإيقاع.</string>
+    <string name="game_desc_beat"></string>
+    <string name="game_desc_tiles"></string>
+    <string name="game_desc_orbit"></string>
+    <string name="game_desc_slice"></string>
     <string name="game_tag_timing">التوقيت</string>
     <string name="game_tag_lanes">المسارات</string>
     <string name="game_tag_steer">التوجيه</string>
@@ -146,7 +146,7 @@
     <string name="folders_added">المجلدات المضافة</string>
     <string name="folders_none">لم تتم إضافة مجلدات.</string>
     <string name="folders_add">إضافة مجلد</string>
-    <string name="folders_explanation">يتم فحص المجلدات المضافة بما فيها المجلدات الفرعية، مثل تطبيق سطح المكتب. استخدمها للموسيقى التي لا تظهر في مكتبة الهاتف، مثل المجلدات على بطاقة SD.</string>
+    <string name="folders_explanation"></string>
     <string name="folders_internal_storage">وحدة التخزين الداخلية</string>
     <string name="playlist_name_hint">أدخل اسم قائمة التشغيل</string>
     <string name="playlist_add_tracks">إضافة مقاطع</string>
@@ -173,10 +173,10 @@
     <string name="error_cannot_play">تعذّر تشغيل %1$s</string>
     <string name="eq_preset_custom">مخصص</string>
     <string name="eq_post_gain">الكسب بعد المعادل</string>
-    <string name="eq_post_gain_explanation">المستوى العام بعد المعادل. خفّضه إذا سببت النطاقات المعززة تشويهاً في المقاطع العالية.</string>
-    <string name="settings_replaygain_explanation">يوحّد مستوى الصوت بين المقاطع باستخدام وسوم ReplayGain ‏(MP3 وFLAC وOGG وOpus وM4A).</string>
+    <string name="eq_post_gain_explanation"></string>
+    <string name="settings_replaygain_explanation"></string>
     <string name="settings_crossfade_duration">مدة التداخل: %1$d ث</string>
-    <string name="settings_lyrics_explanation">تأتي كلمات الأغاني من LRCLIB (مجاني ولا يحتاج إلى مفتاح)، ثم Musixmatch إذا أضفت مفتاح API من musixmatch.com (المفاتيح المجانية تعرض مقتطفاً فقط)، ثم من ملف .lrc أو .txt يحمل الاسم نفسه بجانب المقطع في مجلد مضاف. يُخزّن المفتاح مشفراً على هذا الهاتف.</string>
+    <string name="settings_lyrics_explanation"></string>
     <string name="settings_musixmatch_key_hint">مفتاح Musixmatch API (اختياري)</string>
     <string name="settings_musixmatch_key_clear">إزالة المفتاح</string>
     <string name="show_lyrics">كلمات الأغاني</string>
@@ -186,7 +186,7 @@
     <string name="tags_add_field">+ إضافة حقل</string>
     <string name="tags_add_field_filter">تصفية الحقول</string>
     <string name="tags_remove_field">إزالة الحقل</string>
-    <string name="tags_hint">تلميح: اضغط مطولاً على أغنية في أي قائمة لتحرير وسومها.</string>
+    <string name="tags_hint"></string>
     <string name="tags_folder_access_title">السماح بالتحرير في هذا المجلد</string>
     <string name="tags_folder_access_text">أُضيف هذا المجلد قبل أن يتمكن Track Fusion من تحرير الوسوم، لذلك لديه إذن القراءة فقط. في الشاشة التالية، اختر المجلد نفسه مرة أخرى واضغط «استخدام هذا المجلد» للسماح بحفظ الوسوم في ملفاته. يلزم ذلك مرة واحدة فقط لكل مجلد.</string>
     <string name="tags_folder_access_continue">متابعة</string>
@@ -199,7 +199,7 @@
     <string name="cover_change">تغيير الغلاف</string>
     <string name="cover_changed">تم تحديث الغلاف.</string>
     <string name="cover_error_image">تعذّرت قراءة تلك الصورة.</string>
-    <string name="wallpaper_global_explanation">يظهر خلف شاشة «قيد التشغيل» لأي أغنية لا تملك خلفية خاصة بها.</string>
+    <string name="wallpaper_global_explanation"></string>
     <string name="wallpaper_choose_video">اختيار فيديو</string>
     <string name="wallpaper_clear">مسح</string>
     <string name="wallpaper_per_song">خلفيات الأغاني</string>
@@ -218,7 +218,7 @@
 
     
     <string name="folders_phone_folders">مجلدات مكتبة الهاتف</string>
-    <string name="folders_phone_folders_explanation">أوقف مجلداً لإخفاء أغانيه، بما فيها المجلدات الفرعية. يفيد ذلك للملاحظات الصوتية والتسجيلات ونغمات الرنين في WhatsApp التي يصنفها Android كموسيقى.</string>
+    <string name="folders_phone_folders_explanation"></string>
     <string name="folders_phone_folders_none">لم يتم العثور على أغانٍ في مكتبة الهاتف بعد.</string>
     <string name="folder_hide">إخفاء المجلد «%1$s»</string>
     <string name="folder_hidden">تم إخفاء مجلد «%1$s». أظهره مرة أخرى من علامة تبويب المجلدات.</string>
@@ -335,7 +335,7 @@
     <string name="lyrics_reset">إعادة ضبط</string>
     <string name="visualizer">مؤثر بصري</string>
     <string name="settings_lyrics_lock_screen">كلمات الأغاني على شاشة القفل وAndroid Auto</string>
-    <string name="settings_lyrics_lock_screen_explanation">يعرض السطر الجاري غناؤه (الكلمات المتزامنة) بدلاً من اسم الفنان في إشعار التشغيل وعلى شاشة القفل وفي السيارة.</string>
+    <string name="settings_lyrics_lock_screen_explanation"></string>
     <string name="auto_nothing_playing">لا يوجد شيء قيد التشغيل</string>
     <string name="error_skipped">تعذّر تشغيل «%1$s» — تم تخطيه.</string>
     <string name="duplicates_find">العثور على المكررات</string>
@@ -357,7 +357,7 @@
     <string name="genre_some_done">تم اكتشاف الأنواع لـ %1$d من %2$d</string>
     <string name="genre_detected">تم الاكتشاف: %1$s</string>
     <string name="tags_fill_genre">ملء النوع الموسيقي من التحليل</string>
-    <string name="visualizer_explanation">يظهر مكان الغلاف عند الضغط على زر المؤثر البصري في شاشة «قيد التشغيل». تتبع الألوان غلاف الأغنية.</string>
+    <string name="visualizer_explanation"></string>
     <string name="visualizer_classic_bars">أشرطة كلاسيكية</string>
     <string name="visualizer_spectrum">طيف</string>
     <string name="visualizer_neon_bars">أشرطة نيون</string>
@@ -369,7 +369,7 @@
     <string name="visualizer_geometric">هندسي</string>
     <string name="visualizer_disc">أسطوانة تدور</string>
     <string name="custom_media">ملف GIF أو فيديو خاص بك</string>
-    <string name="custom_media_explanation">أثناء تشغيل المؤثر البصري، يظهر ملف GIF أو فيديو متكرر خاص بالأغنية بدلاً من النمط. وتستخدم الأغاني التي لا تملك واحداً الملف العام إذا تم تعيينه.</string>
+    <string name="custom_media_explanation"></string>
     <string name="custom_media_global">لكل الأغاني</string>
     <string name="custom_media_choose">اختيار GIF أو فيديو</string>
     <string name="custom_media_add">إضافة للأغاني المحددة</string>
@@ -383,19 +383,19 @@
     <string name="podcast_mark_played">وضع علامة «تم التشغيل»</string>
     <string name="podcast_mark_unplayed">وضع علامة «لم يتم التشغيل»</string>
     <string name="folder_podcast">بودكاست</string>
-    <string name="folders_podcast_explanation">تظهر أغاني مجلدات البودكاست في علامة تبويب البودكاست فقط، وتستأنف من موضع التوقف، ولا يتم تحليلها.</string>
+    <string name="folders_podcast_explanation"></string>
     <string name="widgets_settings_row">أدوات الشاشة الرئيسية</string>
     <string name="widgets_intro">أضف مشغلاً إلى شاشتك الرئيسية. كل الأنماط مجانية، وتعرض كل معاينة ما يتم تشغيله الآن.</string>
     <string name="widgets_background">الخلفية</string>
     <string name="widgets_background_cover">ألوان الغلاف</string>
     <string name="widgets_background_black">أسود</string>
     <string name="widgets_background_translucent">شفاف جزئياً</string>
-    <string name="widgets_background_hint">للأدوات التي تضيفها من هنا. لتغيير أداة موجودة على الشاشة الرئيسية، اضغط مطولاً عليها وافتح إعداداتها.</string>
+    <string name="widgets_background_hint"></string>
     <string name="widgets_add">إضافة</string>
     <string name="widgets_pin_unsupported">لا تسمح شاشتك الرئيسية للتطبيقات بإضافة أدوات. اضغط مطولاً على مساحة فارغة في الشاشة الرئيسية، واختر «الأدوات»، ثم ابحث عن Track Fusion.</string>
 
     
-    <string name="settings_resume_long_explanation">تستأنف الأغاني التي مدتها 10 دقائق أو أكثر (كالكتب الصوتية والمزيجات) من حيث توقفت.</string>
+    <string name="settings_resume_long_explanation"></string>
     <string name="eq_preset_rock">روك</string>
     <string name="eq_preset_pop">بوب</string>
     <string name="eq_preset_jazz">جاز</string>
@@ -415,7 +415,7 @@
     <string name="update_up_to_date">محدّث</string>
     <string name="update_failed">تعذّر التحقق من التحديثات</string>
     <string name="update_auto">التحقق من التحديثات تلقائياً</string>
-    <string name="update_auto_explanation">مرة واحدة يومياً كحد أقصى عند فتح الإعدادات. يطلب فقط من GitHub رقم أحدث إصدار. لا يتم تنزيل أي شيء أو تثبيته.</string>
+    <string name="update_auto_explanation"></string>
     <string name="report_describe">صف المشكلة:</string>
     <string name="email_copied">تم نسخ عنوان البريد الإلكتروني</string>
     <string name="no_browser">لا يوجد تطبيق يمكنه فتح هذا الرابط.</string>
@@ -431,14 +431,14 @@
     <string name="widget_style_stylish">أنيق</string>
     <string name="widget_style_practical">عملي</string>
     <string name="widget_style_feature_rich">غني بالميزات</string>
-    <string name="widget_desc_mini">السابق والتشغيل/الإيقاف والتالي</string>
-    <string name="widget_desc_lite">عناصر تحكم مع التشغيل العشوائي وقلب المفضلة</string>
-    <string name="widget_desc_classic">الغلاف وعناصر التحكم</string>
-    <string name="widget_desc_simple">العنوان وشريط التقدم وعناصر التحكم</string>
-    <string name="widget_desc_standard">غلاف دائري وعناصر التحكم</string>
-    <string name="widget_desc_stylish">الغلاف على اليسار وعناصر التحكم على اليمين</string>
-    <string name="widget_desc_practical">غلاف ضبابي وشريط تقدم وجميع عناصر التحكم</string>
-    <string name="widget_desc_feature_rich">عملي، بالإضافة إلى الأغنيتين التاليتين وسطر الكلمات الجاري غناؤه</string>
+    <string name="widget_desc_mini"></string>
+    <string name="widget_desc_lite"></string>
+    <string name="widget_desc_classic"></string>
+    <string name="widget_desc_simple"></string>
+    <string name="widget_desc_standard"></string>
+    <string name="widget_desc_stylish"></string>
+    <string name="widget_desc_practical"></string>
+    <string name="widget_desc_feature_rich"></string>
     <string name="stats_earlier">أسبق</string>
     <string name="stats_later">لاحق</string>
     <string name="stats_empty">لم يتم تشغيل شيء في هذه الفترة بعد.</string>
@@ -490,7 +490,7 @@
     <string name="radio_directory_note">تأتي المحطات من Radio Browser ‏(radio-browser.info)، وهو دليل يديره المجتمع. لن يبدأ التشغيل حتى تضغط على محطة.</string>
     <string name="stats_radio">Радио: %1$s</string>
     <string name="effects_surround">صوت محيطي ثلاثي الأبعاد</string>
-    <string name="effects_surround_explanation">يجعل سماعات الرأس تبدو وكأن الموسيقى تُشغّل في مساحة تحيط بك.</string>
+    <string name="effects_surround_explanation"></string>
     <string name="effects_room">غرفة</string>
     <string name="effects_hall">قاعة</string>
     <string name="effects_stadium">ملعب</string>
@@ -506,18 +506,18 @@
     <string name="effects_plate">لوح معدني</string>
     <string name="effects_mix">المزج</string>
     <string name="effects_android_spatial">الصوت المكاني في Android</string>
-    <string name="effects_android_spatial_explanation">يستخدم الصوت المكاني في هاتفك، مع تتبّع حركة الرأس عند استخدام سماعات تدعم ذلك. يؤدي تشغيله إلى إيقاف الصوت المحيطي ثلاثي الأبعاد.</string>
+    <string name="effects_android_spatial_explanation"></string>
     <string name="effects_android_spatial_off_in_system">الصوت المكاني متوقف في إعدادات هاتفك. فعّله هناك أولاً (عادةً ضمن إعدادات الصوت أو Bluetooth لسماعاتك).</string>
     <string name="effects_reset">إعادة ضبط المؤثرات</string>
     <string name="headphones_correction">تصحيح سماعات الرأس</string>
-    <string name="headphones_correction_explanation">يوازن صوت سماعاتك باستخدام قياسات مشروع AutoEq. يعمل دون اتصال. ويظل إعداد المعادل الخاص بك مطبقاً أيضاً.</string>
+    <string name="headphones_correction_explanation"></string>
     <string name="headphones_choose">اختر سماعاتك</string>
     <string name="headphones_search_hint">ابحث، مثلاً Sony WH-1000XM4</string>
     <string name="headphones_none_found">لا توجد سماعات مطابقة. جرّب كلمات أقل، مثل اسم العلامة فقط.</string>
     <string name="headphones_more_results">يُعرض أول 200 خياراً. اكتب المزيد من الاسم لتضييق النتائج.</string>
     <string name="headphones_turn_off">إيقاف</string>
     <string name="device_sound">معادل صوت منفصل لكل جهاز</string>
-    <string name="device_sound_explanation">يحفظ إعدادات المعادل وتصحيح السماعات لكل جهاز Bluetooth أو سيارة أو سماعة أو مكبر الهاتف، ويبدّل بينها عند الاتصال.</string>
+    <string name="device_sound_explanation"></string>
     <string name="device_sound_now">يُشغّل عبر: %1$s</string>
     <string name="device_sound_eq_on">المعادل يعمل</string>
     <string name="device_sound_eq_off">المعادل متوقف</string>
@@ -530,17 +530,17 @@
     <string name="tone_section">الجهير ومستوى الصوت</string>
     <string name="tone_bass">الجهير</string>
     <string name="tone_loudness">تعزيز الجهارة</string>
-    <string name="tone_loudness_explanation">يعزز الجهير والطبقات العالية عندما يكون مستوى صوت الهاتف منخفضاً، لتبقى الموسيقى غنية. لا يتغير شيء عند أعلى مستوى للصوت.</string>
+    <string name="tone_loudness_explanation"></string>
     <string name="tone_limiter">Ограничитель</string>
     <string name="tone_limiter_explanation" formatted="false">يخفض القمم العالية بسلاسة بدلاً من التشويش، عند تجاوز مستوى الصوت 100٪ أو استخدام تعزيز الجهير والمؤثرات.</string>
     <string name="karaoke">كاريوكي</string>
-    <string name="karaoke_explanation">يخفض صوت المغني لتتمكن من الغناء معه. يعمل بشكل أفضل مع التسجيلات الاستوديو التي يكون فيها الصوت في المنتصف؛ قد يبقى جزء منه أو صداه.</string>
+    <string name="karaoke_explanation"></string>
     <string name="karaoke_voice">إزالة الصوت</string>
     <string name="karaoke_key">المفتاح</string>
-    <string name="karaoke_key_explanation">يرفع الموسيقى أو يخفضها بنصف نغمة من دون تغيير سرعتها.</string>
+    <string name="karaoke_key_explanation"></string>
     <string name="listening">الاستماع</string>
     <string name="listening_mono">أحادي</string>
-    <string name="listening_mono_explanation">تسمع الأذنان الأغنية كاملة. مفيد عند استخدام سماعة واحدة أو عند السماع بأذن واحدة.</string>
+    <string name="listening_mono_explanation"></string>
     <string name="listening_balance">توازن الصوت</string>
     <string name="listening_balance_left">يسار %1$d%%</string>
     <string name="listening_balance_right">يمين %1$d%%</string>
@@ -548,15 +548,15 @@
     <string name="listening_skip_silence">تخطي الصمت</string>
     <string name="usb_dac">محول صوت USB DAC</string>
     <string name="usb_bit_perfect">إخراج مطابق للمصدر</string>
-    <string name="usb_bit_perfect_explanation">يرسل الصوت إلى محول USB DAC كما هو تماماً (جودة CD، 16 بت)، دون مزج أو إعادة أخذ عينات. أثناء تشغيله، يتم تجاوز المعادل والمؤثرات وReplayGain ومستوى صوت التطبيق والتلاشي المتداخل. وقد تتوقف أزرار مستوى الصوت في الهاتف عن العمل؛ أوقف تشغيله من هنا لاستعادتها.</string>
+    <string name="usb_bit_perfect_explanation"></string>
     <string name="usb_bit_perfect_no_device">Подключите USB DAC с поддержкой побитового вывода.</string>
     <string name="usb_bit_perfect_blocked">اضبط السرعة على 1× ومفتاح الكاريوكي على 0 لاستخدامه.</string>
     <string name="usb_bit_perfect_unsupported">لا يستطيع محول DAC تشغيل تنسيق هذه الأغنية (%1$s kHz) بوضع مطابق للمصدر، لذا ستعمل بالطريقة المعتادة.</string>
     <string name="usb_bit_perfect_active">مطابق للمصدر: %1$s kHz، ‏16 بت، دون تعديل.</string>
     <string name="skip_silence_podcasts">البودكاست</string>
-    <string name="skip_silence_podcasts_explanation">يتخطى كل فترات التوقف لتشغيل الحلقات بسرعة أكبر.</string>
+    <string name="skip_silence_podcasts_explanation"></string>
     <string name="skip_silence_songs">الأغاني</string>
-    <string name="skip_silence_songs_explanation">يتخطى الصمت قبل بدء الأغنية وفي نهايتها فقط. تبقى المقاطع الهادئة في الوسط كما هي.</string>
+    <string name="skip_silence_songs_explanation"></string>
     <string name="settings_appearance_summary"></string>
     <string name="settings_playback_summary"></string>
     <string name="settings_smart_summary"></string>
@@ -567,18 +567,18 @@
     <string name="settings_tabs_summary"></string>
     <string name="settings_about_summary"></string>
     <string name="tabbar_section">شريط علامات التبويب</string>
-    <string name="tabbar_explanation">اسحب علامة تبويب فوق الخط لإضافتها إلى الشريط (حتى %1$d). ستجد البقية في «المزيد».</string>
+    <string name="tabbar_explanation"></string>
     <string name="tabbar_in_bar">في شريط التبويبات (حتى %1$d)</string>
     <string name="tabbar_in_more">في المزيد</string>
     <string name="tabbar_drag">اسحب للنقل</string>
     <string name="tabbar_add">إضافة إلى شريط التبويبات</string>
     <string name="tabbar_remove">نقل إلى المزيد</string>
     <string name="theme_pure_black">أسود خالص</string>
-    <string name="theme_pure_black_explanation">يستخدم الوضع الداكن اللون الأسود الحقيقي لتوفير البطارية على شاشات OLED. عند إيقافه، يستخدم رمادياً داكناً أكثر نعومة.</string>
+    <string name="theme_pure_black_explanation"></string>
     <string name="theme_colours">الألوان</string>
     <string name="theme_colours_app">أزرق Track Fusion</string>
     <string name="theme_colours_material_you">ألوان Material You</string>
-    <string name="theme_colours_material_you_explanation">ألوان مستمدة من خلفية هاتفك</string>
+    <string name="theme_colours_material_you_explanation"></string>
     <string name="theme_colours_custom">لونك الخاص (اختر واحداً أدناه)</string>
     <string name="theme_colour_number">اللون %1$d</string>
     <string name="theme_accent_transparent">شفاف</string>
@@ -600,7 +600,7 @@
     <string name="audiobook_no_bookmarks">لا توجد إشارات مرجعية بعد. اضغط زر الإشارة المرجعية في شاشة التشغيل الآن لحفظ موضعك.</string>
     <string name="audiobook_delete_bookmark">حذف الإشارة المرجعية</string>
     <string name="folder_audiobook">كتاب صوتي</string>
-    <string name="folders_audiobook_explanation">حدد مجلداً ككتاب صوتي لنقل ملفاته إلى تبويب الكتب الصوتية، مع الفصول والإشارات المرجعية والاستئناف.</string>
+    <string name="folders_audiobook_explanation"></string>
     <string name="autofill_find">Найти недостающую информацию</string>
     <string name="autofill_searching">جارٍ البحث…</string>
     <string name="autofill_filled">تم ملء %1$d من الحقول الفارغة من %2$s. راجعها ثم اضغط حفظ.</string>
@@ -611,7 +611,7 @@
     <string name="autofill_use_cover">استخدام هذا الغلاف</string>
     <string name="autofill_note">يرسل اسم الأغنية والفنان إلى Apple، ثم إلى Deezer وMusicBrainz إذا لم تعثر Apple على نتيجة (يمكنك إيقاف كل خدمة من الإعدادات، المكتبة، خدمات الموسيقى). تُنظّف أولاً أسماء مثل «الفنان - العنوان (كلمات)»، ثم يُصحح العنوان والفنان. ويمكنك مراجعة التغييرات قبل الحفظ.</string>
     <string name="covers_find">Найти недостающие обложки</string>
-    <string name="covers_find_explanation">يبحث عن غلاف لكل ألبوم لا يملك غلافاً، في Apple وDeezer (يُرسل اسم الألبوم والفنان؛ وإذا لم تكن للأغنية بيانات ألبوم فيُرسل عنوانها والفنان). تُحفظ الأغلفة داخل التطبيق ولا تتغير ملفات الموسيقى.</string>
+    <string name="covers_find_explanation"></string>
     <string name="covers_progress">تم فحص %1$d من %2$d ألبوم وأغنية · تم العثور على %3$d غلاف</string>
 
     
@@ -646,7 +646,7 @@
     <string name="editor_cut">قص</string>
     <string name="editor_undo">تراجع</string>
     <string name="editor_volume">مستوى الصوت</string>
-    <string name="editor_volume_explanation">يجعل الأغنية كلها أعلى أو أخفض. يرفع التطبيع أعلى لحظة إلى ما دون الحد الأقصى بقليل لتكون الأغنية بأعلى مستوى ممكن دون تشويه.</string>
+    <string name="editor_volume_explanation"></string>
     <string name="editor_normalize">تطبيع الصوت</string>
     <string name="editor_save">حفظ…</string>
     <string name="editor_saving">جارٍ الحفظ…</string>
@@ -661,7 +661,7 @@
     <string name="editor_no_lyrics">لم يتم العثور على كلمات للأغنية.</string>
     <string name="editor_back_5">رجوع 5 ثوانٍ</string>
     <string name="editor_shift_all">الكل:</string>
-    <string name="editor_lyric_explanation">شغّل الأغنية واضغط على السطر عند بدايته، ثم اضغط «تعيين إلى الآن»؛ سيتم اختيار السطر التالي تلقائياً. استخدم −0.05 / +0.05 لضبط السطر، و«الكل» لتحريك جميع الأسطر. يحفظ Track Fusion التوقيت الجديد لهذه الأغنية؛ ويصدر خيار Export .lrc ملفاً لاستخدامه في مشغلات أخرى.</string>
+    <string name="editor_lyric_explanation"></string>
     <string name="editor_set_now">Установить на сейчас</string>
     <string name="editor_lyrics_save">حفظ</string>
     <string name="editor_lyrics_saved">تم الحفظ. يستخدم Track Fusion التوقيت الجديد لهذه الأغنية.</string>
@@ -739,13 +739,13 @@
     <string name="settings_wallpaper_size_title">حجم الصورة</string>
     <string name="downloads_smart_titles">التعرف الذكي على العنوان</string>
     <string name="downloads_smart_titles_summary">تنظيف أسماء الأغاني المستخرجة من الروابط</string>
-    <string name="downloads_smart_titles_example">مثال: يُحفظ «Ed Sheeran - Perfect (Official Music Video)» باسم Perfect للفنان Ed Sheeran. يمكنك مراجعة كل أغنية وتعديلها قبل تنزيلها.</string>
+    <string name="downloads_smart_titles_example"></string>
     <string name="downloads_title_order">Какая часть является исполнителем</string>
     <string name="downloads_order_automatic">تلقائي (موصى به)</string>
     <string name="downloads_order_artist_first">الفنان أولاً: «الفنان - العنوان»</string>
     <string name="downloads_order_title_first">العنوان أولاً: «العنوان - الفنان»</string>
     <string name="downloads_phrases">عبارات للحذف</string>
-    <string name="downloads_phrases_note">تُحذف فقط عندما تكون كل الكلمات داخل الأقواس، مثل (Official Video) أو [Lyrics]. تبقى نسخ الريمكس والحفلات والفنانين الضيوف.</string>
+    <string name="downloads_phrases_note"></string>
     <string name="downloads_phrase_add_hint">إضافة عبارة خاصة</string>
     <string name="downloads_phrase_add">إضافة</string>
     <string name="downloads_phrase_exists">موجودة في القائمة بالفعل</string>
@@ -755,7 +755,7 @@
     <string name="autofill_fixed_filled">تم تصحيح العنوان والفنان وملء %1$d من الحقول الفارغة من %2$s. راجعها ثم اضغط حفظ.</string>
     <string name="autofill_fixed_not_found">تم تنقيح العنوان والفنان، لكن تعذر العثور على الأغنية في Apple أو Deezer أو MusicBrainz. راجعهما ثم اضغط حفظ.</string>
     <string name="cleanup_title">تنظيف أسماء الأغاني</string>
-    <string name="cleanup_note">الأغاني التي تبدو أسماؤها كعناوين فيديو، مثل «الفنان - العنوان (Official Video)»، وما ستصبح عليه. ألغِ تحديد أي أغنية أو عدّلها ثم اضغط إصلاح. لا يتغير شيء حتى ذلك الحين، ولا يتم إرسال أي بيانات.</string>
+    <string name="cleanup_note"></string>
     <string name="cleanup_none">أسماء جميع الأغاني مرتبة بالفعل.</string>
     <string name="cleanup_progress">جارٍ إصلاح %1$d من %2$d…</string>
     <string name="cleanup_some_failed">تم إصلاح %1$d؛ وتعذر تغيير %2$d.</string>
@@ -766,9 +766,9 @@
     <string name="cleanup_field_artist">الفنان</string>
     <string name="cleanup_swap">تبديل العنوان والفنان</string>
     <string name="length_skip">استبعاد الملفات القصيرة جداً والطويلة جداً</string>
-    <string name="length_skip_explanation">لا تُضاف الموسيقى الأقصر من 5 ثوانٍ (نغمات الرنين والإشعارات) أو الأطول من 15 دقيقة إلى المكتبة تلقائياً. يمكنك إضافتها يدوياً، وتُضاف الأغاني التي تستوردها دائماً. لا تتأثر الكتب الصوتية والبودكاست.</string>
+    <string name="length_skip_explanation"></string>
     <string name="length_page_title">تم استبعادها حسب المدة</string>
-    <string name="length_page_note">هذه الملفات أقصر من 5 ثوانٍ أو أطول من 15 دقيقة، لذلك لم تُضف إلى مكتبتك. أضف ما تريده؛ وسيبقى بعدها.</string>
+    <string name="length_page_note"></string>
     <string name="length_add">إضافة</string>
     <string name="settings_extras">الأركيد والأدوات</string>
     <string name="settings_extras_summary"></string>
@@ -781,7 +781,7 @@
     <string name="extras_home_browse">اختصارات المكتبة في الرئيسية</string>
     <string name="error_open_file">تعذر فتح ملف الصوت هذا.</string>
     <string name="album_delete">حذف الألبوم</string>
-<string name="source_search_note">افتح الأغنية في إحدى الخدمات أو اضغط على نتيجة لتشغيلها. قد تتضمن النتائج نسخاً غلافية أو تسجيلات بديلة.</string><string name="source_add_album">إضافة اسم الألبوم</string><string name="source_catalogues_tab">الفهارس (%1$d)</string><string name="source_youtube_tab">YouTube (%1$d)</string><string name="source_bandcamp_tab">Bandcamp (%1$d)</string><string name="source_result_summary">%1$d نتيجة من %2$s، و%3$d نسخة غلافية أو تسجيلات بديلة</string><string name="source_result_summary_no_artist">%1$d نتيجة، لا شيء منها لـ %2$s؛ يُرجح أنها نسخ غلافية أو تسجيلات أخرى</string><string name="source_listed_on">يسرد MusicBrainz هذه الأغنية أيضاً على %1$s.</string><string name="source_no_youtube">لا توجد نتائج على YouTube لهذا البحث.</string><string name="source_no_bandcamp">لا توجد نتائج على Bandcamp لهذا البحث.</string><string name="source_search_failed">تعذر البحث عن الموسيقى. حاول مرة أخرى.</string><string name="game_minigame_label">لعبة مصغرة</string><string name="game_desc_beat_long"></string><string name="game_desc_tiles_long"></string><string name="game_desc_orbit_long"></string><string name="game_desc_slice_long">اسحب لقطع النغمات التي تصل مع الإيقاع. التقط السلاسل وحافظ على التوقيت، ولا تفوّت المجموعات السريعة.</string><string name="game_find_this_song">العثور على هذه الأغنية</string><string name="game_difficulty">الصعوبة</string><string name="game_combo_multiplier_ceiling">الحد الأقصى لمضاعف السلسلة: %1$dx</string><string name="game_bubbles_follow">تتبع الفقاعات</string><string name="game_tiles_follow">تتبع البلاطات</string><string name="game_focus_help"></string><string name="game_approach_speed">سرعة الاقتراب</string><string name="game_note_density">كثافة النغمات</string><string name="game_sound_timing">توقيت الصوت: %1$s مللي ثانية</string><string name="game_sound_timing_hint"></string><string name="game_on_screen">على الشاشة</string><string name="game_score_display">عرض النقاط</string><string name="game_score_display_hint"></string><string name="game_hit_labels">تسميات 300 / 100 / 50</string><string name="game_hit_labels_hint"></string><string name="game_result_card">بطاقة النتائج</string><string name="game_result_card_hint"></string><string name="game_show_lyrics">إظهار الكلمات</string><string name="game_lyrics_hint"></string><string name="game_best_score">أفضل نتيجة</string><string name="game_best_combo">أفضل سلسلة</string><string name="game_best_rank">أفضل رتبة</string><string name="game_tab_play">اللعب</string><string name="game_tab_settings">الإعدادات</string><string name="game_paused">متوقف مؤقتاً</string><string name="game_start">ابدأ</string><string name="game_resume">استئناف</string><string name="game_minigames">الألعاب المصغرة</string><string name="game_close">إغلاق</string><string name="game_find_song_on">العثور على هذه الأغنية في</string><string name="game_done">تم</string><string name="game_difficulty_easy">سهل</string><string name="game_difficulty_normal">عادي</string><string name="game_difficulty_hard">صعب</string><string name="game_difficulty_extreme">متطرف</string><string name="game_focus_melody">اللحن</string><string name="game_focus_rhythm">الإيقاع</string><string name="game_focus_mix">مزيج</string><string name="game_focus_everything">الكل</string><string name="game_approach_slow">بطيء</string><string name="game_approach_fast">سريع</string><string name="game_approach_furious">سريع جداً</string><string name="game_density_sparse">قليل</string><string name="game_density_dense">كثيف</string><string name="game_density_every">كل نغمة</string><string name="game_analysis_listening">جارٍ الاستماع إلى الأغنية…</string><string name="game_restart">إعادة التشغيل</string><string name="game_quit">إنهاء</string><string name="game_toggle_score">عرض النقاط</string><string name="game_toggle_judgement">تسميات 300 / 100 / 50</string><string name="game_toggle_result">بطاقة النتيجة</string><string name="setup_language">اللغة</string><string name="setup_ready">جاهز</string><string name="setup_system_default">افتراضي النظام</string><string name="setup_keep_current">الإبقاء على الإعدادات الحالية.</string><string name="setup_choices_to_save">اختيارات للحفظ: %1$d</string><string name="setup_back">رجوع</string><string name="setup_skip_to_end">تخطي إلى النهاية</string><string name="setup_start_listening">ابدأ الاستماع</string><string name="setup_next">التالي</string><string name="setup_your_look">مظهرك</string><string name="setup_layout">التخطيط</string><string name="setup_sound">الصوت</string><string name="setup_library_games">المكتبة والألعاب</string><string name="setup_theme_pack">حزمة المظهر</string><string name="setup_look">المظهر</string><string name="setup_day_night">نهار أو ليل</string><string name="setup_colour">اللون</string><string name="setup_accent">لون التمييز</string><string name="setup_pure_black">الوضع الداكن بالأسود الخالص</string><string name="setup_follow_cover">اتباع ألوان الغلاف</string><string name="setup_colourful_background">خلفية ملونة</string><string name="setup_background_bubbles">فقاعات الخلفية</string><string name="setup_ray_tracing">تتبع الأشعة</string><string name="setup_ray_quality">جودة الإضاءة</string><string name="setup_light_strength">قوة الإضاءة</string><string name="setup_song_rows">صفوف الأغاني</string><string name="setup_track_numbers">أرقام المسارات</string><string name="setup_mirror_layout">عكس التخطيط</string><string name="setup_waveform_seek">شريط البحث الموجي</string><string name="setup_video_wallpapers">خلفيات الفيديو</string><string name="setup_genre_chips">تصنيفات Home</string><string name="setup_game_card">بطاقة اللعبة في Home</string><string name="setup_clear_mode_button">زر الوضع النظيف</string><string name="setup_lyrics_clear">الكلمات في الوضع النظيف</string><string name="setup_live_wallpaper_clear">الخلفية الحية في الوضع النظيف</string><string name="setup_crossfade">التداخل الصوتي</string><string name="setup_crossfade_length">مدة التداخل</string><string name="setup_auto_dj">منسق الموسيقى التلقائي</string><string name="setup_replaygain">موازنة مستوى الصوت</string><string name="setup_skip_silence_songs">تخطي الصمت في الأغاني</string><string name="setup_skip_silence_podcasts">تخطي الصمت في البودكاست</string><string name="setup_loudness_boost">تعزيز مستوى الصوت</string><string name="setup_limiter">محدد الصوت</string><string name="setup_mono_audio">صوت أحادي</string><string name="setup_slowed_reverb">إبطاء وصدى تحت 1x</string><string name="setup_interface_sounds">أصوات الواجهة</string><string name="setup_mute_ui_music">كتمها أثناء تشغيل الموسيقى</string><string name="setup_device_music">الموسيقى على هذا الجهاز</string><string name="setup_game_difficulty">صعوبة اللعبة</string><string name="setup_notes_follow">تتبع النغمات</string><string name="setup_hit_labels">تسميات الضربات</string><string name="setup_off">إيقاف</string><string name="setup_on">تشغيل</string><string name="setup_system">النظام</string><string name="setup_light">فاتح</string><string name="setup_dark">داكن</string><string name="setup_app_blue">أزرق التطبيق</string><string name="setup_material_you">ألوان Material You</string><string name="setup_custom">مخصص</string><string name="setup_teal">فيروزي</string><string name="setup_blue">أزرق</string><string name="setup_purple">بنفسجي</string><string name="setup_pink">وردي</string><string name="setup_orange">برتقالي</string><string name="setup_green">أخضر</string><string name="setup_calm">هادئ</string><string name="setup_classic">كلاسيكي</string><string name="setup_low">منخفض</string><string name="setup_medium">متوسط</string><string name="setup_high">مرتفع</string><string name="setup_ultra">فائق</string><string name="setup_compact">مضغوط</string><string name="setup_comfortable">مريح</string><string name="setup_large">كبير</string><string name="game_too_short">المدة قصيرة جداً لتسجيل نتيجة</string><string name="game_slice_intro"></string>
+<string name="source_search_note">افتح الأغنية في إحدى الخدمات أو اضغط على نتيجة لتشغيلها. قد تتضمن النتائج نسخاً غلافية أو تسجيلات بديلة.</string><string name="source_add_album">إضافة اسم الألبوم</string><string name="source_catalogues_tab">الفهارس (%1$d)</string><string name="source_youtube_tab">YouTube (%1$d)</string><string name="source_bandcamp_tab">Bandcamp (%1$d)</string><string name="source_result_summary">%1$d نتيجة من %2$s، و%3$d نسخة غلافية أو تسجيلات بديلة</string><string name="source_result_summary_no_artist">%1$d نتيجة، لا شيء منها لـ %2$s؛ يُرجح أنها نسخ غلافية أو تسجيلات أخرى</string><string name="source_listed_on">يسرد MusicBrainz هذه الأغنية أيضاً على %1$s.</string><string name="source_no_youtube">لا توجد نتائج على YouTube لهذا البحث.</string><string name="source_no_bandcamp">لا توجد نتائج على Bandcamp لهذا البحث.</string><string name="source_search_failed">تعذر البحث عن الموسيقى. حاول مرة أخرى.</string><string name="game_minigame_label">لعبة مصغرة</string><string name="game_desc_beat_long"></string><string name="game_desc_tiles_long"></string><string name="game_desc_orbit_long"></string><string name="game_desc_slice_long"></string><string name="game_find_this_song">العثور على هذه الأغنية</string><string name="game_difficulty">الصعوبة</string><string name="game_combo_multiplier_ceiling">الحد الأقصى لمضاعف السلسلة: %1$dx</string><string name="game_bubbles_follow">تتبع الفقاعات</string><string name="game_tiles_follow">تتبع البلاطات</string><string name="game_focus_help"></string><string name="game_approach_speed">سرعة الاقتراب</string><string name="game_note_density">كثافة النغمات</string><string name="game_sound_timing">توقيت الصوت: %1$s مللي ثانية</string><string name="game_sound_timing_hint"></string><string name="game_on_screen">على الشاشة</string><string name="game_score_display">عرض النقاط</string><string name="game_score_display_hint"></string><string name="game_hit_labels">تسميات 300 / 100 / 50</string><string name="game_hit_labels_hint"></string><string name="game_result_card">بطاقة النتائج</string><string name="game_result_card_hint"></string><string name="game_show_lyrics">إظهار الكلمات</string><string name="game_lyrics_hint"></string><string name="game_best_score">أفضل نتيجة</string><string name="game_best_combo">أفضل سلسلة</string><string name="game_best_rank">أفضل رتبة</string><string name="game_tab_play">اللعب</string><string name="game_tab_settings">الإعدادات</string><string name="game_paused">متوقف مؤقتاً</string><string name="game_start">ابدأ</string><string name="game_resume">استئناف</string><string name="game_minigames">الألعاب المصغرة</string><string name="game_close">إغلاق</string><string name="game_find_song_on">العثور على هذه الأغنية في</string><string name="game_done">تم</string><string name="game_difficulty_easy">سهل</string><string name="game_difficulty_normal">عادي</string><string name="game_difficulty_hard">صعب</string><string name="game_difficulty_extreme">متطرف</string><string name="game_focus_melody">اللحن</string><string name="game_focus_rhythm">الإيقاع</string><string name="game_focus_mix">مزيج</string><string name="game_focus_everything">الكل</string><string name="game_approach_slow">بطيء</string><string name="game_approach_fast">سريع</string><string name="game_approach_furious">سريع جداً</string><string name="game_density_sparse">قليل</string><string name="game_density_dense">كثيف</string><string name="game_density_every">كل نغمة</string><string name="game_analysis_listening">جارٍ الاستماع إلى الأغنية…</string><string name="game_restart">إعادة التشغيل</string><string name="game_quit">إنهاء</string><string name="game_toggle_score">عرض النقاط</string><string name="game_toggle_judgement">تسميات 300 / 100 / 50</string><string name="game_toggle_result">بطاقة النتيجة</string><string name="setup_language">اللغة</string><string name="setup_ready">جاهز</string><string name="setup_system_default">افتراضي النظام</string><string name="setup_keep_current">الإبقاء على الإعدادات الحالية.</string><string name="setup_choices_to_save">اختيارات للحفظ: %1$d</string><string name="setup_back">رجوع</string><string name="setup_skip_to_end">تخطي إلى النهاية</string><string name="setup_start_listening">ابدأ الاستماع</string><string name="setup_next">التالي</string><string name="setup_your_look">مظهرك</string><string name="setup_layout">التخطيط</string><string name="setup_sound">الصوت</string><string name="setup_library_games">المكتبة والألعاب</string><string name="setup_theme_pack">حزمة المظهر</string><string name="setup_look">المظهر</string><string name="setup_day_night">نهار أو ليل</string><string name="setup_colour">اللون</string><string name="setup_accent">لون التمييز</string><string name="setup_pure_black">الوضع الداكن بالأسود الخالص</string><string name="setup_follow_cover">اتباع ألوان الغلاف</string><string name="setup_colourful_background">خلفية ملونة</string><string name="setup_background_bubbles">فقاعات الخلفية</string><string name="setup_ray_tracing">تتبع الأشعة</string><string name="setup_ray_quality">جودة الإضاءة</string><string name="setup_light_strength">قوة الإضاءة</string><string name="setup_song_rows">صفوف الأغاني</string><string name="setup_track_numbers">أرقام المسارات</string><string name="setup_mirror_layout">عكس التخطيط</string><string name="setup_waveform_seek">شريط البحث الموجي</string><string name="setup_video_wallpapers">خلفيات الفيديو</string><string name="setup_genre_chips">تصنيفات Home</string><string name="setup_game_card">بطاقة اللعبة في Home</string><string name="setup_clear_mode_button">زر الوضع النظيف</string><string name="setup_lyrics_clear">الكلمات في الوضع النظيف</string><string name="setup_live_wallpaper_clear">الخلفية الحية في الوضع النظيف</string><string name="setup_crossfade">التداخل الصوتي</string><string name="setup_crossfade_length">مدة التداخل</string><string name="setup_auto_dj">منسق الموسيقى التلقائي</string><string name="setup_replaygain">موازنة مستوى الصوت</string><string name="setup_skip_silence_songs">تخطي الصمت في الأغاني</string><string name="setup_skip_silence_podcasts">تخطي الصمت في البودكاست</string><string name="setup_loudness_boost">تعزيز مستوى الصوت</string><string name="setup_limiter">محدد الصوت</string><string name="setup_mono_audio">صوت أحادي</string><string name="setup_slowed_reverb">إبطاء وصدى تحت 1x</string><string name="setup_interface_sounds">أصوات الواجهة</string><string name="setup_mute_ui_music">كتمها أثناء تشغيل الموسيقى</string><string name="setup_device_music">الموسيقى على هذا الجهاز</string><string name="setup_game_difficulty">صعوبة اللعبة</string><string name="setup_notes_follow">تتبع النغمات</string><string name="setup_hit_labels">تسميات الضربات</string><string name="setup_off">إيقاف</string><string name="setup_on">تشغيل</string><string name="setup_system">النظام</string><string name="setup_light">فاتح</string><string name="setup_dark">داكن</string><string name="setup_app_blue">أزرق التطبيق</string><string name="setup_material_you">ألوان Material You</string><string name="setup_custom">مخصص</string><string name="setup_teal">فيروزي</string><string name="setup_blue">أزرق</string><string name="setup_purple">بنفسجي</string><string name="setup_pink">وردي</string><string name="setup_orange">برتقالي</string><string name="setup_green">أخضر</string><string name="setup_calm">هادئ</string><string name="setup_classic">كلاسيكي</string><string name="setup_low">منخفض</string><string name="setup_medium">متوسط</string><string name="setup_high">مرتفع</string><string name="setup_ultra">فائق</string><string name="setup_compact">مضغوط</string><string name="setup_comfortable">مريح</string><string name="setup_large">كبير</string><string name="game_too_short">المدة قصيرة جداً لتسجيل نتيجة</string><string name="game_slice_intro"></string>
 
     <plurals name="album_count">
         <item quantity="zero">لا ألبومات</item>

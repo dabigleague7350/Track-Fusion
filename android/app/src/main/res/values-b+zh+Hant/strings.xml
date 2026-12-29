@@ -41,7 +41,7 @@
     <string name="folders_added">已新增的資料夾</string>
     <string name="folders_none">尚未新增資料夾。</string>
     <string name="folders_add">新增資料夾</string>
-    <string name="folders_explanation">與桌面版一樣，已新增的資料夾會連同子資料夾一起掃描。可用於手機音樂庫偵測不到的音樂，例如 SD 卡上的資料夾。</string>
+    <string name="folders_explanation"></string>
     <string name="folders_internal_storage">內部儲存空間</string>
     <string name="remove">移除</string>
 
@@ -86,19 +86,19 @@
     <string name="eq_preset">預設集：%1$s</string>
     <string name="eq_preset_custom">自訂</string>
     <string name="eq_post_gain">後置增益</string>
-    <string name="eq_post_gain_explanation">等化器之後的整體音量。如果提升的頻段讓大聲的曲目失真，請調低。</string>
+    <string name="eq_post_gain_explanation"></string>
     <string name="eq_reset">重設等化器</string>
 
     
     <string name="settings_playback">播放</string>
     <string name="settings_replaygain">ReplayGain</string>
-    <string name="settings_replaygain_explanation">根據曲目的 ReplayGain 標籤平衡各曲目之間的響度（MP3、FLAC、OGG、Opus、M4A）。</string>
+    <string name="settings_replaygain_explanation"></string>
     <string name="settings_crossfade">曲目之間淡入淡出</string>
     <string name="settings_crossfade_duration">淡入淡出長度：%1$d 秒</string>
 
     
     <string name="settings_lyrics">歌詞（Musixmatch）</string>
-    <string name="settings_lyrics_explanation">歌詞會先從 LRCLIB 取得（免費，不需要金鑰）；如果你加入了 musixmatch.com 的 API 金鑰，再從 Musixmatch 取得（免費金鑰只會傳回片段）；最後使用已新增資料夾中曲目旁邊同名的 .lrc 或 .txt 檔案。金鑰會加密儲存在這支手機上。</string>
+    <string name="settings_lyrics_explanation"></string>
     <string name="settings_musixmatch_key_hint">Musixmatch API 金鑰（選填）</string>
     <string name="settings_musixmatch_key_clear">移除金鑰</string>
     <string name="save">儲存</string>
@@ -115,7 +115,7 @@
     <string name="tags_add_field">+ 新增欄位</string>
     <string name="tags_add_field_filter">篩選欄位</string>
     <string name="tags_remove_field">移除欄位</string>
-    <string name="tags_hint">提示：在任何清單中長按歌曲即可編輯它的標籤。</string>
+    <string name="tags_hint"></string>
     <string name="tags_folder_access_title">允許在此資料夾中編輯</string>
     <string name="tags_folder_access_text">這個資料夾是在 Track Fusion 支援編輯標籤之前新增的，因此只有讀取權限。在下一個畫面中，請再次選擇同一個資料夾，然後輕觸「使用這個資料夾」，以允許將標籤儲存到其中的檔案。每個資料夾只需設定一次。</string>
     <string name="tags_folder_access_continue">繼續</string>
@@ -132,7 +132,7 @@
 
     
     <string name="wallpaper_global">全域桌布</string>
-    <string name="wallpaper_global_explanation">沒有專屬桌布的歌曲會在「正在播放」畫面後方播放此桌布。</string>
+    <string name="wallpaper_global_explanation"></string>
     <string name="wallpaper_none">無</string>
     <string name="wallpaper_choose_video">選擇影片</string>
     <string name="wallpaper_clear">清除</string>
@@ -154,7 +154,7 @@
     <string name="settings_wallpaper_size">影片大小：%1$d%%</string>
     
     <string name="folders_phone_folders">手機音樂庫中的資料夾</string>
-    <string name="folders_phone_folders_explanation">關閉某個資料夾即可隱藏其中的歌曲（包括子資料夾）。適用於被 Android 當成音樂的 WhatsApp 語音訊息、錄音或鈴聲。</string>
+    <string name="folders_phone_folders_explanation"></string>
     <string name="folders_phone_folders_none">手機音樂庫中暫時找不到歌曲。</string>
     <string name="folder_hide">隱藏資料夾「%1$s」</string>
     <string name="folder_hidden">已隱藏「%1$s」資料夾。可在「資料夾」分頁中重新顯示。</string>
@@ -322,7 +322,7 @@
     <string name="lyrics_reset">重設</string>
     <string name="visualizer">視覺效果</string>
     <string name="settings_lyrics_lock_screen">鎖定畫面和 Android Auto 歌詞</string>
-    <string name="settings_lyrics_lock_screen_explanation">在播放通知、鎖定畫面和車上，以正在演唱的歌詞行（同步歌詞）取代演出者名稱。</string>
+    <string name="settings_lyrics_lock_screen_explanation"></string>
     <string name="auto_nothing_playing">未在播放</string>
     <string name="error_skipped">無法播放「%1$s」，已略過。</string>
 
@@ -332,7 +332,7 @@
     <string name="duplicates_none">沒有重複歌曲。每首歌曲只儲存了一份。</string>
     <string name="duplicates_group">%1$s — %2$d 份</string>
 
-    <string name="settings_resume_long_explanation">10 分鐘或更長的歌曲（有聲書、混音）會從上次停止的位置繼續播放。</string>
+    <string name="settings_resume_long_explanation"></string>
 
     
     <string name="settings_language">語言</string>
@@ -363,7 +363,7 @@
     <string name="update_up_to_date">已是最新版本</string>
     <string name="update_failed">無法檢查更新</string>
     <string name="update_auto">自動檢查更新</string>
-    <string name="update_auto_explanation">每天最多一次，在開啟「設定」時進行。只會向 GitHub 查詢最新版本的版本號碼，不會下載或安裝任何內容。</string>
+    <string name="update_auto_explanation"></string>
     <string name="report_describe">描述問題：</string>
     <string name="email_copied">已複製電子郵件地址</string>
     <string name="no_browser">沒有 App 可以開啟此連結。</string>
@@ -395,7 +395,7 @@
 
     
     <string name="settings_visualizer">視覺效果</string>
-    <string name="visualizer_explanation">在「正在播放」畫面輕觸視覺效果按鈕時，取代封面顯示。顏色跟隨歌曲封面。</string>
+    <string name="visualizer_explanation"></string>
     <string name="visualizer_classic_bars">經典長條</string>
     <string name="visualizer_spectrum">頻譜</string>
     <string name="visualizer_neon_bars">霓虹長條</string>
@@ -407,7 +407,7 @@
     <string name="visualizer_geometric">幾何</string>
     <string name="visualizer_disc">旋轉唱片</string>
     <string name="custom_media">你自己的 GIF 或影片</string>
-    <string name="custom_media_explanation">視覺效果開啟時，歌曲專屬的 GIF 或循環影片會取代所選樣式顯示。沒有專屬內容的歌曲會使用「所有歌曲」的那一個（如已設定）。</string>
+    <string name="custom_media_explanation"></string>
     <string name="custom_media_global">所有歌曲</string>
     <string name="custom_media_choose">選擇 GIF 或影片</string>
     <string name="custom_media_add">為所選歌曲新增</string>
@@ -423,7 +423,7 @@
     <string name="podcast_mark_played">標示為已播放</string>
     <string name="podcast_mark_unplayed">標示為未播放</string>
     <string name="folder_podcast">Podcast</string>
-    <string name="folders_podcast_explanation">Podcast 資料夾中的歌曲只會顯示在「Podcast」分頁，會從上次停止的位置繼續播放，而且不會被分析。</string>
+    <string name="folders_podcast_explanation"></string>
     <plurals name="podcast_episode_count">
         <item quantity="other">%d 集</item>
     </plurals>
@@ -436,7 +436,7 @@
     <string name="widgets_background_cover">封面顏色</string>
     <string name="widgets_background_black">黑色</string>
     <string name="widgets_background_translucent">半透明</string>
-    <string name="widgets_background_hint">用於從這裡新增的小工具。要變更主畫面上已有的小工具，請長按它並開啟其設定。</string>
+    <string name="widgets_background_hint"></string>
     <string name="widgets_add">新增</string>
     <string name="widgets_pin_unsupported">你的主畫面不允許應用程式新增小工具。請長按主畫面空白處，選擇「小工具」，然後找到 Track Fusion。</string>
     <string name="widgets_size">%1$d × %2$d</string>
@@ -449,14 +449,14 @@
     <string name="widget_style_stylish">時尚</string>
     <string name="widget_style_practical">實用</string>
     <string name="widget_style_feature_rich">全功能</string>
-    <string name="widget_desc_mini">上一首、播放/暫停和下一首</string>
-    <string name="widget_desc_lite">控制按鈕，加上隨機播放和「喜愛」</string>
-    <string name="widget_desc_classic">封面和控制按鈕</string>
-    <string name="widget_desc_simple">標題、進度列和控制按鈕</string>
-    <string name="widget_desc_standard">圓形封面和控制按鈕</string>
-    <string name="widget_desc_stylish">左側封面，右側控制按鈕</string>
-    <string name="widget_desc_practical">模糊封面背景、進度列和全部控制按鈕</string>
-    <string name="widget_desc_feature_rich">「實用」的全部內容，加上接下來的兩首歌和正在唱的歌詞</string>
+    <string name="widget_desc_mini"></string>
+    <string name="widget_desc_lite"></string>
+    <string name="widget_desc_classic"></string>
+    <string name="widget_desc_simple"></string>
+    <string name="widget_desc_standard"></string>
+    <string name="widget_desc_stylish"></string>
+    <string name="widget_desc_practical"></string>
+    <string name="widget_desc_feature_rich"></string>
 
     
     <string name="listening_stats">收聽統計</string>
@@ -535,7 +535,7 @@
     <string name="stats_radio">電台：%1$s</string>
     <string name="effects">音效</string>
     <string name="effects_surround">3D 環繞</string>
-    <string name="effects_surround_explanation">讓耳機聽起來像音樂在你周圍的空間中播放。</string>
+    <string name="effects_surround_explanation"></string>
     <string name="effects_room">房間</string>
     <string name="effects_hall">大廳</string>
     <string name="effects_stadium">體育場</string>
@@ -549,18 +549,18 @@
     <string name="effects_plate">板式</string>
     <string name="effects_mix">混合</string>
     <string name="effects_android_spatial">Android 空間音訊</string>
-    <string name="effects_android_spatial_explanation">使用手機內建的空間音訊，支援的耳機可使用頭部追蹤。開啟後會關閉 3D 環繞。</string>
+    <string name="effects_android_spatial_explanation"></string>
     <string name="effects_android_spatial_off_in_system">手機設定中的空間音訊已關閉。請先在那裡開啟（通常在「音效」設定或耳機的藍牙設定中）。</string>
     <string name="effects_reset">重設音效</string>
     <string name="headphones_correction">耳機校正</string>
-    <string name="headphones_correction_explanation">使用 AutoEq 專案的測量資料，讓耳機聲音更均衡。離線可用。你自己的等化器仍會疊加生效。</string>
+    <string name="headphones_correction_explanation"></string>
     <string name="headphones_choose">選擇你的耳機</string>
     <string name="headphones_search_hint">搜尋，例如 Sony WH-1000XM4</string>
     <string name="headphones_none_found">沒有符合的耳機。試試少輸入幾個字，例如只輸入品牌。</string>
     <string name="headphones_more_results">僅顯示前 200 個。輸入更完整的名稱以縮小範圍。</string>
     <string name="headphones_turn_off">關閉</string>
     <string name="device_sound">每個裝置獨立的等化器</string>
-    <string name="device_sound_explanation">為每個藍牙裝置、車用、耳機和手機喇叭分別記住等化器和耳機校正，連線時自動切換。</string>
+    <string name="device_sound_explanation"></string>
     <string name="device_sound_now">目前輸出：%1$s</string>
     <string name="device_sound_eq_on">等化器已開啟</string>
     <string name="device_sound_eq_off">等化器已關閉</string>
@@ -573,17 +573,17 @@
     <string name="tone_section">低音與音量</string>
     <string name="tone_bass">低音</string>
     <string name="tone_loudness">響度補償</string>
-    <string name="tone_loudness_explanation">手機音量較低時增加低音和高音，讓音樂依然飽滿。最大音量時不做改變。</string>
+    <string name="tone_loudness_explanation"></string>
     <string name="tone_limiter">限幅器</string>
     <string name="tone_limiter_explanation" formatted="false">平滑壓低過響的峰值，避免爆音，適用於超過 100% 的音量、低音增強和音效。</string>
     <string name="karaoke">卡拉 OK</string>
-    <string name="karaoke_explanation">去除歌手的人聲，方便你跟唱。最適合人聲位於中間的錄音室歌曲；可能會殘留少量人聲或其回聲。</string>
+    <string name="karaoke_explanation"></string>
     <string name="karaoke_voice">去除</string>
     <string name="karaoke_key">音調</string>
-    <string name="karaoke_key_explanation">以半音為單位升高或降低音樂，不改變速度。</string>
+    <string name="karaoke_key_explanation"></string>
     <string name="listening">收聽</string>
     <string name="listening_mono">單聲道</string>
-    <string name="listening_mono_explanation">兩隻耳朵都能聽到完整的歌曲。適合只戴一隻耳機或單耳聽力的情況。</string>
+    <string name="listening_mono_explanation"></string>
     <string name="listening_balance">平衡</string>
     <string name="listening_balance_left">左 %1$d%%</string>
     <string name="listening_balance_right">右 %1$d%%</string>
@@ -591,15 +591,15 @@
     <string name="listening_skip_silence">略過靜音</string>
     <string name="usb_dac">USB 解碼器</string>
     <string name="usb_bit_perfect">位元完美輸出</string>
-    <string name="usb_bit_perfect_explanation">將音樂原樣傳送到 USB 解碼器（CD 音質，16 位元），不經混音或重新取樣。啟用期間，等化器、音效、ReplayGain、應用程式內音量和交叉淡入淡出都會被略過。手機音量鍵可能失效：請先調低解碼器的音量。</string>
+    <string name="usb_bit_perfect_explanation"></string>
     <string name="usb_bit_perfect_no_device">請插入支援位元完美輸出的 USB 解碼器。</string>
     <string name="usb_bit_perfect_blocked">請將速度設為 1×、卡拉 OK 音調設為 0 後使用。</string>
     <string name="usb_bit_perfect_unsupported">你的解碼器無法以位元完美方式播放此歌曲的格式（%1$s kHz），因此照常播放。</string>
     <string name="usb_bit_perfect_active">位元完美：%1$s kHz，16 位元，原樣輸出。</string>
     <string name="skip_silence_podcasts">Podcast</string>
-    <string name="skip_silence_podcasts_explanation">略過每一個停頓，讓節目更緊湊。</string>
+    <string name="skip_silence_podcasts_explanation"></string>
     <string name="skip_silence_songs">歌曲</string>
-    <string name="skip_silence_songs_explanation">只略過歌曲開始前和結尾處的靜音，中間的安靜段落會保留。</string>
+    <string name="skip_silence_songs_explanation"></string>
     <string name="settings_appearance_summary"></string>
     <string name="settings_playback_summary"></string>
     <string name="settings_smart_summary"></string>
@@ -610,18 +610,18 @@
     <string name="settings_tabs_summary"></string>
     <string name="settings_about_summary"></string>
     <string name="tabbar_section">分頁列</string>
-    <string name="tabbar_explanation">把分頁拖到分隔線上方即可放入分頁列（最多 %1$d 個），其餘都在「更多」裡。</string>
+    <string name="tabbar_explanation"></string>
     <string name="tabbar_in_bar">在分頁列中（最多 %1$d 個）</string>
     <string name="tabbar_in_more">在「更多」中</string>
     <string name="tabbar_drag">拖曳以移動</string>
     <string name="tabbar_add">加入分頁列</string>
     <string name="tabbar_remove">移到「更多」</string>
     <string name="theme_pure_black">純黑</string>
-    <string name="theme_pure_black_explanation">深色模式使用純黑，在 OLED 螢幕上更省電。關閉時使用較柔和的深灰色。</string>
+    <string name="theme_pure_black_explanation"></string>
     <string name="theme_colours">顏色</string>
     <string name="theme_colours_app">Track Fusion 藍</string>
     <string name="theme_colours_material_you">Material You</string>
-    <string name="theme_colours_material_you_explanation">取自你的桌布的顏色</string>
+    <string name="theme_colours_material_you_explanation"></string>
     <string name="theme_colours_custom">自選顏色（在下方選擇）</string>
     <string name="theme_colour_number">顏色 %1$d</string>
     <string name="tab_audiobooks">有聲書</string>
@@ -641,7 +641,7 @@
     <string name="audiobook_no_bookmarks">還沒有書籤。在正在播放頁面點按書籤按鈕即可儲存位置。</string>
     <string name="audiobook_delete_bookmark">刪除書籤</string>
     <string name="folder_audiobook">有聲書</string>
-    <string name="folders_audiobook_explanation">將資料夾標記為有聲書，其中的檔案會移到「有聲書」分頁，支援章節、書籤和續播。</string>
+    <string name="folders_audiobook_explanation"></string>
     <string name="autofill_find">尋找缺少的資訊</string>
     <string name="autofill_searching">正在尋找…</string>
     <string name="autofill_filled">已從 %2$s 填入 %1$d 個空白欄位。請檢查後點按儲存。</string>
@@ -652,7 +652,7 @@
     <string name="autofill_use_cover">使用此封面</string>
     <string name="autofill_note">會將標題和演出者傳送給 Apple；如果 Apple 沒有結果，再傳送給 Deezer。像「演出者 - 標題 (Lyrics)」這樣的名稱會先整理，並修正標題和演出者。除此之外只會填寫空白欄位。</string>
     <string name="covers_find">尋找缺少的封面</string>
-    <string name="covers_find_explanation">在 Apple 和 Deezer 上為每張沒有封面的專輯尋找封面（會傳送每張專輯的名稱和演出者；沒有專輯的歌曲則傳送其標題和演出者）。封面儲存在 App 內，不會修改你的音樂檔案。</string>
+    <string name="covers_find_explanation"></string>
     <string name="covers_progress">已檢查 %1$d / %2$d 張專輯和歌曲 · 找到 %3$d 個封面</string>
     <string name="free_books_find">尋找免費有聲書</string>
     <string name="free_books_search_hint">書名或作者</string>
@@ -685,7 +685,7 @@
     <string name="editor_cut">剪掉</string>
     <string name="editor_undo">復原</string>
     <string name="editor_volume">音量</string>
-    <string name="editor_volume_explanation">讓整首歌變大聲或變小聲。「標準化」會把最響的地方調到剛好低於最大音量，在不失真的情況下盡量大聲。</string>
+    <string name="editor_volume_explanation"></string>
     <string name="editor_normalize">標準化</string>
     <string name="editor_save">儲存…</string>
     <string name="editor_saving">正在儲存…</string>
@@ -700,7 +700,7 @@
     <string name="editor_no_lyrics">找不到這首歌的歌詞。</string>
     <string name="editor_back_5">倒退 5 秒</string>
     <string name="editor_shift_all">全部：</string>
-    <string name="editor_lyric_explanation">播放歌曲並點一行，在它開始時點「設為現在」；會自動選取下一行。−0.05 / +0.05 微調一行，「全部」移動所有行。「儲存」會在 Track Fusion 中保留新時間；「匯出 .lrc」會儲存其他播放器也能讀取的檔案。</string>
+    <string name="editor_lyric_explanation"></string>
     <string name="editor_set_now">設為現在</string>
     <string name="editor_lyrics_save">儲存</string>
     <string name="editor_lyrics_saved">已儲存。Track Fusion 會為這首歌使用新的時間。</string>
@@ -777,13 +777,13 @@
     <string name="settings_wallpaper_size_title">影片大小</string>
     <string name="downloads_smart_titles">智慧標題辨識</string>
     <string name="downloads_smart_titles_summary">整理來自連結的歌曲名稱</string>
-    <string name="downloads_smart_titles_example">例如：「Ed Sheeran - Perfect (Official Music Video)」會儲存為 Ed Sheeran 的 Perfect。下載前可以檢查和修改每首歌。</string>
+    <string name="downloads_smart_titles_example"></string>
     <string name="downloads_title_order">哪一部分是演出者</string>
     <string name="downloads_order_automatic">自動（建議）</string>
     <string name="downloads_order_artist_first">演出者在前：「演出者 - 標題」</string>
     <string name="downloads_order_title_first">標題在前：「標題 - 演出者」</string>
     <string name="downloads_phrases">要移除的字詞</string>
-    <string name="downloads_phrases_note">只有當括號裡的全部文字就是該字詞時才會移除，例如 (Official Video) 或 [Lyrics]。混音、現場版和合作演出者會保留。</string>
+    <string name="downloads_phrases_note"></string>
     <string name="downloads_phrase_add_hint">加入你自己的字詞</string>
     <string name="downloads_phrase_add">加入</string>
     <string name="downloads_phrase_exists">已在清單中</string>
@@ -796,7 +796,7 @@
     <string name="autofill_fixed_filled">已修正標題和演出者，並從 %2$s 填入 %1$d 個空白欄位。請檢查後點按儲存。</string>
     <string name="autofill_fixed_not_found">已整理標題和演出者，但在 Apple 和 Deezer 上都找不到這首歌。請檢查後點按儲存。</string>
     <string name="cleanup_title">整理歌曲名稱</string>
-    <string name="cleanup_note">名稱看起來像影片標題的歌曲（例如「演出者 - 標題 (Official Video)」），以及整理後的名稱。可以取消勾選或編輯，然後點按「修正」。在此之前不會變更任何內容，也不會傳送到任何地方。</string>
+    <string name="cleanup_note"></string>
     <string name="cleanup_none">所有歌曲名稱看起來都很整齊。</string>
     <string name="cleanup_progress">正在修正第 %1$d 首，共 %2$d 首…</string>
     <string name="cleanup_some_failed">已修正 %1$d 首；%2$d 首無法變更。</string>
@@ -819,9 +819,9 @@
         <item quantity="other">已加入資料夾中的 %d 首歌曲保持不變：請在「編輯標籤」中開啟其中一首一次，以允許變更。</item>
     </plurals>
     <string name="length_skip">不收錄過短和過長的檔案</string>
-    <string name="length_skip_explanation">短於 5 秒（鈴聲、通知音效）或長於 15 分鐘的音樂不會自動加入音樂庫。你可以手動把它們加回來，你匯入的歌曲一律會加入。有聲書和 Podcast 不受影響。</string>
+    <string name="length_skip_explanation"></string>
     <string name="length_page_title">因長度未收錄</string>
-    <string name="length_page_note">這些檔案短於 5 秒或長於 15 分鐘，所以沒有收錄到音樂庫。加入你想要的檔案，之後會一直保留。</string>
+    <string name="length_page_note"></string>
     <string name="length_add">加入</string>
     <plurals name="length_left_out">
         <item quantity="other">%d 個檔案因長度未收錄</item>
@@ -890,12 +890,12 @@
     <string name="game_name_tiles">方塊泡泡</string>
     <string name="game_name_orbit">軌道泡泡</string>
     <string name="game_name_slice">切割泡泡</string>
-    <string name="game_desc_beat">在節拍環閉合時點擊每個泡泡。</string>
-    <string name="game_desc_tiles">在四條軌道上接住落下的音符。</string>
-    <string name="game_desc_orbit">控制外殼沿圓環移動，接住每個節拍。</string>
-    <string name="game_desc_slice">隨著節拍滑動，劃過弧線上出現的音符。</string>
+    <string name="game_desc_beat"></string>
+    <string name="game_desc_tiles"></string>
+    <string name="game_desc_orbit"></string>
+    <string name="game_desc_slice"></string>
     <string name="game_tag_timing">節奏</string>
     <string name="game_tag_lanes">軌道</string>
     <string name="game_tag_steer">操控</string>
     <string name="game_tag_swipe">滑動</string>
-<string name="source_search_note">在音樂服務中開啟歌曲，或點按符合項目來播放。部分結果可能是翻唱或其他版本。</string><string name="source_add_album">加入專輯名稱</string><string name="source_catalogues_tab">曲庫 (%1$d)</string><string name="source_youtube_tab">YouTube (%1$d)</string><string name="source_bandcamp_tab">Bandcamp (%1$d)</string><string name="source_result_summary">來自 %2$s 的結果：%1$d 項，翻唱或其他錄音：%3$d 項</string><string name="source_result_summary_no_artist">共 %1$d 項結果，沒有 %2$s 的作品；可能是翻唱或其他版本</string><string name="source_listed_on">MusicBrainz 也將這首歌曲列在 %1$s。</string><string name="source_no_youtube">此搜尋沒有 YouTube 結果。</string><string name="source_no_bandcamp">此搜尋沒有 Bandcamp 結果。</string><string name="source_search_failed">音樂搜尋失敗，請再試一次。</string><string name="game_minigame_label">迷你遊戲</string><string name="game_desc_beat_long"></string><string name="game_desc_tiles_long"></string><string name="game_desc_orbit_long"></string><string name="game_desc_slice_long">跟隨節拍滑動切開音符。連續命中以保持連擊，並留意快速出現的音符組。</string><string name="game_find_this_song">尋找這首歌曲</string><string name="game_difficulty">難度</string><string name="game_combo_multiplier_ceiling">連擊倍率上限：%1$dx</string><string name="game_bubbles_follow">泡泡跟隨</string><string name="game_tiles_follow">方塊跟隨</string><string name="game_focus_help"></string><string name="game_approach_speed">接近速度</string><string name="game_note_density">音符密度</string><string name="game_sound_timing">聲音時序：%1$s 毫秒</string><string name="game_sound_timing_hint"></string><string name="game_on_screen">螢幕顯示</string><string name="game_score_display">顯示分數</string><string name="game_score_display_hint"></string><string name="game_hit_labels">300 / 100 / 50 判定</string><string name="game_hit_labels_hint"></string><string name="game_result_card">結果卡片</string><string name="game_result_card_hint"></string><string name="game_show_lyrics">顯示歌詞</string><string name="game_lyrics_hint"></string><string name="game_best_score">最高分</string><string name="game_best_combo">最佳連擊</string><string name="game_best_rank">最佳等級</string><string name="game_tab_play">遊玩</string><string name="game_tab_settings">設定</string><string name="game_paused">已暫停</string><string name="game_start">開始</string><string name="game_resume">繼續</string><string name="game_minigames">迷你遊戲</string><string name="game_close">關閉</string><string name="game_find_song_on">尋找此歌曲：</string><string name="game_done">完成</string><string name="game_difficulty_easy">簡單</string><string name="game_difficulty_normal">普通</string><string name="game_difficulty_hard">困難</string><string name="game_difficulty_extreme">極限</string><string name="game_focus_melody">旋律</string><string name="game_focus_rhythm">節奏</string><string name="game_focus_mix">混合</string><string name="game_focus_everything">全部</string><string name="game_approach_slow">慢</string><string name="game_approach_fast">快</string><string name="game_approach_furious">極快</string><string name="game_density_sparse">稀疏</string><string name="game_density_dense">密集</string><string name="game_density_every">全部音符</string><string name="game_analysis_listening">正在聆聽歌曲…</string><string name="game_restart">重新開始</string><string name="game_quit">離開</string><string name="game_toggle_score">顯示分數</string><string name="game_toggle_judgement">300 / 100 / 50 判定標籤</string><string name="game_toggle_result">結果卡片</string><string name="setup_language">語言</string><string name="setup_ready">準備就緒</string><string name="setup_system_default">系統預設</string><string name="setup_keep_current">保留目前設定。</string><string name="setup_choices_to_save">將儲存 %1$d 項選擇</string><string name="setup_back">返回</string><string name="setup_skip_to_end">跳至最後</string><string name="setup_start_listening">開始聆聽</string><string name="setup_next">下一步</string><string name="setup_your_look">外觀</string><string name="setup_layout">版面配置</string><string name="setup_sound">音效</string><string name="setup_library_games">媒體庫與遊戲</string><string name="setup_theme_pack">主題套件</string><string name="setup_look">外觀</string><string name="setup_day_night">日間或夜間</string><string name="setup_colour">顏色</string><string name="setup_accent">強調色</string><string name="setup_pure_black">純黑暗色模式</string><string name="setup_follow_cover">跟隨封面色彩</string><string name="setup_colourful_background">彩色背景</string><string name="setup_background_bubbles">背景泡泡</string><string name="setup_ray_tracing">光線追蹤</string><string name="setup_ray_quality">光線品質</string><string name="setup_light_strength">光照強度</string><string name="setup_song_rows">歌曲列</string><string name="setup_track_numbers">音軌編號</string><string name="setup_mirror_layout">鏡像版面</string><string name="setup_waveform_seek">波形定位列</string><string name="setup_video_wallpapers">影片桌布</string><string name="setup_genre_chips">首頁曲風標籤</string><string name="setup_game_card">首頁遊戲卡片</string><string name="setup_clear_mode_button">清爽模式按鈕</string><string name="setup_lyrics_clear">清爽模式歌詞</string><string name="setup_live_wallpaper_clear">清爽模式動態桌布</string><string name="setup_crossfade">交叉淡化</string><string name="setup_crossfade_length">交叉淡化時間</string><string name="setup_auto_dj">自動 DJ</string><string name="setup_replaygain">ReplayGain 音量校正</string><string name="setup_skip_silence_songs">跳過歌曲中的靜音</string><string name="setup_skip_silence_podcasts">跳過 Podcast 中的靜音</string><string name="setup_loudness_boost">響度增強</string><string name="setup_limiter">限制器</string><string name="setup_mono_audio">單聲道音訊</string><string name="setup_slowed_reverb">低於 1x 時減速加混響</string><string name="setup_interface_sounds">介面音效</string><string name="setup_mute_ui_music">播放音樂時靜音</string><string name="setup_device_music">此裝置上的音樂</string><string name="setup_game_difficulty">遊戲難度</string><string name="setup_notes_follow">音符跟隨</string><string name="setup_hit_labels">命中標籤</string><string name="setup_off">關閉</string><string name="setup_on">開啟</string><string name="setup_system">系統</string><string name="setup_light">淺色</string><string name="setup_dark">深色</string><string name="setup_app_blue">應用藍</string><string name="setup_material_you">Material You 動態色</string><string name="setup_custom">自訂</string><string name="setup_teal">藍綠色</string><string name="setup_blue">藍色</string><string name="setup_purple">紫色</string><string name="setup_pink">粉紅色</string><string name="setup_orange">橘色</string><string name="setup_green">綠色</string><string name="setup_calm">柔和</string><string name="setup_classic">經典</string><string name="setup_low">低</string><string name="setup_medium">中</string><string name="setup_high">高</string><string name="setup_ultra">極高</string><string name="setup_compact">精簡</string><string name="setup_comfortable">舒適</string><string name="setup_large">大</string><string name="game_too_short">時間太短，無法計分</string><string name="game_slice_intro"></string></resources>
+<string name="source_search_note">在音樂服務中開啟歌曲，或點按符合項目來播放。部分結果可能是翻唱或其他版本。</string><string name="source_add_album">加入專輯名稱</string><string name="source_catalogues_tab">曲庫 (%1$d)</string><string name="source_youtube_tab">YouTube (%1$d)</string><string name="source_bandcamp_tab">Bandcamp (%1$d)</string><string name="source_result_summary">來自 %2$s 的結果：%1$d 項，翻唱或其他錄音：%3$d 項</string><string name="source_result_summary_no_artist">共 %1$d 項結果，沒有 %2$s 的作品；可能是翻唱或其他版本</string><string name="source_listed_on">MusicBrainz 也將這首歌曲列在 %1$s。</string><string name="source_no_youtube">此搜尋沒有 YouTube 結果。</string><string name="source_no_bandcamp">此搜尋沒有 Bandcamp 結果。</string><string name="source_search_failed">音樂搜尋失敗，請再試一次。</string><string name="game_minigame_label">迷你遊戲</string><string name="game_desc_beat_long"></string><string name="game_desc_tiles_long"></string><string name="game_desc_orbit_long"></string><string name="game_desc_slice_long"></string><string name="game_find_this_song">尋找這首歌曲</string><string name="game_difficulty">難度</string><string name="game_combo_multiplier_ceiling">連擊倍率上限：%1$dx</string><string name="game_bubbles_follow">泡泡跟隨</string><string name="game_tiles_follow">方塊跟隨</string><string name="game_focus_help"></string><string name="game_approach_speed">接近速度</string><string name="game_note_density">音符密度</string><string name="game_sound_timing">聲音時序：%1$s 毫秒</string><string name="game_sound_timing_hint"></string><string name="game_on_screen">螢幕顯示</string><string name="game_score_display">顯示分數</string><string name="game_score_display_hint"></string><string name="game_hit_labels">300 / 100 / 50 判定</string><string name="game_hit_labels_hint"></string><string name="game_result_card">結果卡片</string><string name="game_result_card_hint"></string><string name="game_show_lyrics">顯示歌詞</string><string name="game_lyrics_hint"></string><string name="game_best_score">最高分</string><string name="game_best_combo">最佳連擊</string><string name="game_best_rank">最佳等級</string><string name="game_tab_play">遊玩</string><string name="game_tab_settings">設定</string><string name="game_paused">已暫停</string><string name="game_start">開始</string><string name="game_resume">繼續</string><string name="game_minigames">迷你遊戲</string><string name="game_close">關閉</string><string name="game_find_song_on">尋找此歌曲：</string><string name="game_done">完成</string><string name="game_difficulty_easy">簡單</string><string name="game_difficulty_normal">普通</string><string name="game_difficulty_hard">困難</string><string name="game_difficulty_extreme">極限</string><string name="game_focus_melody">旋律</string><string name="game_focus_rhythm">節奏</string><string name="game_focus_mix">混合</string><string name="game_focus_everything">全部</string><string name="game_approach_slow">慢</string><string name="game_approach_fast">快</string><string name="game_approach_furious">極快</string><string name="game_density_sparse">稀疏</string><string name="game_density_dense">密集</string><string name="game_density_every">全部音符</string><string name="game_analysis_listening">正在聆聽歌曲…</string><string name="game_restart">重新開始</string><string name="game_quit">離開</string><string name="game_toggle_score">顯示分數</string><string name="game_toggle_judgement">300 / 100 / 50 判定標籤</string><string name="game_toggle_result">結果卡片</string><string name="setup_language">語言</string><string name="setup_ready">準備就緒</string><string name="setup_system_default">系統預設</string><string name="setup_keep_current">保留目前設定。</string><string name="setup_choices_to_save">將儲存 %1$d 項選擇</string><string name="setup_back">返回</string><string name="setup_skip_to_end">跳至最後</string><string name="setup_start_listening">開始聆聽</string><string name="setup_next">下一步</string><string name="setup_your_look">外觀</string><string name="setup_layout">版面配置</string><string name="setup_sound">音效</string><string name="setup_library_games">媒體庫與遊戲</string><string name="setup_theme_pack">主題套件</string><string name="setup_look">外觀</string><string name="setup_day_night">日間或夜間</string><string name="setup_colour">顏色</string><string name="setup_accent">強調色</string><string name="setup_pure_black">純黑暗色模式</string><string name="setup_follow_cover">跟隨封面色彩</string><string name="setup_colourful_background">彩色背景</string><string name="setup_background_bubbles">背景泡泡</string><string name="setup_ray_tracing">光線追蹤</string><string name="setup_ray_quality">光線品質</string><string name="setup_light_strength">光照強度</string><string name="setup_song_rows">歌曲列</string><string name="setup_track_numbers">音軌編號</string><string name="setup_mirror_layout">鏡像版面</string><string name="setup_waveform_seek">波形定位列</string><string name="setup_video_wallpapers">影片桌布</string><string name="setup_genre_chips">首頁曲風標籤</string><string name="setup_game_card">首頁遊戲卡片</string><string name="setup_clear_mode_button">清爽模式按鈕</string><string name="setup_lyrics_clear">清爽模式歌詞</string><string name="setup_live_wallpaper_clear">清爽模式動態桌布</string><string name="setup_crossfade">交叉淡化</string><string name="setup_crossfade_length">交叉淡化時間</string><string name="setup_auto_dj">自動 DJ</string><string name="setup_replaygain">ReplayGain 音量校正</string><string name="setup_skip_silence_songs">跳過歌曲中的靜音</string><string name="setup_skip_silence_podcasts">跳過 Podcast 中的靜音</string><string name="setup_loudness_boost">響度增強</string><string name="setup_limiter">限制器</string><string name="setup_mono_audio">單聲道音訊</string><string name="setup_slowed_reverb">低於 1x 時減速加混響</string><string name="setup_interface_sounds">介面音效</string><string name="setup_mute_ui_music">播放音樂時靜音</string><string name="setup_device_music">此裝置上的音樂</string><string name="setup_game_difficulty">遊戲難度</string><string name="setup_notes_follow">音符跟隨</string><string name="setup_hit_labels">命中標籤</string><string name="setup_off">關閉</string><string name="setup_on">開啟</string><string name="setup_system">系統</string><string name="setup_light">淺色</string><string name="setup_dark">深色</string><string name="setup_app_blue">應用藍</string><string name="setup_material_you">Material You 動態色</string><string name="setup_custom">自訂</string><string name="setup_teal">藍綠色</string><string name="setup_blue">藍色</string><string name="setup_purple">紫色</string><string name="setup_pink">粉紅色</string><string name="setup_orange">橘色</string><string name="setup_green">綠色</string><string name="setup_calm">柔和</string><string name="setup_classic">經典</string><string name="setup_low">低</string><string name="setup_medium">中</string><string name="setup_high">高</string><string name="setup_ultra">極高</string><string name="setup_compact">精簡</string><string name="setup_comfortable">舒適</string><string name="setup_large">大</string><string name="game_too_short">時間太短，無法計分</string><string name="game_slice_intro"></string></resources>

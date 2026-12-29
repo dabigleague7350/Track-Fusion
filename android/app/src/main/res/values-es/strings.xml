@@ -131,10 +131,10 @@
     <string name="game_name_tiles">Tiles Bubbles</string>
     <string name="game_name_orbit">Bubbles Orbit</string>
     <string name="game_name_slice">Bubbles Slice</string>
-    <string name="game_desc_beat">Toca cada burbuja cuando se cierre su anillo rítmico.</string>
-    <string name="game_desc_tiles">Atrapa las notas que caen por cuatro carriles.</string>
-    <string name="game_desc_orbit">Guía la cápsula alrededor del anillo para atrapar cada ritmo.</string>
-    <string name="game_desc_slice">Desliza sobre las notas mientras siguen el ritmo.</string>
+    <string name="game_desc_beat"></string>
+    <string name="game_desc_tiles"></string>
+    <string name="game_desc_orbit"></string>
+    <string name="game_desc_slice"></string>
     <string name="game_tag_timing">RITMO</string>
     <string name="game_tag_lanes">CARRILES</string>
     <string name="game_tag_steer">CONTROL</string>
@@ -146,7 +146,7 @@
     <string name="folders_added">Carpetas añadidas</string>
     <string name="folders_none">No se han añadido carpetas.</string>
     <string name="folders_add">Añadir carpeta</string>
-    <string name="folders_explanation">Las carpetas añadidas se analizan junto con sus subcarpetas, como en la aplicación de escritorio. Úsalas para música que la biblioteca del teléfono no detecta, por ejemplo, carpetas de una tarjeta SD.</string>
+    <string name="folders_explanation"></string>
     <string name="folders_internal_storage">Almacenamiento interno</string>
     <string name="playlist_name_hint">Introduce el nombre de la lista de reproducción</string>
     <string name="playlist_add_tracks">Añadir pistas</string>
@@ -173,10 +173,10 @@
     <string name="error_cannot_play">No se pudo reproducir %1$s</string>
     <string name="eq_preset_custom">Personalizado</string>
     <string name="eq_post_gain">Ganancia posterior al ecualizador</string>
-    <string name="eq_post_gain_explanation">Nivel general después del ecualizador. Bájalo si las bandas realzadas distorsionan las canciones con mucho volumen.</string>
-    <string name="settings_replaygain_explanation">Iguala el volumen entre pistas usando sus etiquetas ReplayGain (MP3, FLAC, OGG, Opus, M4A).</string>
+    <string name="eq_post_gain_explanation"></string>
+    <string name="settings_replaygain_explanation"></string>
     <string name="settings_crossfade_duration">Duración del fundido cruzado: %1$d s</string>
-    <string name="settings_lyrics_explanation">Las letras proceden de LRCLIB (gratis, sin clave); después de Musixmatch si añades una clave API de musixmatch.com (las claves gratuitas solo devuelven un fragmento); y, por último, de un archivo .lrc o .txt con el mismo nombre junto a la pista en una carpeta añadida. La clave se guarda cifrada en este teléfono.</string>
+    <string name="settings_lyrics_explanation"></string>
     <string name="settings_musixmatch_key_hint">Clave API de Musixmatch (opcional)</string>
     <string name="settings_musixmatch_key_clear">Eliminar clave</string>
     <string name="show_lyrics">Letras</string>
@@ -186,7 +186,7 @@
     <string name="tags_add_field">+ Añadir campo</string>
     <string name="tags_add_field_filter">Filtrar campos</string>
     <string name="tags_remove_field">Eliminar campo</string>
-    <string name="tags_hint">Consejo: mantén pulsada una canción en cualquier lista para editar sus etiquetas.</string>
+    <string name="tags_hint"></string>
     <string name="tags_folder_access_title">Permitir editar en esta carpeta</string>
     <string name="tags_folder_access_text">Esta carpeta se añadió antes de que Track Fusion pudiera editar etiquetas, por lo que solo tiene permiso de lectura. En la siguiente pantalla, vuelve a elegir la misma carpeta y pulsa «Usar esta carpeta» para permitir guardar etiquetas en sus archivos. Solo hace falta una vez por carpeta.</string>
     <string name="tags_folder_access_continue">Continuar</string>
@@ -199,7 +199,7 @@
     <string name="cover_change">Cambiar portada</string>
     <string name="cover_changed">Portada actualizada.</string>
     <string name="cover_error_image">No se pudo leer esa imagen.</string>
-    <string name="wallpaper_global_explanation">Se reproduce detrás de «Ahora suena» para cualquier canción que no tenga su propio fondo.</string>
+    <string name="wallpaper_global_explanation"></string>
     <string name="wallpaper_choose_video">Elegir vídeo</string>
     <string name="wallpaper_clear">Borrar</string>
     <string name="wallpaper_per_song">Fondos por canción</string>
@@ -218,7 +218,7 @@
 
     
     <string name="folders_phone_folders">Carpetas de la biblioteca del teléfono</string>
-    <string name="folders_phone_folders_explanation">Desactiva una carpeta para ocultar sus canciones, incluidas las subcarpetas. Es útil para notas de voz de WhatsApp, grabaciones o tonos que Android cuenta como música.</string>
+    <string name="folders_phone_folders_explanation"></string>
     <string name="folders_phone_folders_none">Aún no se han encontrado canciones en la biblioteca del teléfono.</string>
     <string name="folder_hide">Ocultar la carpeta «%1$s»</string>
     <string name="folder_hidden">Se ocultó la carpeta «%1$s». Puedes volver a mostrarla en la pestaña Carpetas.</string>
@@ -335,7 +335,7 @@
     <string name="lyrics_reset">Restablecer</string>
     <string name="visualizer">Visualizador</string>
     <string name="settings_lyrics_lock_screen">Letras en la pantalla de bloqueo y Android Auto</string>
-    <string name="settings_lyrics_lock_screen_explanation">Muestra la línea que se está cantando (letras sincronizadas) en lugar del artista en la notificación de reproducción, la pantalla de bloqueo y el coche.</string>
+    <string name="settings_lyrics_lock_screen_explanation"></string>
     <string name="auto_nothing_playing">Nada se está reproduciendo</string>
     <string name="error_skipped">No se pudo reproducir «%1$s»; se omitió.</string>
     <string name="duplicates_find">Buscar duplicados</string>
@@ -357,7 +357,7 @@
     <string name="genre_some_done">Géneros detectados para %1$d de %2$d canciones</string>
     <string name="genre_detected">Detectado: %1$s</string>
     <string name="tags_fill_genre">Completar género desde el análisis</string>
-    <string name="visualizer_explanation">Aparece en lugar de la portada al tocar el botón del visualizador en «Ahora suena». Los colores siguen la portada de la canción.</string>
+    <string name="visualizer_explanation"></string>
     <string name="visualizer_classic_bars">Barras clásicas</string>
     <string name="visualizer_spectrum">Espectro</string>
     <string name="visualizer_neon_bars">Barras de neón</string>
@@ -369,7 +369,7 @@
     <string name="visualizer_geometric">Geométrico</string>
     <string name="visualizer_disc">Disco giratorio</string>
     <string name="custom_media">Tu propio GIF o vídeo</string>
-    <string name="custom_media_explanation">Con el visualizador activado, el GIF o vídeo en bucle propio de la canción sustituye al estilo. Las canciones sin uno usan el configurado para todas, si existe.</string>
+    <string name="custom_media_explanation"></string>
     <string name="custom_media_global">Para todas las canciones</string>
     <string name="custom_media_choose">Elegir GIF o vídeo</string>
     <string name="custom_media_add">Añadir a las canciones elegidas</string>
@@ -383,19 +383,19 @@
     <string name="podcast_mark_played">Marcar como reproducido</string>
     <string name="podcast_mark_unplayed">Marcar como no reproducido</string>
     <string name="folder_podcast">Podcast</string>
-    <string name="folders_podcast_explanation">Las canciones de las carpetas de podcasts solo aparecen en la pestaña Podcasts, continúan donde se dejaron y no se analizan.</string>
+    <string name="folders_podcast_explanation"></string>
     <string name="widgets_settings_row">Widgets de pantalla de inicio</string>
     <string name="widgets_intro">Pon un reproductor en la pantalla de inicio. Todos los estilos son gratis y cada vista previa muestra lo que está sonando.</string>
     <string name="widgets_background">Fondo</string>
     <string name="widgets_background_cover">Colores de portada</string>
     <string name="widgets_background_black">Negro</string>
     <string name="widgets_background_translucent">Translúcido</string>
-    <string name="widgets_background_hint">Para los widgets que añadas desde aquí. Para cambiar uno que ya esté en la pantalla de inicio, mantenlo pulsado y abre sus ajustes.</string>
+    <string name="widgets_background_hint"></string>
     <string name="widgets_add">Añadir</string>
     <string name="widgets_pin_unsupported">La pantalla de inicio no permite que las aplicaciones añadan widgets. Mantén pulsado un espacio vacío, elige «Widgets» y busca Track Fusion.</string>
 
     
-    <string name="settings_resume_long_explanation">Las canciones de 10 minutos o más (audiolibros, mezclas) continúan donde las dejaste.</string>
+    <string name="settings_resume_long_explanation"></string>
     <string name="eq_preset_rock">Rock</string>
     <string name="eq_preset_pop">Pop</string>
     <string name="eq_preset_jazz">Jazz</string>
@@ -415,7 +415,7 @@
     <string name="update_up_to_date">Actualizado</string>
     <string name="update_failed">No se pudieron comprobar las actualizaciones</string>
     <string name="update_auto">Buscar actualizaciones automáticamente</string>
-    <string name="update_auto_explanation">Como máximo una vez al día al abrir Ajustes. Solo consulta a GitHub el número de la última versión. No se descarga ni instala nada.</string>
+    <string name="update_auto_explanation"></string>
     <string name="report_describe">Describe el problema:</string>
     <string name="email_copied">Dirección de correo copiada</string>
     <string name="no_browser">Ninguna aplicación puede abrir este enlace.</string>
@@ -431,14 +431,14 @@
     <string name="widget_style_stylish">Elegante</string>
     <string name="widget_style_practical">Práctico</string>
     <string name="widget_style_feature_rich">Completo</string>
-    <string name="widget_desc_mini">Anterior, reproducir/pausar y siguiente</string>
-    <string name="widget_desc_lite">Controles con aleatorio y corazón de favoritos</string>
-    <string name="widget_desc_classic">Portada y controles</string>
-    <string name="widget_desc_simple">Título, barra de progreso y controles</string>
-    <string name="widget_desc_standard">Portada redonda y controles</string>
-    <string name="widget_desc_stylish">Portada a la izquierda, controles a la derecha</string>
-    <string name="widget_desc_practical">Portada desenfocada, barra de progreso y todos los controles</string>
-    <string name="widget_desc_feature_rich">Práctico, además de las dos canciones siguientes y la línea de letra que se está cantando</string>
+    <string name="widget_desc_mini"></string>
+    <string name="widget_desc_lite"></string>
+    <string name="widget_desc_classic"></string>
+    <string name="widget_desc_simple"></string>
+    <string name="widget_desc_standard"></string>
+    <string name="widget_desc_stylish"></string>
+    <string name="widget_desc_practical"></string>
+    <string name="widget_desc_feature_rich"></string>
     <string name="stats_earlier">Anterior</string>
     <string name="stats_later">Posterior</string>
     <string name="stats_empty">Todavía no se ha reproducido nada en este periodo.</string>
@@ -490,7 +490,7 @@
     <string name="radio_directory_note">Las emisoras proceden de Radio Browser (radio-browser.info), un directorio comunitario. Nada se reproduce hasta que toques una emisora.</string>
     <string name="stats_radio">Radio: %1$s</string>
     <string name="effects_surround">Sonido envolvente 3D</string>
-    <string name="effects_surround_explanation">Hace que los auriculares suenen como si la música se reprodujera en un espacio a tu alrededor.</string>
+    <string name="effects_surround_explanation"></string>
     <string name="effects_room">Sala</string>
     <string name="effects_hall">Sala grande</string>
     <string name="effects_stadium">Estadio</string>
@@ -506,18 +506,18 @@
     <string name="effects_plate">Placa</string>
     <string name="effects_mix">Mezcla</string>
     <string name="effects_android_spatial">Audio espacial de Android</string>
-    <string name="effects_android_spatial_explanation">Usa el audio espacial de tu teléfono y el seguimiento de cabeza con auriculares compatibles. Al activarlo, se desactiva el sonido envolvente 3D.</string>
+    <string name="effects_android_spatial_explanation"></string>
     <string name="effects_android_spatial_off_in_system">El audio espacial está desactivado en los ajustes del teléfono. Actívalo allí primero (normalmente en Sonido o en los ajustes Bluetooth de tus auriculares).</string>
     <string name="effects_reset">Restablecer efectos</string>
     <string name="headphones_correction">Corrección de auriculares</string>
-    <string name="headphones_correction_explanation">Equilibra el sonido de tus auriculares con mediciones del proyecto AutoEq. Funciona sin conexión. Tu ecualizador sigue aplicándose encima.</string>
+    <string name="headphones_correction_explanation"></string>
     <string name="headphones_choose">Elige tus auriculares</string>
     <string name="headphones_search_hint">Buscar, por ejemplo, Sony WH-1000XM4</string>
     <string name="headphones_none_found">No hay auriculares coincidentes. Prueba con menos palabras, como solo la marca.</string>
     <string name="headphones_more_results">Se muestran los primeros 200. Escribe más partes del nombre para concretar la búsqueda.</string>
     <string name="headphones_turn_off">Desactivar</string>
     <string name="device_sound">Un ecualizador distinto para cada dispositivo</string>
-    <string name="device_sound_explanation">Guarda el ecualizador y la corrección de auriculares para cada dispositivo Bluetooth, coche, auriculares y altavoz del teléfono, y cambia al conectar.</string>
+    <string name="device_sound_explanation"></string>
     <string name="device_sound_now">Reproduciendo en: %1$s</string>
     <string name="device_sound_eq_on">Ecualizador activado</string>
     <string name="device_sound_eq_off">Ecualizador desactivado</string>
@@ -530,17 +530,17 @@
     <string name="tone_section">Graves y volumen</string>
     <string name="tone_bass">Graves</string>
     <string name="tone_loudness">Sonoridad</string>
-    <string name="tone_loudness_explanation">Refuerza los graves y agudos cuando el volumen del teléfono es bajo para que la música conserve cuerpo. A volumen máximo no cambia nada.</string>
+    <string name="tone_loudness_explanation"></string>
     <string name="tone_limiter">Limitador</string>
     <string name="tone_limiter_explanation" formatted="false">Reduce suavemente los picos fuertes en lugar de distorsionar, cuando el volumen supera el 100 % o se usan refuerzo de graves y efectos.</string>
     <string name="karaoke">Karaoke</string>
-    <string name="karaoke_explanation">Reduce la voz del cantante para que puedas cantar. Funciona mejor con grabaciones de estudio cuya voz está en el centro; puede quedar algo de voz o eco.</string>
+    <string name="karaoke_explanation"></string>
     <string name="karaoke_voice">Quitar</string>
     <string name="karaoke_key">Tono</string>
-    <string name="karaoke_key_explanation">Sube o baja la música en semitonos sin cambiar su velocidad.</string>
+    <string name="karaoke_key_explanation"></string>
     <string name="listening">Escucha</string>
     <string name="listening_mono">Mono</string>
-    <string name="listening_mono_explanation">Ambos oídos escuchan la canción completa. Útil con un solo auricular o si escuchas por un oído.</string>
+    <string name="listening_mono_explanation"></string>
     <string name="listening_balance">Balance</string>
     <string name="listening_balance_left">I %1$d%%</string>
     <string name="listening_balance_right">D %1$d%%</string>
@@ -548,15 +548,15 @@
     <string name="listening_skip_silence">Omitir silencios</string>
     <string name="usb_dac">DAC USB</string>
     <string name="usb_bit_perfect">Salida bit-perfect</string>
-    <string name="usb_bit_perfect_explanation">Envía la música al DAC USB tal cual (calidad CD, 16 bits), sin mezcla ni remuestreo. Mientras está activo, se omiten el ecualizador, los efectos, ReplayGain, el volumen de la app y el fundido cruzado. Es posible que los botones de volumen del teléfono dejen de funcionar; desactívalo aquí para recuperarlos.</string>
+    <string name="usb_bit_perfect_explanation"></string>
     <string name="usb_bit_perfect_no_device">Conecta un DAC USB compatible con salida bit-perfect.</string>
     <string name="usb_bit_perfect_blocked">Ajusta la velocidad a 1× y el tono de karaoke a 0 para usarlo.</string>
     <string name="usb_bit_perfect_unsupported">Tu DAC no puede reproducir este formato (%1$s kHz) en modo bit-perfect, así que se reproducirá de la forma habitual.</string>
     <string name="usb_bit_perfect_active">Bit-perfect: %1$s kHz, 16 bits, sin modificar.</string>
     <string name="skip_silence_podcasts">Podcasts</string>
-    <string name="skip_silence_podcasts_explanation">Omite todas las pausas para que los episodios duren menos.</string>
+    <string name="skip_silence_podcasts_explanation"></string>
     <string name="skip_silence_songs">Canciones</string>
-    <string name="skip_silence_songs_explanation">Omite solo el silencio antes de que empiece la canción y al final. Los pasajes tranquilos del medio se conservan.</string>
+    <string name="skip_silence_songs_explanation"></string>
     <string name="settings_appearance_summary"></string>
     <string name="settings_playback_summary"></string>
     <string name="settings_smart_summary"></string>
@@ -567,18 +567,18 @@
     <string name="settings_tabs_summary"></string>
     <string name="settings_about_summary"></string>
     <string name="tabbar_section">Barra de pestañas</string>
-    <string name="tabbar_explanation">Arrastra una pestaña por encima de la línea para añadirla a la barra (hasta %1$d). El resto está en Más.</string>
+    <string name="tabbar_explanation"></string>
     <string name="tabbar_in_bar">En la barra (hasta %1$d)</string>
     <string name="tabbar_in_more">En Más</string>
     <string name="tabbar_drag">Arrastra para mover</string>
     <string name="tabbar_add">Añadir a la barra de pestañas</string>
     <string name="tabbar_remove">Mover a Más</string>
     <string name="theme_pure_black">Negro puro</string>
-    <string name="theme_pure_black_explanation">El modo oscuro usa negro puro para ahorrar batería en pantallas OLED. Desactivado: un gris oscuro más suave.</string>
+    <string name="theme_pure_black_explanation"></string>
     <string name="theme_colours">Colores</string>
     <string name="theme_colours_app">Azul de Track Fusion</string>
     <string name="theme_colours_material_you">Colores de Material You</string>
-    <string name="theme_colours_material_you_explanation">Colores de tu fondo de pantalla</string>
+    <string name="theme_colours_material_you_explanation"></string>
     <string name="theme_colours_custom">Tu color (elige uno abajo)</string>
     <string name="theme_colour_number">Color %1$d</string>
     <string name="theme_accent_transparent">Transparente</string>
@@ -600,7 +600,7 @@
     <string name="audiobook_no_bookmarks">Aún no hay marcadores. Toca el botón de marcador en Reproduciendo para guardar una posición.</string>
     <string name="audiobook_delete_bookmark">Eliminar marcador</string>
     <string name="folder_audiobook">Audiolibro</string>
-    <string name="folders_audiobook_explanation">Marca una carpeta como Audiolibro para mover sus archivos a la pestaña Audiolibros, con capítulos, marcadores y reanudación.</string>
+    <string name="folders_audiobook_explanation"></string>
     <string name="autofill_find">Buscar información que falta</string>
     <string name="autofill_searching">Buscando…</string>
     <string name="autofill_filled">Se rellenaron %1$d campos vacíos desde %2$s. Revísalos y toca Guardar.</string>
@@ -611,7 +611,7 @@
     <string name="autofill_use_cover">Usar esta carátula</string>
     <string name="autofill_note">Envía el título y el artista a Apple y, si Apple no encuentra nada, a Deezer y MusicBrainz (puedes desactivar cada servicio en Ajustes &gt; Biblioteca &gt; Servicios de música). Primero limpia nombres como «Artista - Título (Lyrics)» y corrige el título y el artista. Puedes revisar los cambios antes de guardar.</string>
     <string name="covers_find">Buscar carátulas que faltan</string>
-    <string name="covers_find_explanation">Busca una carátula para cada álbum que no tenga, en Apple y Deezer (se envían el nombre del álbum y el artista; si la canción no tiene álbum, su título y artista). Las carátulas se guardan en la app; los archivos de música no se modifican.</string>
+    <string name="covers_find_explanation"></string>
     <string name="covers_progress">Revisados %1$d de %2$d álbumes y canciones · %3$d carátulas encontradas</string>
 
     
@@ -646,7 +646,7 @@
     <string name="editor_cut">Cortar</string>
     <string name="editor_undo">Deshacer</string>
     <string name="editor_volume">Volumen</string>
-    <string name="editor_volume_explanation">Sube o baja el volumen de toda la canción. Normalizar deja el momento más alto justo por debajo del máximo para lograr el mayor volumen sin distorsión.</string>
+    <string name="editor_volume_explanation"></string>
     <string name="editor_normalize">Normalizar</string>
     <string name="editor_save">Guardar…</string>
     <string name="editor_saving">Guardando…</string>
@@ -661,7 +661,7 @@
     <string name="editor_no_lyrics">No se encontraron letras de esta canción.</string>
     <string name="editor_back_5">Retroceder 5 segundos</string>
     <string name="editor_shift_all">Todo:</string>
-    <string name="editor_lyric_explanation">Reproduce la canción y toca una línea cuando empiece; después pulsa «Ajustar a ahora». Se seleccionará la siguiente línea automáticamente. −0,05 / +0,05 ajusta una línea y «Todo» mueve todas. Guardar conserva la nueva sincronización en Track Fusion; Exportar .lrc crea un archivo para otros reproductores.</string>
+    <string name="editor_lyric_explanation"></string>
     <string name="editor_set_now">Ajustar a ahora</string>
     <string name="editor_lyrics_save">Guardar</string>
     <string name="editor_lyrics_saved">Guardado. Track Fusion usa la nueva sincronización para esta canción.</string>
@@ -739,13 +739,13 @@
     <string name="settings_wallpaper_size_title">Tamaño de imagen</string>
     <string name="downloads_smart_titles">Detección inteligente de títulos</string>
     <string name="downloads_smart_titles_summary">Limpia los nombres de canciones de los enlaces</string>
-    <string name="downloads_smart_titles_example">Ejemplo: «Ed Sheeran - Perfect (Official Music Video)» se guarda como Perfect, de Ed Sheeran. Puedes revisar y cambiar cada canción antes de descargarla.</string>
+    <string name="downloads_smart_titles_example"></string>
     <string name="downloads_title_order">Qué parte es el artista</string>
     <string name="downloads_order_automatic">Automático (recomendado)</string>
     <string name="downloads_order_artist_first">Artista primero: «Artista - Título»</string>
     <string name="downloads_order_title_first">Título primero: «Título - Artista»</string>
     <string name="downloads_phrases">Frases que eliminar</string>
-    <string name="downloads_phrases_note">Solo se eliminan cuando todo el texto está entre paréntesis, como (Official Video) o [Lyrics]. Se conservan remezclas, versiones en directo y artistas invitados.</string>
+    <string name="downloads_phrases_note"></string>
     <string name="downloads_phrase_add_hint">Añadir frase propia</string>
     <string name="downloads_phrase_add">Añadir</string>
     <string name="downloads_phrase_exists">Ya está en la lista</string>
@@ -755,7 +755,7 @@
     <string name="autofill_fixed_filled">Se corrigieron el título y el artista y se rellenaron %1$d campos vacíos desde %2$s. Revísalos y pulsa Guardar.</string>
     <string name="autofill_fixed_not_found">Se limpiaron el título y el artista, pero no se encontró la canción en Apple, Deezer o MusicBrainz. Revísalos y pulsa Guardar.</string>
     <string name="cleanup_title">Limpiar nombres de canciones</string>
-    <string name="cleanup_note">Canciones cuyos nombres parecen títulos de vídeo, como «Artista - Título (Official Video)», y cómo quedarían. Desmarca o edita cualquiera y pulsa Corregir. No cambia nada hasta entonces y no se envía nada.</string>
+    <string name="cleanup_note"></string>
     <string name="cleanup_none">Todos los nombres de canciones están limpios.</string>
     <string name="cleanup_progress">Corrigiendo %1$d de %2$d…</string>
     <string name="cleanup_some_failed">%1$d corregidas; no se pudieron cambiar %2$d.</string>
@@ -766,9 +766,9 @@
     <string name="cleanup_field_artist">Artista</string>
     <string name="cleanup_swap">Intercambiar título y artista</string>
     <string name="length_skip">Omitir archivos muy cortos y muy largos</string>
-    <string name="length_skip_explanation">La música de menos de 5 segundos (tonos y sonidos de notificación) o de más de 15 minutos no se añade automáticamente a la biblioteca. Puedes añadirla manualmente; las canciones que importes siempre se añaden. Los audiolibros y podcasts no se ven afectados.</string>
+    <string name="length_skip_explanation"></string>
     <string name="length_page_title">Omitidos por duración</string>
-    <string name="length_page_note">Estos archivos duran menos de 5 segundos o más de 15 minutos, por eso no se añadieron a tu biblioteca. Añade los que quieras; permanecerán allí.</string>
+    <string name="length_page_note"></string>
     <string name="length_add">Añadir</string>
     <string name="settings_extras">Arcade y herramientas</string>
     <string name="settings_extras_summary"></string>
@@ -781,7 +781,7 @@
     <string name="extras_home_browse">Accesos directos a la biblioteca en Inicio</string>
     <string name="error_open_file">No se pudo abrir ese archivo de audio.</string>
     <string name="album_delete">Eliminar álbum</string>
-<string name="source_search_note">Abre la canción en un servicio o toca un resultado para reproducirlo. Algunos resultados pueden ser versiones o grabaciones alternativas.</string><string name="source_add_album">Añadir nombre del álbum</string><string name="source_catalogues_tab">Catálogos (%1$d)</string><string name="source_youtube_tab">YouTube (%1$d)</string><string name="source_bandcamp_tab">Bandcamp (%1$d)</string><string name="source_result_summary">%1$d resultados de %2$s, %3$d versiones u otras grabaciones</string><string name="source_result_summary_no_artist">%1$d resultados; ninguno de %2$s: probablemente son versiones u otras grabaciones</string><string name="source_listed_on">MusicBrainz también indica que esta canción está disponible en %1$s.</string><string name="source_no_youtube">No hay resultados de YouTube para esta búsqueda.</string><string name="source_no_bandcamp">No hay resultados de Bandcamp para esta búsqueda.</string><string name="source_search_failed">No se pudo buscar música. Inténtalo de nuevo.</string><string name="game_minigame_label">MINIJUEGO</string><string name="game_desc_beat_long"></string><string name="game_desc_tiles_long"></string><string name="game_desc_orbit_long"></string><string name="game_desc_slice_long">Desliza para cortar las notas al ritmo. Encadena aciertos, mantén el ritmo y no te pierdas los grupos rápidos.</string><string name="game_find_this_song">Buscar esta canción</string><string name="game_difficulty">Dificultad</string><string name="game_combo_multiplier_ceiling">Límite del multiplicador de combo: %1$dx</string><string name="game_bubbles_follow">Las burbujas siguen</string><string name="game_tiles_follow">Las fichas siguen</string><string name="game_focus_help"></string><string name="game_approach_speed">Velocidad de aproximación</string><string name="game_note_density">Densidad de notas</string><string name="game_sound_timing">Sincronización de sonido: %1$s ms</string><string name="game_sound_timing_hint"></string><string name="game_on_screen">En pantalla</string><string name="game_score_display">Mostrar puntuación</string><string name="game_score_display_hint"></string><string name="game_hit_labels">Etiquetas 300 / 100 / 50</string><string name="game_hit_labels_hint"></string><string name="game_result_card">Tarjeta de resultados</string><string name="game_result_card_hint"></string><string name="game_show_lyrics">Mostrar letras</string><string name="game_lyrics_hint"></string><string name="game_best_score">Mejor puntuación</string><string name="game_best_combo">Mejor racha</string><string name="game_best_rank">Mejor rango</string><string name="game_tab_play">Jugar</string><string name="game_tab_settings">Ajustes</string><string name="game_paused">En pausa</string><string name="game_start">Empezar</string><string name="game_resume">Reanudar</string><string name="game_minigames">Minijuegos</string><string name="game_close">Cerrar</string><string name="game_find_song_on">Buscar esta canción en</string><string name="game_done">Listo</string><string name="game_difficulty_easy">Fácil</string><string name="game_difficulty_normal">Normal</string><string name="game_difficulty_hard">Difícil</string><string name="game_difficulty_extreme">Extremo</string><string name="game_focus_melody">Melodía</string><string name="game_focus_rhythm">Ritmo</string><string name="game_focus_mix">Mezcla</string><string name="game_focus_everything">Todo</string><string name="game_approach_slow">Lento</string><string name="game_approach_fast">Rápido</string><string name="game_approach_furious">Frenético</string><string name="game_density_sparse">Escasa</string><string name="game_density_dense">Densa</string><string name="game_density_every">Todas</string><string name="game_analysis_listening">Escuchando la canción…</string><string name="game_restart">Reiniciar</string><string name="game_quit">Salir</string><string name="game_toggle_score">Mostrar puntuación</string><string name="game_toggle_judgement">Etiquetas 300 / 100 / 50</string><string name="game_toggle_result">Tarjeta de resultados</string><string name="setup_language">Idioma</string><string name="setup_ready">Listo</string><string name="setup_system_default">Predeterminado del sistema</string><string name="setup_keep_current">Mantener la configuración actual.</string><string name="setup_choices_to_save">%1$d opciones para guardar</string><string name="setup_back">Atrás</string><string name="setup_skip_to_end">Ir al final</string><string name="setup_start_listening">Empezar a escuchar</string><string name="setup_next">Siguiente</string><string name="setup_your_look">Tu estilo</string><string name="setup_layout">Diseño</string><string name="setup_sound">Sonido</string><string name="setup_library_games">Biblioteca y juegos</string><string name="setup_theme_pack">Paquete de temas</string><string name="setup_look">Aspecto</string><string name="setup_day_night">Día o noche</string><string name="setup_colour">Color</string><string name="setup_accent">Color de acento</string><string name="setup_pure_black">Modo negro puro</string><string name="setup_follow_cover">Seguir colores de portada</string><string name="setup_colourful_background">Fondo colorido</string><string name="setup_background_bubbles">Burbujas de fondo</string><string name="setup_ray_tracing">Trazado de rayos</string><string name="setup_ray_quality">Calidad del trazado</string><string name="setup_light_strength">Intensidad de luz</string><string name="setup_song_rows">Filas de canciones</string><string name="setup_track_numbers">Números de pista</string><string name="setup_mirror_layout">Invertir diseño</string><string name="setup_waveform_seek">Barra de búsqueda de onda</string><string name="setup_video_wallpapers">Fondos de vídeo</string><string name="setup_genre_chips">Etiquetas de género en Inicio</string><string name="setup_game_card">Tarjeta de juego en Inicio</string><string name="setup_clear_mode_button">Botón de modo limpio</string><string name="setup_lyrics_clear">Letras en modo limpio</string><string name="setup_live_wallpaper_clear">Fondo animado en modo limpio</string><string name="setup_crossfade">Fundido cruzado</string><string name="setup_crossfade_length">Duración del fundido</string><string name="setup_auto_dj">DJ automático</string><string name="setup_replaygain">ReplayGain</string><string name="setup_skip_silence_songs">Omitir silencios en canciones</string><string name="setup_skip_silence_podcasts">Omitir silencios en pódcast</string><string name="setup_loudness_boost">Aumentar volumen</string><string name="setup_limiter">Limitador</string><string name="setup_mono_audio">Audio mono</string><string name="setup_slowed_reverb">Lento + reverberación por debajo de 1x</string><string name="setup_interface_sounds">Sonidos de interfaz</string><string name="setup_mute_ui_music">Silenciarlos al reproducir música</string><string name="setup_device_music">Música en este dispositivo</string><string name="setup_game_difficulty">Dificultad del juego</string><string name="setup_notes_follow">Las notas siguen</string><string name="setup_hit_labels">Etiquetas de acierto</string><string name="setup_off">Desactivado</string><string name="setup_on">Activado</string><string name="setup_system">Sistema</string><string name="setup_light">Claro</string><string name="setup_dark">Oscuro</string><string name="setup_app_blue">Azul de la app</string><string name="setup_material_you">Material You</string><string name="setup_custom">Personalizado</string><string name="setup_teal">Verde azulado</string><string name="setup_blue">Azul</string><string name="setup_purple">Morado</string><string name="setup_pink">Rosa</string><string name="setup_orange">Naranja</string><string name="setup_green">Verde</string><string name="setup_calm">Suave</string><string name="setup_classic">Clásico</string><string name="setup_low">Baja</string><string name="setup_medium">Media</string><string name="setup_high">Alta</string><string name="setup_ultra">Ultra</string><string name="setup_compact">Compacto</string><string name="setup_comfortable">Cómodo</string><string name="setup_large">Grande</string><string name="game_too_short">Demasiado corto para puntuar</string><string name="game_slice_intro"></string>
+<string name="source_search_note">Abre la canción en un servicio o toca un resultado para reproducirlo. Algunos resultados pueden ser versiones o grabaciones alternativas.</string><string name="source_add_album">Añadir nombre del álbum</string><string name="source_catalogues_tab">Catálogos (%1$d)</string><string name="source_youtube_tab">YouTube (%1$d)</string><string name="source_bandcamp_tab">Bandcamp (%1$d)</string><string name="source_result_summary">%1$d resultados de %2$s, %3$d versiones u otras grabaciones</string><string name="source_result_summary_no_artist">%1$d resultados; ninguno de %2$s: probablemente son versiones u otras grabaciones</string><string name="source_listed_on">MusicBrainz también indica que esta canción está disponible en %1$s.</string><string name="source_no_youtube">No hay resultados de YouTube para esta búsqueda.</string><string name="source_no_bandcamp">No hay resultados de Bandcamp para esta búsqueda.</string><string name="source_search_failed">No se pudo buscar música. Inténtalo de nuevo.</string><string name="game_minigame_label">MINIJUEGO</string><string name="game_desc_beat_long"></string><string name="game_desc_tiles_long"></string><string name="game_desc_orbit_long"></string><string name="game_desc_slice_long"></string><string name="game_find_this_song">Buscar esta canción</string><string name="game_difficulty">Dificultad</string><string name="game_combo_multiplier_ceiling">Límite del multiplicador de combo: %1$dx</string><string name="game_bubbles_follow">Las burbujas siguen</string><string name="game_tiles_follow">Las fichas siguen</string><string name="game_focus_help"></string><string name="game_approach_speed">Velocidad de aproximación</string><string name="game_note_density">Densidad de notas</string><string name="game_sound_timing">Sincronización de sonido: %1$s ms</string><string name="game_sound_timing_hint"></string><string name="game_on_screen">En pantalla</string><string name="game_score_display">Mostrar puntuación</string><string name="game_score_display_hint"></string><string name="game_hit_labels">Etiquetas 300 / 100 / 50</string><string name="game_hit_labels_hint"></string><string name="game_result_card">Tarjeta de resultados</string><string name="game_result_card_hint"></string><string name="game_show_lyrics">Mostrar letras</string><string name="game_lyrics_hint"></string><string name="game_best_score">Mejor puntuación</string><string name="game_best_combo">Mejor racha</string><string name="game_best_rank">Mejor rango</string><string name="game_tab_play">Jugar</string><string name="game_tab_settings">Ajustes</string><string name="game_paused">En pausa</string><string name="game_start">Empezar</string><string name="game_resume">Reanudar</string><string name="game_minigames">Minijuegos</string><string name="game_close">Cerrar</string><string name="game_find_song_on">Buscar esta canción en</string><string name="game_done">Listo</string><string name="game_difficulty_easy">Fácil</string><string name="game_difficulty_normal">Normal</string><string name="game_difficulty_hard">Difícil</string><string name="game_difficulty_extreme">Extremo</string><string name="game_focus_melody">Melodía</string><string name="game_focus_rhythm">Ritmo</string><string name="game_focus_mix">Mezcla</string><string name="game_focus_everything">Todo</string><string name="game_approach_slow">Lento</string><string name="game_approach_fast">Rápido</string><string name="game_approach_furious">Frenético</string><string name="game_density_sparse">Escasa</string><string name="game_density_dense">Densa</string><string name="game_density_every">Todas</string><string name="game_analysis_listening">Escuchando la canción…</string><string name="game_restart">Reiniciar</string><string name="game_quit">Salir</string><string name="game_toggle_score">Mostrar puntuación</string><string name="game_toggle_judgement">Etiquetas 300 / 100 / 50</string><string name="game_toggle_result">Tarjeta de resultados</string><string name="setup_language">Idioma</string><string name="setup_ready">Listo</string><string name="setup_system_default">Predeterminado del sistema</string><string name="setup_keep_current">Mantener la configuración actual.</string><string name="setup_choices_to_save">%1$d opciones para guardar</string><string name="setup_back">Atrás</string><string name="setup_skip_to_end">Ir al final</string><string name="setup_start_listening">Empezar a escuchar</string><string name="setup_next">Siguiente</string><string name="setup_your_look">Tu estilo</string><string name="setup_layout">Diseño</string><string name="setup_sound">Sonido</string><string name="setup_library_games">Biblioteca y juegos</string><string name="setup_theme_pack">Paquete de temas</string><string name="setup_look">Aspecto</string><string name="setup_day_night">Día o noche</string><string name="setup_colour">Color</string><string name="setup_accent">Color de acento</string><string name="setup_pure_black">Modo negro puro</string><string name="setup_follow_cover">Seguir colores de portada</string><string name="setup_colourful_background">Fondo colorido</string><string name="setup_background_bubbles">Burbujas de fondo</string><string name="setup_ray_tracing">Trazado de rayos</string><string name="setup_ray_quality">Calidad del trazado</string><string name="setup_light_strength">Intensidad de luz</string><string name="setup_song_rows">Filas de canciones</string><string name="setup_track_numbers">Números de pista</string><string name="setup_mirror_layout">Invertir diseño</string><string name="setup_waveform_seek">Barra de búsqueda de onda</string><string name="setup_video_wallpapers">Fondos de vídeo</string><string name="setup_genre_chips">Etiquetas de género en Inicio</string><string name="setup_game_card">Tarjeta de juego en Inicio</string><string name="setup_clear_mode_button">Botón de modo limpio</string><string name="setup_lyrics_clear">Letras en modo limpio</string><string name="setup_live_wallpaper_clear">Fondo animado en modo limpio</string><string name="setup_crossfade">Fundido cruzado</string><string name="setup_crossfade_length">Duración del fundido</string><string name="setup_auto_dj">DJ automático</string><string name="setup_replaygain">ReplayGain</string><string name="setup_skip_silence_songs">Omitir silencios en canciones</string><string name="setup_skip_silence_podcasts">Omitir silencios en pódcast</string><string name="setup_loudness_boost">Aumentar volumen</string><string name="setup_limiter">Limitador</string><string name="setup_mono_audio">Audio mono</string><string name="setup_slowed_reverb">Lento + reverberación por debajo de 1x</string><string name="setup_interface_sounds">Sonidos de interfaz</string><string name="setup_mute_ui_music">Silenciarlos al reproducir música</string><string name="setup_device_music">Música en este dispositivo</string><string name="setup_game_difficulty">Dificultad del juego</string><string name="setup_notes_follow">Las notas siguen</string><string name="setup_hit_labels">Etiquetas de acierto</string><string name="setup_off">Desactivado</string><string name="setup_on">Activado</string><string name="setup_system">Sistema</string><string name="setup_light">Claro</string><string name="setup_dark">Oscuro</string><string name="setup_app_blue">Azul de la app</string><string name="setup_material_you">Material You</string><string name="setup_custom">Personalizado</string><string name="setup_teal">Verde azulado</string><string name="setup_blue">Azul</string><string name="setup_purple">Morado</string><string name="setup_pink">Rosa</string><string name="setup_orange">Naranja</string><string name="setup_green">Verde</string><string name="setup_calm">Suave</string><string name="setup_classic">Clásico</string><string name="setup_low">Baja</string><string name="setup_medium">Media</string><string name="setup_high">Alta</string><string name="setup_ultra">Ultra</string><string name="setup_compact">Compacto</string><string name="setup_comfortable">Cómodo</string><string name="setup_large">Grande</string><string name="game_too_short">Demasiado corto para puntuar</string><string name="game_slice_intro"></string>
 
     <plurals name="album_count">
         <item quantity="one">%d álbum</item>
