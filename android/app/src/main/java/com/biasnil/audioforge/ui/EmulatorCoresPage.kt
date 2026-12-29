@@ -1,4 +1,9 @@
 package com.biasnil.audioforge.ui
+import java.io.File
+import com.biasnil.audioforge.emu.RetroAchievements
+import com.biasnil.audioforge.emu.RaGameProgress
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.material3.OutlinedTextField
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -78,6 +83,14 @@ fun EmulatorCoresPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit = {}) {
     var selectedSongUri by remember { mutableStateOf<String?>(null) }
     var playingRom by remember { mutableStateOf<ImportedRom?>(null) }
 
+    // RetroAchievements state
+    var raAccount by remember { mutableStateOf(RetroAchievements.loadAccount(context)) }
+    var raUserInput by remember { mutableStateOf(raAccount?.username.orEmpty()) }
+    var raPassInput by remember { mutableStateOf("") }
+    var raBusy by remember { mutableStateOf(false) }
+    var raError by remember { mutableStateOf<String?>(null) }
+    var raProgress by remember { mutableStateOf<RaGameProgress?>(null) }
+
     LaunchedEffect(Unit) {
         cores = EmulatorCores.listInstalledCores(context)
         roms = EmulatorCores.listRoms(context)
@@ -154,7 +167,7 @@ fun EmulatorCoresPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit = {}) {
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                listOf("Play", "Cores", "ROMs", "Controls").forEachIndexed { idx, label ->
+                listOf("Play", "Cores", "ROMs", "Pad", "RA").forEachIndexed { idx, label ->
                     val picked = tab == idx
                     Box(
                         Modifier
@@ -483,6 +496,226 @@ fun EmulatorCoresPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit = {}) {
                         )
                     }
                 }
+
+                4 -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    item {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text("RetroAchievements", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            val acc = raAccount
+                            if (acc == null) {
+                                OutlinedTextField(
+                                    value = raUserInput,
+                                    onValueChange = { raUserInput = it },
+                                    label = { Text("Username") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                OutlinedTextField(
+                                    value = raPassInput,
+                                    onValueChange = { raPassInput = it },
+                                    label = { Text("Password") },
+                                    singleLine = true,
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Button(
+                                    onClick = {
+                                        if (raBusy) return@Button
+                                        raBusy = true
+                                        raError = null
+                                        val pw = raPassInput
+                                        scope.launch {
+                                            val res = RetroAchievements.signIn(context, raUserInput, pw)
+                                            raBusy = false
+                                            raPassInput = ""
+                                            res.onSuccess {
+                                                raAccount = it
+                                                status = "Signed in as ${it.username}"
+                                                AeroSounds.play(AeroSounds.Kind.AlbumOpen)
+                                            }.onFailure { err ->
+                                                raError = err.message ?: "Sign in failed."
+                                            }
+                                        }
+                                    },
+                                    enabled = !raBusy && raUserInput.isNotBlank() && raPassInput.isNotBlank(),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(if (raBusy) "Signing in..." else "Sign in")
+                                }
+                            } else {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column {
+                                        Text(acc.username, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            "${acc.score} pts · ${acc.softcoreScore} softcore",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                    OutlinedButton(onClick = {
+                                        RetroAchievements.signOut(context)
+                                        raAccount = null
+                                        raProgress = null
+                                        raError = null
+                                    }) { Text("Sign out") }
+                                }
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text("Hardcore mode", style = MaterialTheme.typography.bodyMedium)
+                                    Switch(
+                                        checked = acc.hardcore,
+                                        onCheckedChange = { on ->
+                                            RetroAchievements.setHardcore(context, on)
+                                            raAccount = acc.copy(hardcore = on)
+                                        },
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        if (raBusy) return@OutlinedButton
+                                        raBusy = true
+                                        raError = null
+                                        scope.launch {
+                                            val res = RetroAchievements.refreshProfile(context, acc)
+                                            raBusy = false
+                                            res.onSuccess { raAccount = it }
+                                                .onFailure { raError = it.message ?: "Refresh failed." }
+                                        }
+                                    },
+                                    enabled = !raBusy,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text("Refresh score") }
+                            }
+                            raError?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+
+                    item {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text("Selected ROM lookup", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text(
+                                selectedRom?.title ?: "No ROM selected",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Button(
+                                onClick = {
+                                    val target = selectedRom ?: return@Button
+                                    if (raBusy) return@Button
+                                    raBusy = true
+                                    raError = null
+                                    scope.launch {
+                                        val res = RetroAchievements.lookupGameForRom(File(target.path), raAccount)
+                                        raBusy = false
+                                        res.onSuccess {
+                                            raProgress = it
+                                            AeroSounds.play(AeroSounds.Kind.Tap)
+                                        }.onFailure { err ->
+                                            raProgress = null
+                                            raError = err.message ?: "Lookup failed."
+                                        }
+                                    }
+                                },
+                                enabled = !raBusy && selectedRom != null,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(if (raBusy) "Checking MD5..." else "Check achievements")
+                            }
+                        }
+                    }
+
+                    val progress = raProgress
+                    if (progress != null) {
+                        item {
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(progress.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "${progress.unlockedCount}/${progress.totalCount} unlocked · ${progress.earnedPoints}/${progress.totalPoints} pts",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                if (progress.totalCount > 0) {
+                                    LinearProgressIndicator(
+                                        progress = { progress.unlockedCount.toFloat() / progress.totalCount.toFloat() },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
+                        }
+                        items(progress.achievements, key = { it.id }) { ach ->
+                            val done = ach.unlocked || ach.unlockedHardcore
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        if (done) Color(0x2EFFD166)
+                                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
+                                    )
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        ach.title,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = if (done) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (done) Color(0xFFFFD166) else MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    if (ach.description.isNotBlank()) {
+                                        Text(
+                                            ach.description,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                Text(
+                                    if (ach.unlockedHardcore) "HC · ${ach.points}"
+                                    else if (ach.unlocked) "✓ · ${ach.points}"
+                                    else "${ach.points}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (done) Color(0xFFFFD166) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    item { Spacer(Modifier.height(12.dp)) }
+                }
             }
         }
     }
@@ -490,12 +723,16 @@ fun EmulatorCoresPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit = {}) {
     playingRom?.let { rom ->
         val slot = EmulatorCores.savedSlot(context, rom.id)
         val songLabel = playbackState.current?.title?.takeIf { tracks.isNotEmpty() }
+        val raBadge = raProgress?.takeIf { it.totalCount > 0 }?.let {
+            "RA ${it.unlockedCount}/${it.totalCount}"
+        } ?: raAccount?.let { "RA: ${it.username}" }
         EmulatorWebPlayerDialog(
             rom = rom,
             slot = slot,
             touchPrefs = touchPrefs,
             soundtrackLabel = songLabel?.let { if (playbackState.isPlaying) "Pause: $it" else "Play: $it" },
             onToggleSoundtrack = { container.playback.togglePlayPause() },
+            raLabel = raBadge,
             onDismiss = { playingRom = null },
         )
     }

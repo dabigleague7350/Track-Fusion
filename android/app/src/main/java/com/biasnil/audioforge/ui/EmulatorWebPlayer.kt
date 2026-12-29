@@ -256,6 +256,7 @@ fun EmulatorWebPlayerDialog(
     touchPrefs: TouchControlPrefs,
     soundtrackLabel: String?,
     onToggleSoundtrack: (() -> Unit)?,
+    raLabel: String? = null,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -359,6 +360,19 @@ fun EmulatorWebPlayerDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (raLabel != null) {
+                    Text(
+                        raLabel,
+                        color = Color(0xFFFFD166),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.Black.copy(alpha = 0.62f))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
                 if (soundtrackLabel != null && onToggleSoundtrack != null) {
                     Text(
                         soundtrackLabel,

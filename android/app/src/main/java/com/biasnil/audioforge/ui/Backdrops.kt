@@ -285,7 +285,9 @@ fun AquaBackground(
             drawPath(shape, Color.White.copy(alpha = 0.13f), style = Stroke(1.5.dp.toPx()))
         }
         aquaVisitors(t)
+        aquaRare(t)
         if (!light) nightfall(t, null, false, Color(0xFF5CFFE0), 0.25f, 0.95f)
+        daylight(light)
         drawRect(veil)
         if (showBubbles) drawBubbleField(bubbles, tb, animated)
         if (showTouchEffects) {
@@ -740,6 +742,7 @@ fun EcoBackground(
             }
         }
         ecoVisitors(t)
+        ecoRare(t)
         if (!light) {
             nightfall(t, Offset(size.width * 0.82f, size.height * 0.048f), true, Color(0xFFFFE27A), 0.74f, 0.97f)
             // Red aircraft-warning lamps blink on the turbines.
@@ -750,6 +753,7 @@ fun EcoBackground(
                 drawCircle(Color(0xFFFF6A5F).copy(alpha = blink), 2.5.dp.toPx(), hub)
             }
         }
+        daylight(light)
         drawRect(veil)
         if (showBubbles) drawBubbleField(AERO_BUBBLES, tb, animated)
         if (showTouchEffects) {

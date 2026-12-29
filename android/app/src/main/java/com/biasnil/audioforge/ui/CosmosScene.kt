@@ -168,6 +168,7 @@ fun CosmosBackground(
         drawCircle(if (light) Color(0xFFB9A7EE) else Color(0xFF070318), w * 1.4f, limb)
         for (k in 1..4) drawCircle(cloudB.copy(alpha = 0.40f / k), w * 1.4f, limb, style = Stroke((k * k * 1.5f).dp.toPx()))
         cosmosVisitors(t)
+        cosmosRare(t)
         drawRect(veil)
         // Light gesture of the touch: handled by the shared reaction layer.
         drawBackdropTouchEffect()

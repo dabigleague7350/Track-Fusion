@@ -321,6 +321,8 @@ fun AuroraBackground(
             )
         }
         if (light) aeroVisitors(t, true)
+        auroraRare(t)
+        daylight(light)
         drawRect(veil)
         if (showBubbles) drawBubbleField(AERO_BUBBLES, tb, animated)
         if (showTouchEffects) {
@@ -397,7 +399,7 @@ private fun DrawScope.butterfly(c: Offset, size: Float, flap: Float, colour: Col
         drawOval(colour, topLeft = Offset(c.x, c.y - size * 0.85f), size = Size(size, size * 0.95f))
         drawOval(colour.copy(alpha = 0.85f), topLeft = Offset(c.x - size * 0.8f, c.y), size = Size(size * 0.8f, size * 0.75f))
         drawOval(colour.copy(alpha = 0.85f), topLeft = Offset(c.x, c.y), size = Size(size * 0.8f, size * 0.75f))
-        drawOval(edge, topLeft = Offset(c.x - size, c.y - size * 0.85f), size = Size(size * 2f, size * 1.75f), style = Stroke(1.2.dp.toPx()))
+        for (left in listOf(c.x - size, c.x)) drawOval(edge, topLeft = Offset(left, c.y - size * 0.85f), size = Size(size, size * 0.95f), style = Stroke(1.2.dp.toPx()))
     }
     drawLine(edge, Offset(c.x, c.y - size * 0.6f), Offset(c.x, c.y + size * 0.7f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
 }
@@ -551,6 +553,7 @@ fun MetroBackground(
                 }
             }
         }
+        daylight(light)
         drawRect(veil)
         if (showTouchEffects) {
             BackdropTouch.version
@@ -694,6 +697,7 @@ fun DarkAeroBackground(
             drawOval(Color(0x224FD8FF), Offset(d.x * w - rr * 0.8f, low - rr * 0.18f), Size(rr * 1.6f, rr * 0.36f))
         }
         darkAeroTraffic(t)
+        darkAeroRare(t)
         drawRect(veil)
         if (showBubbles) drawBubbleField(AERO_BUBBLES, tb, animated)
         if (showTouchEffects) {
@@ -833,18 +837,6 @@ fun TechnozenBackground(
                 joint++
             }
         }
-        // A balanced stack of river stones with ripples around it.
-        val foot = Offset(w * 0.45f, h * 0.915f)
-        for (ring in 1..3) drawOval(Color.White.copy(alpha = 0.30f / ring), Offset(foot.x - ring * 34.dp.toPx(), foot.y - ring * 7.dp.toPx()), Size(ring * 68.dp.toPx(), ring * 14.dp.toPx()), style = Stroke(1.2.dp.toPx()))
-        var sitting = foot.y
-        listOf(30, 23, 16, 10).forEachIndexed { k, stone ->
-            val rw = stone.dp.toPx()
-            val rh = rw * 0.5f
-            val at = Offset(foot.x - rw + (k % 2) * 3.dp.toPx(), sitting - rh)
-            drawOval(Color(0xFF4A5A52), at, Size(rw * 2f, rh))
-            drawOval(Color(0x66D8E8DC), Offset(at.x + rw * 0.35f, at.y + rh * 0.1f), Size(rw * 0.9f, rh * 0.35f))
-            sitting -= rh * 0.86f
-        }
         if (tint != null) drawRect(tint.copy(alpha = 0.14f))
     }
 
@@ -868,6 +860,12 @@ fun TechnozenBackground(
         // The globe: glass, with its meridians turning and three circles of latitude.
         val gc = Offset(w * 0.28f, h * 0.31f)
         val gr = w * 0.20f
+        val oa = 2.0 * PI * (t * 2f)
+        val oc = Offset(gc.x + cos(oa).toFloat() * gr * 1.35f, gc.y + sin(oa).toFloat() * gr * 0.45f)
+        fun orbiter() = rotate(t * 720f, oc) {
+            drawRoundRect(Color.White.copy(alpha = 0.95f), topLeft = Offset(oc.x - 7.dp.toPx(), oc.y - 7.dp.toPx()), size = Size(14.dp.toPx(), 14.dp.toPx()), cornerRadius = CornerRadius(3.dp.toPx()))
+        }
+        if (sin(oa) < 0.0) orbiter()
         drawCircle(
             Brush.radialGradient(listOf(Color.White.copy(alpha = 0.70f), Color(0xFFB8F26A).copy(alpha = 0.45f), green.copy(alpha = 0.55f)), center = Offset(gc.x - gr * 0.3f, gc.y - gr * 0.3f), radius = gr * 1.5f),
             radius = gr, center = gc,
@@ -884,12 +882,7 @@ fun TechnozenBackground(
         drawCircle(Color.White.copy(alpha = 0.85f), radius = gr, center = gc, style = Stroke(2.dp.toPx()))
         drawOval(Color.White.copy(alpha = 0.40f), topLeft = Offset(gc.x - gr * 0.62f, gc.y - gr * 0.80f), size = Size(gr * 0.8f, gr * 0.36f))
         // A little white cube orbiting the globe.
-        val oa = 2.0 * PI * (t * 2f)
-        val oc = Offset(gc.x + cos(oa).toFloat() * gr * 1.35f, gc.y + sin(oa).toFloat() * gr * 0.45f)
-        rotate(t * 720f, oc) {
-            drawRoundRect(Color.White.copy(alpha = 0.95f), topLeft = Offset(oc.x - 7.dp.toPx(), oc.y - 7.dp.toPx()), size = Size(14.dp.toPx(), 14.dp.toPx()), cornerRadius = CornerRadius(3.dp.toPx()))
-        }
-        // Floating glowing emerald glass node resting softly above the glossy floor (cleaner than the flat sprout).
+        if (sin(oa) >= 0.0) orbiter()
         val orb = Offset(w * 0.18f, h * 0.83f + wave(t, 2f, 0.2f) * 6.dp.toPx())
         val orbR = w * 0.068f
         drawCircle(
@@ -906,11 +899,12 @@ fun TechnozenBackground(
         cubes.forEach { d ->
             val fall = ((t * d.cycles + d.phase) % 1f)
             val cx = w * (d.x + wave(t, 2f, d.phase) * 0.02f)
-            val cy = (fall * 1.1f - 0.05f) * h
+            val cy = (fall * 0.86f - 0.05f) * h
+            val fade = minOf(1f, fall * 8f, (1f - fall) * 8f)
             val s = d.size.dp.toPx()
             rotate(t * 360f * d.cycles + d.phase * 360f, Offset(cx, cy)) {
-                drawRoundRect(Color.White.copy(alpha = 0.88f), topLeft = Offset(cx - s / 2f, cy - s / 2f), size = Size(s, s), cornerRadius = CornerRadius(s * 0.2f))
-                drawRoundRect(Color(0xFF7FA84A).copy(alpha = 0.35f), topLeft = Offset(cx - s / 2f, cy - s / 2f), size = Size(s, s), cornerRadius = CornerRadius(s * 0.2f), style = Stroke(1.dp.toPx()))
+                drawRoundRect(Color.White.copy(alpha = 0.88f * fade), topLeft = Offset(cx - s / 2f, cy - s / 2f), size = Size(s, s), cornerRadius = CornerRadius(s * 0.2f))
+                drawRoundRect(Color(0xFF7FA84A).copy(alpha = 0.35f * fade), topLeft = Offset(cx - s / 2f, cy - s / 2f), size = Size(s, s), cornerRadius = CornerRadius(s * 0.2f), style = Stroke(1.dp.toPx()))
             }
         }
         // Green butterflies fluttering by.
@@ -920,6 +914,8 @@ fun TechnozenBackground(
             butterfly(Offset(bx, by), (9f + i * 1.5f).dp.toPx(), wave(t, 140f + i * 10f, i * 0.1f), green.copy(alpha = 0.92f), Color.White)
         }
         zenVisitors(t)
+        zenRare(t)
+        daylight(light)
         drawRect(veil)
         if (showBubbles) drawBubbleField(AERO_BUBBLES, tb, animated)
         if (showTouchEffects) {

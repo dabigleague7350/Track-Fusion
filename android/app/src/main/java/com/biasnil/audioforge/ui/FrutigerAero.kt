@@ -655,7 +655,9 @@ fun FrutigerAeroBackground(
                 }
                 if (!light) nightfall(t, Offset(size.width * 0.2f, size.height * 0.064f), true, Color(0xFFFFE27A), 0.74f, 0.97f)
                 aeroVisitors(t, light)
-                drawRect(veil)
+        aeroRare(t, light)
+                daylight(light)
+        drawRect(veil)
                 if (showBubbles) drawBubbleField(bubbles, tb, animated)
                 if (showTouchEffects) {
                     BackdropTouch.version

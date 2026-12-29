@@ -1,0 +1,235 @@
+package com.biasnil.audioforge.ui
+
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+
+private val FULL = 2f * PI.toFloat()
+private var lastT = 0f
+private var lap = 0
+
+/** Counts passes of the one-minute clock, so some sightings stay uncommon. */
+private fun lapOf(t: Float): Int {
+    if (t < lastT - 0.5f) lap++
+    lastT = t
+    return lap
+}
+
+private fun during(t: Float, from: Float, length: Float): Float = ((t - from) / length).let { if (it in 0f..1f) it else -1f }
+
+private fun DrawScope.blob(c: Color, x: Float, y: Float, rx: Float, ry: Float) = drawOval(c, Offset(x - rx, y - ry), Size(rx * 2f, ry * 2f))
+
+private fun DrawScope.tri(c: Color, ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: Float) =
+    drawPath(Path().apply { moveTo(ax, ay); lineTo(bx, by); lineTo(cx, cy); close() }, c)
+
+/** A shark scatters a shoal; now and then a yellow submarine passes. */
+internal fun DrawScope.aquaRare(t: Float) {
+    val n = lapOf(t)
+    val w = size.width
+    val h = size.height
+    val d = 1.dp.toPx()
+    var p = during(t, 0.7f, 0.25f)
+    if (p >= 0f) {
+        val x = w * (1.3f - 1.8f * p)
+        val y = h * 0.68f
+        val panic = 1f - abs(p - 0.5f) * 2f
+        val gold = Color(0xFFFFD23F)
+        for (i in 0 until 9) {
+            val fx = x - (60 + i * 7 % 30) * d - panic * 30f * d
+            val fy = y + (i - 4) * (6f + 14f * panic) * d
+            blob(gold, fx, fy, 6f * d, 3f * d)
+            tri(gold, fx + 4f * d, fy, fx + 10f * d, fy - 4f * d, fx + 10f * d, fy + 4f * d)
+        }
+        val grey = Color(0xFF6E8FA8)
+        val wag = sin(t * FULL * 90f) * 7f * d
+        blob(grey, x, y, 42f * d, 13f * d)
+        tri(grey, x - 4f * d, y - 10f * d, x + 14f * d, y - 30f * d, x + 16f * d, y - 9f * d)
+        tri(grey, x + 36f * d, y, x + 62f * d, y - 18f * d + wag, x + 54f * d, y + 10f * d + wag)
+        blob(Color.White, x - 14f * d, y + 6f * d, 22f * d, 5f * d)
+        blob(Color.Black, x - 30f * d, y - 3f * d, 2f * d, 2f * d)
+    }
+    p = during(t, 0.2f, 0.45f)
+    if (n % 3 == 1 && p >= 0f) {
+        val x = w * (-0.25f + 1.5f * p)
+        val y = h * 0.24f + sin(p * 20f) * 6f * d
+        val hull = Color(0xFFFFC93C)
+        blob(hull, x, y, 34f * d, 16f * d)
+        drawRoundRect(hull, Offset(x - 8f * d, y - 27f * d), Size(18f * d, 16f * d), CornerRadius(4f * d, 4f * d))
+        drawLine(hull, Offset(x + 2f * d, y - 27f * d), Offset(x + 2f * d, y - 38f * d), 3f * d)
+        for (k in -1..1) blob(Color(0xFFBDF3FF), x + k * 14f * d, y, 5f * d, 5f * d)
+        for (i in 0 until 6) {
+            val q = (t * 60f + i / 6f) % 1f
+            drawCircle(Color(0x99FFFFFF), (1.5f + 2.5f * q) * d, Offset(x - (38f + 40f * q) * d, y - 30f * q * d))
+        }
+    }
+}
+
+/** A fox chases a rabbit; rarely, a saucer borrows a cow. */
+internal fun DrawScope.ecoRare(t: Float) {
+    val n = lapOf(t)
+    val w = size.width
+    val h = size.height
+    val d = 1.dp.toPx()
+    var p = during(t, 0.72f, 0.25f)
+    if (p >= 0f) {
+        val x = w * (-0.15f + 1.5f * p)
+        val rx = x + 70f * d
+        val ry = h * 0.86f - abs(sin(t * FULL * 45f + 1.2f)) * 14f * d
+        val fur = Color(0xFFE6DFD2)
+        blob(fur, rx, ry, 9f * d, 6f * d)
+        blob(fur, rx + 8f * d, ry - 5f * d, 5f * d, 5f * d)
+        blob(fur, rx + 6f * d, ry - 14f * d, 2f * d, 7f * d)
+        blob(fur, rx + 10f * d, ry - 13f * d, 2f * d, 7f * d)
+        blob(Color.White, rx - 9f * d, ry - d, 3f * d, 3f * d)
+        val y = h * 0.86f - abs(sin(t * FULL * 45f)) * 9f * d
+        val fox = Color(0xFFD9641E)
+        for (side in intArrayOf(-1, 1)) drawLine(Color(0xFF5E2F12), Offset(x + side * 10f * d, y + 4f * d), Offset(x + side * 16f * d, y + 13f * d), 3f * d, StrokeCap.Round)
+        tri(fox, x - 12f * d, y - 4f * d, x - 38f * d, y - 13f * d, x - 12f * d, y + 5f * d)
+        blob(Color.White, x - 35f * d, y - 11f * d, 4f * d, 3f * d)
+        blob(fox, x, y, 17f * d, 8f * d)
+        blob(fox, x + 17f * d, y - 7f * d, 8f * d, 6f * d)
+        tri(fox, x + 12f * d, y - 10f * d, x + 16f * d, y - 21f * d, x + 20f * d, y - 11f * d)
+        blob(Color.Black, x + 20f * d, y - 8f * d, 1.5f * d, 1.5f * d)
+    }
+    p = during(t, 0.3f, 0.35f)
+    if (n % 3 == 1 && p >= 0f) {
+        val cx = w * 0.62f
+        val ux = cx + if (p > 0.8f) (p - 0.8f) * w * 5f else if (p < 0.2f) (p - 0.2f) * w * 5f else 0f
+        val uy = h * 0.6f
+        val cy = h * 0.85f - ((p - 0.25f) / 0.5f).coerceIn(0f, 1f) * h * 0.24f
+        if (p in 0.2f..0.8f) tri(Color(0x447FFFD4), ux, uy, ux - 36f * d, h * 0.875f, ux + 36f * d, h * 0.875f)
+        if (p < 0.75f) {
+            for (k in intArrayOf(-2, -1, 1, 2)) drawLine(Color(0xFF333333), Offset(cx + k * 6f * d, cy + 7f * d), Offset(cx + k * 6f * d, cy + 17f * d), 3f * d)
+            blob(Color.White, cx, cy, 16f * d, 10f * d)
+            blob(Color(0xFF222222), cx - 5f * d, cy - 2f * d, 6f * d, 5f * d)
+            blob(Color.White, cx + 18f * d, cy - 7f * d, 7f * d, 6f * d)
+            blob(Color(0xFFFFB6A8), cx + 22f * d, cy - 4f * d, 4f * d, 3f * d)
+        }
+        blob(Color(0xFF7FE8FF), ux, uy - 7f * d, 12f * d, 8f * d)
+        blob(Color(0xFFB9C4D6), ux, uy, 28f * d, 7f * d)
+        for (k in -2..2) blob(Color(0xFFFFE16B), ux + k * 11f * d, uy + d, 2f * d, 2f * d)
+    }
+}
+
+/** Something surfaces in the lake. */
+internal fun DrawScope.auroraRare(t: Float) {
+    val n = lapOf(t)
+    val p = during(t, 0.35f, 0.4f)
+    if (n % 3 != 0 || p < 0f) return
+    val d = 1.dp.toPx()
+    val rise = sin(p * PI.toFloat()).coerceAtLeast(0f)
+    val x = size.width * (0.3f + 0.4f * p)
+    val water = size.height * 0.86f
+    val y = water + (1f - rise) * 70f * d
+    val skin = Color(0xFF2F6F66)
+    clipRect(bottom = water) {
+        val neck = Path().apply {
+            moveTo(x - 6f * d, y)
+            quadraticBezierTo(x - 2f * d, y - 40f * d, x + 14f * d, y - 54f * d)
+            lineTo(x + 22f * d, y - 46f * d)
+            quadraticBezierTo(x + 9f * d, y - 34f * d, x + 12f * d, y)
+            close()
+        }
+        drawPath(neck, skin)
+        blob(skin, x + 22f * d, y - 52f * d, 12f * d, 7f * d)
+        blob(Color(0xFFFFE16B), x + 27f * d, y - 54f * d, 2f * d, 2f * d)
+        for (k in 1..2) blob(skin, x - k * 30f * d, water + (1f - rise) * 20f * d, 13f * d, 12f * d)
+    }
+    for (k in 1..3) drawOval(Color.White.copy(alpha = 0.3f * rise / k), Offset(x - 40f * k * d, water - 3f * k * d), Size(80f * k * d, 6f * k * d), style = Stroke(d))
+}
+
+/** A little red plane skywrites a heart. */
+internal fun DrawScope.aeroRare(t: Float, light: Boolean) {
+    val n = lapOf(t)
+    val p = during(t, 0.25f, 0.6f)
+    if (!light || n % 3 != 0 || p < 0f) return
+    val d = 1.dp.toPx()
+    val c = Offset(size.width * 0.58f, size.height * 0.36f)
+    val s = 4f * d
+    fun heart(u: Float): Offset {
+        val a = u * FULL
+        val sn = sin(a)
+        return Offset(c.x + 16f * sn * sn * sn * s, c.y - (13f * cos(a) - 5f * cos(2f * a) - 2f * cos(3f * a) - cos(4f * a)) * s)
+    }
+    val done = (p / 0.7f).coerceAtMost(1f)
+    val fade = if (p > 0.7f) (1f - p) / 0.3f else 1f
+    val trail = Path().apply {
+        moveTo(heart(0f).x, heart(0f).y)
+        for (i in 1..(done * 60f).toInt()) lineTo(heart(i / 60f).x, heart(i / 60f).y)
+    }
+    drawPath(trail, Color.White.copy(alpha = 0.85f * fade), style = Stroke(5f * d, cap = StrokeCap.Round))
+    if (done < 1f) {
+        val tip = heart(done)
+        blob(Color(0xFFE8413C), tip.x, tip.y, 9f * d, 4f * d)
+        drawLine(Color(0xFFE8413C), Offset(tip.x, tip.y - 10f * d), Offset(tip.x, tip.y + 10f * d), 3f * d, StrokeCap.Round)
+    }
+}
+
+/** A star whale swims the void. */
+internal fun DrawScope.cosmosRare(t: Float) {
+    val n = lapOf(t)
+    val p = during(t, 0.3f, 0.6f)
+    if (n % 3 != 0 || p < 0f) return
+    val d = 1.dp.toPx()
+    val x = size.width * (1.4f - 1.9f * p)
+    val y = size.height * 0.42f + sin(p * 9f) * 18f * d
+    val wag = sin(p * 40f) * 8f * d
+    val hide = Color(0x886FB7FF)
+    blob(hide, x, y, 80f * d, 26f * d)
+    tri(hide, x + 78f * d, y, x + 124f * d, y - 30f * d + wag, x + 116f * d, y + 18f * d + wag)
+    blob(Color(0x55FFFFFF), x - 20f * d, y + 13f * d, 46f * d, 8f * d)
+    blob(Color.White, x - 55f * d, y - 4f * d, 3f * d, 3f * d)
+    for (i in 0 until 14) drawCircle(Color.White.copy(alpha = 1f - i / 15f), 1.6f * d, Offset(x + (130f + i * 9f) * d, y + sin(i * 2.1f + p * 40f) * 20f * d))
+}
+
+/** Fireworks over the night city. */
+internal fun DrawScope.darkAeroRare(t: Float) {
+    if (lapOf(t) % 2 != 0) return
+    val d = 1.dp.toPx()
+    for (k in 0 until 4) {
+        val p = during(t, 0.4f + k * 0.05f, 0.09f)
+        if (p < 0f) continue
+        val c = Offset(size.width * (0.2f + 0.2f * k), size.height * (0.28f + 0.1f * (k % 2)))
+        val paint = listOf(Color(0xFF4FD8FF), Color(0xFFFF6BD0), Color(0xFFFFE16B), Color(0xFF8CFF9E))[k].copy(alpha = 1f - p)
+        val r = (20f + 80f * p) * d
+        val drop = Offset(0f, p * p * 40f * d)
+        for (i in 0 until 24) {
+            val ray = Offset(cos(i / 24f * FULL), sin(i / 24f * FULL))
+            drawLine(paint, c + ray * (r * 0.7f) + drop, c + ray * r + drop, 2f * d, StrokeCap.Round)
+        }
+    }
+}
+
+/** A red panda peeks out from the bamboo. */
+internal fun DrawScope.zenRare(t: Float) {
+    val n = lapOf(t)
+    val p = during(t, 0.15f, 0.3f)
+    if (n % 2 != 0 || p < 0f) return
+    val d = 1.dp.toPx()
+    val x = size.width + (30f - 72f * (sin(p * PI.toFloat()) * 2f).coerceIn(0f, 1f)) * d
+    val y = size.height * 0.64f
+    val fur = Color(0xFFC4561C)
+    for (side in intArrayOf(-1, 1)) {
+        tri(Color.White, x + side * 25f * d, y - 4f * d, x + side * 22f * d, y - 30f * d, x + side * 6f * d, y - 19f * d)
+        tri(fur, x + side * 21f * d, y - 7f * d, x + side * 19f * d, y - 23f * d, x + side * 9f * d, y - 17f * d)
+    }
+    blob(fur, x, y, 26f * d, 22f * d)
+    for (side in intArrayOf(-1, 1)) {
+        blob(Color.White, x + side * 13f * d, y + 6f * d, 9f * d, 8f * d)
+        blob(Color.White, x + side * 9f * d, y - 11f * d, 5f * d, 3f * d)
+        blob(Color.Black, x + side * 9f * d, y - 3f * d, 3f * d, if ((t * 90f) % 1f < 0.06f) d else 3f * d)
+    }
+    blob(Color.White, x, y + 10f * d, 9f * d, 7f * d)
+    blob(Color.Black, x, y + 6f * d, 3f * d, 2f * d)
+}

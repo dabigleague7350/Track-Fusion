@@ -40,4 +40,5 @@ val ACKNOWLEDGEMENTS: List<Acknowledgement> = LinkDownloadFeature.acknowledgemen
     Acknowledgement("Internet Archive (free audiobook search and downloads)", "https://archive.org", null),
     Acknowledgement("Libretro / RetroArch & Buildbot (open-source emulator cores)", "https://buildbot.libretro.com", License.Gpl3),
     Acknowledgement("EmulatorJS / Libretro Web (browser-based ROM runtime)", "https://emulatorjs.org", License.Gpl3),
+    Acknowledgement("RetroAchievements (optional ROM achievement tracking)", "https://retroachievements.org", null),
 )

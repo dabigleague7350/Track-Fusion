@@ -35,6 +35,15 @@ private fun DrawScope.meteor(a: Offset, b: Offset, p: Float) {
 internal fun DrawScope.aeroVisitors(t: Float, light: Boolean) {
     val w = size.width
     val h = size.height
+    // Butterflies work the meadow by day.
+    if (light) for (i in 0 until 3) {
+        val at = Offset(w * (0.2f + 0.3f * i) + sin(t * TURN * (3 + i)) * w * 0.1f, h * (0.78f + 0.04f * i) + sin(t * TURN * (7 + i)) * 14.dp.toPx())
+        val r = 7.dp.toPx()
+        val spread = 0.35f + 0.65f * abs(sin(t * TURN * 200f + i))
+        val wing = if (i == 1) Color.White else Color(0xFFFF9F1C)
+        for (side in intArrayOf(-1, 1)) drawOval(wing, Offset(at.x + if (side < 0) -r * spread else 0f, at.y - r * 0.8f), Size(r * spread, r * 1.2f))
+        drawLine(Color(0xFF3A2A20), at - Offset(0f, r * 0.8f), at + Offset(0f, r * 0.5f), 1.5.dp.toPx())
+    }
     if (!light) visit(t, 0.08f, 0.03f) { p -> meteor(Offset(w * 0.9f, h * 0.08f), Offset(w * 0.3f, h * 0.3f), p) }
     else visit(t, 0f, 0.8f) { p ->
         val c = Offset(w * (-0.15f + 1.3f * p), h * 0.2f + sin(p * 14f) * 8.dp.toPx())
@@ -74,13 +83,22 @@ internal fun DrawScope.ecoVisitors(t: Float) = visit(t, 0.02f, 0.7f) { p ->
 internal fun DrawScope.aquaVisitors(t: Float) {
     val w = size.width
     val h = size.height
+    // A crab scuttles sideways over the sand.
+    val crab = Offset(w * (0.5f + 0.35f * sin(t * TURN * 3f)), h * 0.93f)
+    val u = 9.dp.toPx()
+    for (k in -3..3) if (k != 0) drawLine(Color(0xFFB8432E), crab, crab + Offset(k * u * 0.55f, u * 0.8f + sin(t * TURN * 120f + k) * u * 0.2f), u * 0.18f, StrokeCap.Round)
+    drawOval(Color(0xFFE0603F), crab - Offset(u, u * 0.6f), Size(u * 2f, u * 1.2f))
+    for (side in intArrayOf(-1, 1)) {
+        drawCircle(Color(0xFFE0603F), u * 0.4f, crab + Offset(side * u * 1.3f, -u * 0.6f))
+        drawCircle(Color.Black, u * 0.13f, crab + Offset(side * u * 0.35f, -u * 0.6f))
+    }
     visit(t, 0.5f, 0.5f) { p ->
         val s = w * 0.24f
         val at = Offset(w * (-0.4f + 1.8f * p), h * 0.36f)
         val shade = Color(0x55042254)
         drawOval(shade, at + Offset(-s, -s * 0.28f), Size(s * 2f, s * 0.56f))
         val fluke = Path().apply {
-            moveTo(at.x - s * 0.8f, at.y)
+            moveTo(at.x - s * 0.97f, at.y)
             lineTo(at.x - s * 1.6f, at.y - s * 0.3f)
             lineTo(at.x - s * 1.4f, at.y + s * 0.06f)
             close()
@@ -109,7 +127,6 @@ internal fun DrawScope.cosmosVisitors(t: Float) {
     rotate(sin(t * TURN * 2f) * 35f, at) {
         val s = 17.dp.toPx()
         val suit = Color(0xFFE8ECF4)
-        drawLine(Color(0x77FFFFFF), at, at + Offset(-s * 4f, s * 3f), 1.dp.toPx())
         for (side in intArrayOf(-1, 1)) {
             drawLine(suit, at + Offset(side * s * 0.3f, s * 0.4f), at + Offset(side * s * 0.6f, s * 1.3f), s * 0.34f, StrokeCap.Round)
             drawLine(suit, at + Offset(side * s * 0.3f, -s * 0.2f), at + Offset(side * s * 1.1f, side * s * 0.3f), s * 0.3f, StrokeCap.Round)
@@ -137,7 +154,7 @@ internal fun DrawScope.cosmosVisitors(t: Float) {
 }
 
 /** A skyline on the horizon and a sports car cruising the neon road. */
-internal fun DrawScope.synthDrive(t: Float, horizon: Float, light: Boolean) {
+internal fun DrawScope.synthSkyline(horizon: Float, light: Boolean) {
     val w = size.width
     val h = size.height
     for (i in 0 until 26) {
@@ -151,6 +168,11 @@ internal fun DrawScope.synthDrive(t: Float, horizon: Float, light: Boolean) {
             floor++
         }
     }
+}
+
+internal fun DrawScope.synthDrive(t: Float) {
+    val w = size.width
+    val h = size.height
     val cx = w * 0.5f + sin(t * TURN * 4f) * w * 0.12f
     val cy = h * 0.84f
     val s = 46.dp.toPx()
@@ -206,12 +228,28 @@ internal fun DrawScope.darkAeroTraffic(t: Float) {
 internal fun DrawScope.zenVisitors(t: Float) {
     val w = size.width
     val h = size.height
-    val rx = 110.dp.toPx()
-    val ry = 22.dp.toPx()
-    val pond = Offset(w * 0.45f, h * 0.915f + 36.dp.toPx())
-    drawOval(Color(0x662C8C9A), pond - Offset(rx * 1.35f, ry * 1.8f), Size(rx * 2.7f, ry * 3.6f))
-    for (i in 0 until 2) {
-        val a = t * TURN * 5f + i * PI.toFloat()
+    val rx = 100.dp.toPx()
+    val ry = 24.dp.toPx()
+    val pond = Offset(w * 0.45f, h * 0.875f)
+    drawOval(Color(0x662C8C9A), pond - Offset(rx * 1.35f, ry * 1.5f), Size(rx * 2.7f, ry * 3f))
+    fun stones() {
+        var sitting = pond.y
+        listOf(30, 23, 16, 10).forEachIndexed { k, stone ->
+            val rw = stone.dp.toPx()
+            val rh = rw * 0.5f
+            val top = Offset(pond.x - rw + (k % 2) * 3.dp.toPx(), sitting - rh)
+            drawOval(Color(0xFF4A5A52), top, Size(rw * 2f, rh))
+            drawOval(Color(0x66D8E8DC), top + Offset(rw * 0.35f, rh * 0.1f), Size(rw * 0.9f, rh * 0.35f))
+            sitting -= rh * 0.86f
+        }
+    }
+    for (pass in 0..1) for (i in 0..2) {
+        val a = t * TURN * 5f + (i % 2) * PI.toFloat()
+        if (i == 2) {
+            if (pass == 0) stones()
+            continue
+        }
+        if ((sin(a) < 0f) != (pass == 0)) continue
         val at = pond + Offset(cos(a) * rx, sin(a) * ry)
         val s = 18.dp.toPx()
         rotate(atan2(cos(a) * ry, -sin(a) * rx) * 180f / PI.toFloat(), at) {
@@ -227,17 +265,21 @@ internal fun DrawScope.zenVisitors(t: Float) {
             drawOval(body, at + Offset(-s, -s * 0.3f), Size(s * 2f, s * 0.6f))
             drawOval(if (i == 0) Color(0xFFFFF3E0) else Color(0xFFE5482A), at + Offset(-s * 0.3f, -s * 0.24f), Size(s * 0.7f, s * 0.36f))
             drawCircle(Color.Black, s * 0.07f, at + Offset(s * 0.68f, -s * 0.1f))
+            drawCircle(Color.Black, s * 0.07f, at + Offset(s * 0.68f, s * 0.1f))
         }
     }
     fun spot(i: Int) = Offset(w * (0.15f + 0.7f * ((i * 0.618f) % 1f)), h * (0.25f + 0.35f * ((i * 0.377f) % 1f)))
     val hop = (t * 24f).toInt()
     val from = spot(hop % 24)
-    val at = from + (spot((hop + 1) % 24) - from) * minOf(1f, (t * 24f - hop) * 3f)
+    val dest = spot((hop + 1) % 24)
+    val at = from + (dest - from) * minOf(1f, (t * 24f - hop) * 3f)
     val s = 13.dp.toPx()
     val flutter = 0.7f + 0.3f * abs(sin(t * TURN * 500f))
-    for (side in intArrayOf(-1, 1)) for (k in 0..1) {
-        drawOval(Color(0x88E8FFFF), at + Offset(-s * 0.2f - k * s * 0.35f, if (side < 0) -s * flutter else 0f), Size(s * 0.32f, s * flutter))
+    rotate(atan2(dest.y - from.y, dest.x - from.x) * 180f / PI.toFloat(), at) {
+        for (side in intArrayOf(-1, 1)) for (k in 0..1) {
+            drawOval(Color(0x88E8FFFF), at + Offset(-s * 0.2f - k * s * 0.35f, if (side < 0) -s * flutter else 0f), Size(s * 0.32f, s * flutter))
+        }
+        drawLine(Color(0xFF1C8C8C), at + Offset(-s * 1.1f, 0f), at + Offset(s * 0.4f, 0f), s * 0.16f, StrokeCap.Round)
+        drawCircle(Color(0xFF12605E), s * 0.17f, at + Offset(s * 0.5f, 0f))
     }
-    drawLine(Color(0xFF1C8C8C), at + Offset(-s * 1.1f, 0f), at + Offset(s * 0.4f, 0f), s * 0.16f, StrokeCap.Round)
-    drawCircle(Color(0xFF12605E), s * 0.17f, at + Offset(s * 0.5f, 0f))
 }
