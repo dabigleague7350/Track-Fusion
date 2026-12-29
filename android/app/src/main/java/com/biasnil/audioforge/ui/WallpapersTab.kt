@@ -66,6 +66,7 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
     val settings by container.store.settings.collectAsStateWithLifecycle()
     var removingId by rememberSaveable { mutableStateOf<String?>(null) }
     var timingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingUri by remember { mutableStateOf<Uri?>(null) }
 
     val pickGlobal = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) wallpapers.setGlobal(uri)
@@ -93,6 +94,7 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
                 Text(stringResource(R.string.wallpaper_choose_video))
             }
             if (settings.globalWallpaperUri.isNotEmpty()) {
+                TextButton(onClick = { editingUri = Uri.parse(settings.globalWallpaperUri) }) { Text("Edit") }
                 TextButton(onClick = wallpapers::clearGlobal) { Text(stringResource(R.string.wallpaper_clear)) }
             }
         }
@@ -134,7 +136,8 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
                 },
                 trailingContent = {
                     Row {
-                        TextButton(onClick = { timingId = entry.id }) { Text("Pin / Sync") }
+                        TextButton(onClick = { editingUri = Uri.parse(entry.videoUri) }) { Text("Edit") }
+                        TextButton(onClick = { timingId = entry.id }) { Text("Sync") }
                         TextButton(onClick = { onOpenPage(Page.WallpaperTracks(entryId = entry.id, newVideoUri = null)) }) {
                             Text(stringResource(R.string.wallpaper_edit_songs))
                         }
@@ -219,6 +222,20 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
                 dismissButton = { TextButton(onClick = { timingId = null }) { Text(stringResource(R.string.cancel)) } },
             )
         } else timingId = null
+    }
+    editingUri?.let { target ->
+        WallpaperEditor(target) { out ->
+            if (out != null && out != target) {
+                val matched = settings.wallpapers.firstOrNull { it.videoUri == target.toString() }
+                if (matched != null) {
+                    wallpapers.addEntry(out, matched.trackUris)
+                    wallpapers.removeEntry(matched.id)
+                } else if (settings.globalWallpaperUri == target.toString()) {
+                    wallpapers.setGlobal(out)
+                }
+            }
+            editingUri = null
+        }
     }
     removingId?.let { id ->
         AlertDialog(
@@ -411,7 +428,7 @@ private fun LevelShowcase() {
         // A wallpaper needs at least 3 seconds of footage; there is no upper limit.
         val usable = matches.filter { (it.seconds ?: Int.MAX_VALUE) >= MIN_WALLPAPER_SECONDS }
         if (usable.isEmpty()) {
-            Text("No videos of $MIN_WALLPAPER_SECONDS seconds or more found. Try other search words, or import a video file.",
+            Text("No matching videos found.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         } else {
@@ -452,7 +469,7 @@ private fun LevelShowcase() {
         TextButton(onClick = {
             container.wallpapers.addEntry(Uri.parse(settings.globalWallpaperUri), levelTracks.map { it.uri })
             AeroSounds.play(AeroSounds.Kind.AlbumOpen)
-        }, modifier = Modifier.padding(horizontal = 8.dp)) { NoDescription("Assign the current global wallpaper to this level") }
+        }, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Use global wallpaper") }
     }
 }
 

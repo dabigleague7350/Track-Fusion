@@ -392,9 +392,10 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         fun artistFor(t: Track): (() -> Unit)? = if (t.isRadio || t.artist.isBlank()) null else ({ onOpenPage(Page.ArtistDetail(t.artist)) })
 
         val queue by playback.queueState.collectAsStateWithLifecycle()
-        val counter = if (track.isRadio) null else {
-            val at = queue.played.size + 1
-            if (queue.continuesAfter) "$at" else "$at/${at + queue.upcoming.size}"
+        val counter = if (track.isRadio) null else when {
+            queue.totalCount > 0 && queue.currentIndex >= 0 -> "${queue.currentIndex + 1}/${queue.totalCount}"
+            queue.continuesAfter -> "${queue.played.size + 1}"
+            else -> "${queue.played.size + 1}/${queue.played.size + 1 + queue.upcoming.size}"
         }
         // The transport buttons have their own row under the waveform and times.
         val controls: @Composable () -> Unit = {
@@ -896,7 +897,8 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             NowPlayingVisualizer(track, themeColor ?: MaterialTheme.colorScheme.primary, cover, Modifier.aspectRatio(1f))
                         }
                     } else {
-                        val videoOpaque = videoUri != null && videoShowing && settings.videoWallpaperOpacityPercent >= 99
+                        val videoFit = remember(videoUri) { videoUri != null && readWallpaperFit(context, videoUri) }
+                        val videoOpaque = videoUri != null && videoShowing && (videoFit || settings.videoWallpaperOpacityPercent >= 99)
                         if (videoOpaque) {
                             Box(Modifier.fillMaxSize().background(Color.Black))
                         } else {
@@ -916,7 +918,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             frames = backdropFrames,
                             onFailed = { failed -> failedVideos = failedVideos + failed },
                             onShowing = { videoShowing = it },
-                            fit = remember(videoUri) { videoUri != null && readWallpaperFit(context, videoUri) },
+                            fit = videoFit,
                             onAspect = { videoAspect = it },
                             songPosition = positionState,
                             syncToSong = activeWallpaper?.syncToSong == true,

@@ -75,7 +75,30 @@ object EmulatorCores {
     fun romsDir(context: Context): File = File(context.filesDir, "emu/roms").apply { mkdirs() }
     private fun manifestFile(context: Context): File = File(context.filesDir, "emu/roms.json")
 
-    fun ejsCoreFor(rom: ImportedRom): String {
+    private const val KEY_CDN_CHANNEL = "ejs_channel"
+    private const val KEY_N64_CORE = "ejs_n64_core"
+
+    fun cdnChannel(context: Context): String =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_CDN_CHANNEL, "nightly") ?: "nightly"
+
+    fun setCdnChannel(context: Context, channel: String) {
+        val clean = if (channel == "stable") "stable" else "nightly"
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putString(KEY_CDN_CHANNEL, clean).apply()
+    }
+
+    fun n64Core(context: Context): String =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_N64_CORE, "mupen64plus_next") ?: "mupen64plus_next"
+
+    fun setN64Core(context: Context, core: String) {
+        val clean = if (core == "parallel_n64") "parallel_n64" else "mupen64plus_next"
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putString(KEY_N64_CORE, clean).apply()
+    }
+
+    fun ejsCoreFor(rom: ImportedRom, n64Override: String? = null): String {
         val ext = rom.fileName.substringAfterLast('.', "").lowercase()
         val matched = CATALOG.firstOrNull { it.id == rom.systemId }
             ?: CATALOG.firstOrNull { ext in it.extensions }
@@ -84,8 +107,31 @@ object EmulatorCores {
             "gb" -> "gb"
             "gg" -> "segaGG"
             "sms" -> "segaMS"
+            "z64", "n64", "v64" -> "n64"
             else -> matched?.ejsCore ?: "nes"
         }
+    }
+
+    /** Launches a ROM natively in installed RetroArch (ARM64/32) for maximum FPS & real rcheevos unlocks. */
+    fun launchInRetroArch(context: Context, rom: ImportedRom): Boolean {
+        val pkgs = listOf("com.retroarch.aarch64", "com.retroarch", "com.retroarch.ra32")
+        val pm = context.packageManager
+        val pkg = pkgs.firstOrNull { p ->
+            runCatching { pm.getPackageInfo(p, 0) }.isSuccess
+        } ?: return false
+        val coreInfo = CATALOG.firstOrNull { it.id == rom.systemId }
+        val intent = android.content.Intent(android.content.Intent.ACTION_MAIN).apply {
+            setClassName(pkg, "com.retroarch.browser.retroactivity.RetroActivityFuture")
+            putExtra("ROM", rom.path)
+            if (coreInfo != null) {
+                putExtra("LIBRETRO", "/data/data/$pkg/cores/${coreInfo.soFileName}")
+            }
+            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching {
+            context.startActivity(intent)
+            true
+        }.getOrDefault(false)
     }
 
     fun savedSlot(context: Context, romId: String): Int =

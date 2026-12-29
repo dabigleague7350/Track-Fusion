@@ -86,7 +86,7 @@ private fun CoverShader(track: Track, dark: Boolean, page: Color) {
             blurred.value = blurOf(picture)
         }
     }
-    val saturated = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.05f) }) }
+    val saturated = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.24f) }) }
     Crossfade(targetState = blurred.value, animationSpec = MotionTokens.ambientTween(), label = "coverShader", modifier = Modifier.fillMaxSize()) { image ->
         if (image != null) {
             Box(Modifier.fillMaxSize()) {
@@ -95,17 +95,22 @@ private fun CoverShader(track: Track, dark: Boolean, page: Color) {
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     colorFilter = saturated,
-                    modifier = Modifier.fillMaxSize().alpha(if (dark) 0.7f else 0.7f),
+                    modifier = Modifier.fillMaxSize().alpha(if (dark) 0.90f else 0.94f),
                 )
-                // Keeps text readable: dark glass on a dark theme, milky glass on a light one.
-                Box(Modifier.fillMaxSize().background((if (dark) Color.Black else Color.White).copy(alpha = if (dark) 0.38f else 0.42f)))
-                // Melts into the page colour at the bottom, where lists and the player sit.
+                // Rich atmospheric glass tint: removes the washed-out milky white cast on light album pages.
+                Box(
+                    Modifier.fillMaxSize().background(
+                        if (dark) Color.Black.copy(alpha = 0.28f)
+                        else Color(0xFF0A1424).copy(alpha = 0.14f)
+                    )
+                )
+                // Subtle bottom depth so album covers stay vivid across the full screen.
                 Box(
                     Modifier.fillMaxSize().background(
                         Brush.verticalGradient(
                             0f to Color.Transparent,
-                            0.40f to page.copy(alpha = 0.22f),
-                            1f to page.copy(alpha = 0.60f),
+                            0.55f to page.copy(alpha = if (dark) 0.14f else 0.10f),
+                            1f to page.copy(alpha = if (dark) 0.38f else 0.26f),
                         )
                     )
                 )

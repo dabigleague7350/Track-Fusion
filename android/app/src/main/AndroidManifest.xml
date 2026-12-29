@@ -42,6 +42,9 @@
         <package android:name="com.genius.android" />
         <package android:name="fm.last.android" />
         <package android:name="com.discogs.app" />
+        <package android:name="com.retroarch.aarch64" />
+        <package android:name="com.retroarch" />
+        <package android:name="com.retroarch.ra32" />
     </queries>
 
     <application

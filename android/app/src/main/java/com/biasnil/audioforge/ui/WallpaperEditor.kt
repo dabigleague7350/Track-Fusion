@@ -31,10 +31,11 @@ fun WallpaperEditor(uri: Uri, onDone: (Uri?) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val file = remember(uri) { File(uri.path.orEmpty()) }
-    val total = remember(uri) { (VideoTrimmer.durationMs(file) ?: 1L).toFloat() }
+    var total by remember(uri) { mutableFloatStateOf((VideoTrimmer.durationMs(file) ?: 1_000L).coerceAtLeast(1_000L).toFloat()) }
     var range by remember(uri) { mutableStateOf(0f..total) }
-    var volume by remember { mutableFloatStateOf(0f) }
-    var speed by remember { mutableFloatStateOf(1f) }
+    val savedPrefs = remember(context) { context.getSharedPreferences(WALL_PREFS, 0) }
+    var volume by remember(uri) { mutableFloatStateOf(savedPrefs.getFloat("vol:$uri", 0f).coerceIn(0f, 1f)) }
+    var speed by remember(uri) { mutableFloatStateOf(savedPrefs.getFloat("speed:$uri", 1f).coerceIn(0.5f, 1.5f)) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var view by remember { mutableStateOf<VideoView?>(null) }
@@ -77,7 +78,16 @@ fun WallpaperEditor(uri: Uri, onDone: (Uri?) -> Unit) {
                     factory = { c ->
                         VideoView(c).apply {
                             setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE)
-                            setOnPreparedListener { player = it; it.setVolume(volume, volume); start() }
+                            setOnPreparedListener {
+                                player = it
+                                if (it.duration > 1000 && total <= 1001f) {
+                                    total = it.duration.toFloat()
+                                    range = 0f..total
+                                }
+                                it.setVolume(volume, volume)
+                                runCatching { it.playbackParams = it.playbackParams.setSpeed(speed) }
+                                start()
+                            }
                             setVideoURI(uri)
                             view = this
                         }
@@ -85,7 +95,7 @@ fun WallpaperEditor(uri: Uri, onDone: (Uri?) -> Unit) {
                     modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                 )
                 Text("Part: ${clock(range.start)} to ${clock(range.endInclusive)}")
-                RangeSlider(value = range, onValueChange = { pick(it.start, it.endInclusive) }, valueRange = 0f..total)
+                RangeSlider(value = range, onValueChange = { pick(it.start, it.endInclusive) }, valueRange = 0f..total.coerceAtLeast(1_000f))
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     val slot = Modifier.weight(1f)
                     TextButton({ pick(range.start - 1000f, range.endInclusive) }, slot) { Text("Start −1s") }
@@ -107,12 +117,16 @@ fun WallpaperEditor(uri: Uri, onDone: (Uri?) -> Unit) {
                             runCatching {
                                 val whole = range.start <= 0f && range.endInclusive >= total
                                 // Any change gets a new file, so the wallpaper reloads with it.
-                                val out = if (whole && volume == 0f && speed == 1f) uri else VideoTrimmer.saveAsWallpaper(
+                                val out = if (whole) uri else VideoTrimmer.saveAsWallpaper(
                                     context, file,
-                                    if (whole) null else range.start.toLong() to range.endInclusive.toLong(),
+                                    range.start.toLong() to range.endInclusive.toLong(),
                                 )
-                                context.getSharedPreferences(WALL_PREFS, 0).edit()
-                                    .putFloat("vol:$out", volume).putFloat("speed:$out", speed).apply()
+                                savedPrefs.edit()
+                                    .putFloat("vol:$out", volume)
+                                    .putFloat("speed:$out", speed)
+                                    .putFloat("vol:$uri", volume)
+                                    .putFloat("speed:$uri", speed)
+                                    .apply()
                                 onDone(out)
                             }.onFailure { error = it.message ?: "Could not save."; busy = false }
                         }

@@ -184,10 +184,18 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                     verticalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
                     ordered.forEach { match ->
+                        val encodedQuery = android.net.Uri.encode(listOf(match.artist, match.title).filter { it.isNotBlank() }.joinToString(" "))
+                        val directUrl = match.resourceUrl?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                            ?: when {
+                                match.source.contains("Deezer", true) -> "https://www.deezer.com/search/$encodedQuery"
+                                match.source.contains("Apple", true) -> "https://music.apple.com/search?term=$encodedQuery"
+                                match.source.contains("MusicBrainz", true) -> "https://musicbrainz.org/search?type=recording&query=$encodedQuery"
+                                else -> "https://www.deezer.com/search/$encodedQuery"
+                            }
                         Column(
                             Modifier.fillMaxWidth()
                                 .clip(RoundedCornerShape(15.dp))
-                                .clickable { openSong(context, "https://www.youtube.com/results?search_query=" + android.net.Uri.encode("${match.artist} ${match.title}")) }
+                                .clickable { InAppBrowser.open(directUrl) }
                                 .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f))
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -209,9 +217,39 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                             if (details.isNotBlank()) Text(details,
                                 color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
-                            Text(match.source, color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                                style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(top = 4.dp))
+                            Row(
+                                modifier = Modifier.padding(top = 6.dp).fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    match.source.ifBlank { "Open" },
+                                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                                    style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(androidx.compose.material3.MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                                        .clickable { InAppBrowser.open(directUrl) }
+                                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                                listOf(
+                                    "Apple" to "https://music.apple.com/search?term=$encodedQuery",
+                                    "Deezer" to "https://www.deezer.com/search/$encodedQuery",
+                                    "Bandcamp" to "https://bandcamp.com/search?q=$encodedQuery",
+                                    "YouTube" to "https://www.youtube.com/results?search_query=$encodedQuery",
+                                ).filter { (lbl, _) -> !match.source.contains(lbl, true) }.forEach { (lbl, url) ->
+                                    Text(
+                                        lbl,
+                                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                                            .clickable { InAppBrowser.open(url) }
+                                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
                         }
                     }
                 }

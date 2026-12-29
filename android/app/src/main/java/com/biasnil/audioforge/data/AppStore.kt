@@ -211,6 +211,8 @@ data class AppSettings(
     val uiSoundsMuteWhilePlaying: Boolean = true,
     /** The glass looks' sky takes on the chosen accent (a custom colour, Material You or the playing cover's). */
     val skyTint: Boolean = false,
+    /** 0 = Auto (clock), 1 Dawn, 2 Morning, 3 Midday, 4 Afternoon, 5 Sunset, 6 Evening, 7 Night. */
+    val timeOfDayMode: Int = 0,
     /** Below 1x: tape-style slow-down (the pitch drops too) and a reverb that grows the slower it gets. */
     val slowedReverb: Boolean = true,
     /** A cover-coloured glow behind the library screens. */
@@ -299,7 +301,7 @@ data class AppSettings(
     // an analysis of every file on the phone -- hours of work and a flat battery -- so nobody ever got
     // to use them at all, which is exactly what happened here.
     val smartEnabled: Boolean get() = smartTransitions
-    val beatMatchEnabled: Boolean get() = beatMatchedCrossfade && crossfadeEnabled
+    val beatMatchEnabled: Boolean get() = false
     val harmonicEnabled: Boolean get() = harmonicShuffle
 
     companion object {
@@ -409,7 +411,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
                     ?: ChartKind.Songs,
                 volumePercent = root.optInt("volumePercent", 100).coerceIn(0, AppSettings.MAX_VOLUME_PERCENT),
                 replayGainEnabled = root.optBoolean("replayGainEnabled", true),
-                crossfadeEnabled = root.optBoolean("crossfadeEnabled", false),
+                crossfadeEnabled = false,
                 autoDj = root.optBoolean("autoDj", false),
                 crossfadeSeconds = root.optInt("crossfadeSeconds", 5).coerceIn(AppSettings.CROSSFADE_SECONDS_RANGE),
                 eqEnabled = root.optBoolean("eqEnabled", false),
@@ -493,6 +495,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
                 uiSounds = root.optBoolean("uiSounds", true),
                 uiSoundsMuteWhilePlaying = root.optBoolean("uiSoundsMuteWhilePlaying", true),
                 skyTint = root.optBoolean("skyTint", false),
+                timeOfDayMode = root.optInt("timeOfDayMode", 0).coerceIn(0, 7),
                 slowedReverb = root.optBoolean("slowedReverb", true),
                 colourfulBackground = root.optBoolean("colourfulBackground", true),
                 mirrorLayout = root.optBoolean("mirrorLayout", false),
@@ -648,6 +651,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
             .put("uiSounds", settings.uiSounds)
             .put("uiSoundsMuteWhilePlaying", settings.uiSoundsMuteWhilePlaying)
             .put("skyTint", settings.skyTint)
+            .put("timeOfDayMode", settings.timeOfDayMode.coerceIn(0, 7))
             .put("slowedReverb", settings.slowedReverb)
             .put("colourfulBackground", settings.colourfulBackground)
             .put("mirrorLayout", settings.mirrorLayout)

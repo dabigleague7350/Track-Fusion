@@ -58,25 +58,68 @@ internal fun DrawScope.aeroVisitors(t: Float, light: Boolean) {
     }
 }
 
-/** A stag strolls across the near meadow. */
+/** A graceful articulated stag strolling smoothly across the near meadow. */
 internal fun DrawScope.ecoVisitors(t: Float) = visit(t, 0.02f, 0.7f) { p ->
-    val s = 22.dp.toPx()
-    val at = Offset(size.width * (-0.15f + 1.3f * p), size.height * 0.875f)
-    val coat = Color(0xFF8A5A34)
-    val horn = Color(0xFF4A3622)
+    val s = 23.dp.toPx()
+    val bob = abs(sin(p * 96f)) * s * 0.06f
+    val at = Offset(size.width * (-0.15f + 1.3f * p), size.height * 0.885f - bob)
+    val coat = Color(0xFF96633B)
+    val coatDark = Color(0xFF633E22)
+    val coatLight = Color(0xFFD6AE82)
+    val horn = Color(0xFF47321E)
+    // Soft grounded shadow under hooves
+    drawOval(Color(0x380B2214), Offset(at.x - s * 0.95f, size.height * 0.885f + s * 0.86f), Size(s * 1.9f, s * 0.22f))
+    // Articulated two-segment walking legs (back pair darker for depth)
     for (i in 0 until 4) {
-        val x = at.x + (if (i < 2) -0.55f else 0.55f) * s
-        drawLine(if (i % 2 == 0) Color(0xFF5E3C22) else coat, Offset(x, at.y), Offset(x + sin(p * 260f + i * 1.7f) * s * 0.22f, at.y + s * 0.95f), s * 0.13f, StrokeCap.Round)
+        val isBack = i < 2
+        val isFar = i % 2 == 0
+        val hip = Offset(at.x + (if (isBack) -0.58f else 0.54f) * s, at.y + s * 0.10f)
+        val stride = sin(p * 96f + i * 1.57f)
+        val knee = Offset(hip.x + stride * s * 0.20f, hip.y + s * 0.44f - maxOf(0f, stride) * s * 0.08f)
+        val hoof = Offset(knee.x + stride * s * 0.14f - if (isBack) s * 0.05f else 0f, at.y + s * 0.92f - maxOf(0f, stride) * s * 0.09f)
+        val legCol = if (isFar) coatDark else coat
+        drawLine(legCol, hip, knee, s * 0.15f, StrokeCap.Round)
+        drawLine(legCol, knee, hoof, s * 0.11f, StrokeCap.Round)
+        drawCircle(Color(0xFF2B1C10), s * 0.065f, hoof)
     }
-    drawOval(coat, at + Offset(-s * 0.8f, -s * 0.35f), Size(s * 1.6f, s * 0.7f))
-    val head = at + Offset(s * 1.05f, -s * 0.85f)
-    drawLine(coat, at + Offset(s * 0.6f, 0f), head, s * 0.26f, StrokeCap.Round)
-    drawOval(coat, head + Offset(-s * 0.12f, -s * 0.16f), Size(s * 0.5f, s * 0.28f))
-    for (dx in listOf(-0.2f, 0.2f)) {
-        drawLine(horn, head + Offset(0f, -s * 0.12f), head + Offset(dx * s, -s * 0.68f), s * 0.07f)
-        drawLine(horn, head + Offset(dx * s * 0.6f, -s * 0.45f), head + Offset(dx * s + s * 0.22f, -s * 0.55f), s * 0.05f)
+    // Sculpted torso with warm top shading & lighter belly
+    val torso = Path().apply {
+        moveTo(at.x - s * 0.82f, at.y - s * 0.06f)
+        cubicTo(at.x - s * 0.65f, at.y - s * 0.44f, at.x + s * 0.35f, at.y - s * 0.42f, at.x + s * 0.72f, at.y - s * 0.26f)
+        cubicTo(at.x + s * 0.90f, at.y - s * 0.04f, at.x + s * 0.84f, at.y + s * 0.28f, at.x + s * 0.45f, at.y + s * 0.30f)
+        cubicTo(at.x + s * 0.05f, at.y + s * 0.34f, at.x - s * 0.56f, at.y + s * 0.28f, at.x - s * 0.82f, at.y + s * 0.08f)
+        close()
     }
-    drawCircle(Color(0xFFF2E9DA), s * 0.11f, at + Offset(-s * 0.8f, -s * 0.1f))
+    drawPath(torso, Brush.verticalGradient(listOf(coat, coatDark), at.y - s * 0.42f, at.y + s * 0.34f))
+    drawOval(coatLight.copy(alpha = 0.55f), Offset(at.x - s * 0.52f, at.y + s * 0.10f), Size(s * 1.02f, s * 0.18f))
+    // Curved neck & gentle head nod
+    val headDip = sin(p * 48f) * s * 0.08f
+    val head = at + Offset(s * 1.08f, -s * 0.84f + headDip)
+    val neck = Path().apply {
+        moveTo(at.x + s * 0.50f, at.y - s * 0.24f)
+        quadraticBezierTo(at.x + s * 0.76f, at.y - s * 0.62f, head.x - s * 0.04f, head.y - s * 0.10f)
+        lineTo(head.x + s * 0.12f, head.y + s * 0.14f)
+        quadraticBezierTo(at.x + s * 0.86f, at.y - s * 0.20f, at.x + s * 0.68f, at.y + s * 0.12f)
+        close()
+    }
+    drawPath(neck, coat)
+    // Tapered muzzle & ears
+    drawOval(coat, head + Offset(-s * 0.16f, -s * 0.18f), Size(s * 0.52f, s * 0.28f))
+    drawOval(coatLight.copy(alpha = 0.72f), head + Offset(s * 0.14f, -s * 0.06f), Size(s * 0.24f, s * 0.14f))
+    drawCircle(Color(0xFF1F1610), s * 0.055f, head + Offset(s * 0.34f, -s * 0.02f))
+    drawCircle(Color(0xFF14100C), s * 0.045f, head + Offset(s * 0.08f, -s * 0.07f))
+    drawOval(coatDark, head + Offset(-s * 0.24f, -s * 0.34f), Size(s * 0.18f, s * 0.24f))
+    // Branching antlers
+    for (side in listOf(-0.18f, 0.16f)) {
+        val baseA = head + Offset(0f, -s * 0.14f)
+        val tipA = head + Offset(side * s * 1.4f, -s * 0.72f)
+        drawLine(horn, baseA, tipA, s * 0.068f, StrokeCap.Round)
+        drawLine(horn, head + Offset(side * s * 0.7f, -s * 0.42f), head + Offset(side * s * 1.6f + s * 0.14f, -s * 0.52f), s * 0.048f, StrokeCap.Round)
+        drawLine(horn, head + Offset(side * s * 0.9f, -s * 0.54f), head + Offset(side * s * 0.8f - s * 0.10f, -s * 0.74f), s * 0.042f, StrokeCap.Round)
+    }
+    // Tail with gentle flick
+    val wag = sin(p * 120f) * s * 0.06f
+    drawOval(Color(0xFFF4ECDE), at + Offset(-s * 0.92f, -s * 0.10f + wag), Size(s * 0.22f, s * 0.16f))
 }
 
 /** A distant whale, then a sea turtle paddling past. */

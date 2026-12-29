@@ -117,7 +117,7 @@ fun MinigamesSheet(onDismiss: () -> Unit, onOpenGame: (Page) -> Unit) {
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(top = 6.dp),
                 )
-                EmulatorHubCard(Color.White, Modifier.height(78.dp)) {
+                EmulatorHubCard(Color.White, Modifier.height(86.dp)) {
                     onDismiss()
                     onOpenGame(Page.EmulatorCores)
                 }
@@ -199,34 +199,97 @@ private fun HubArt(game: HubGame, tint: Color, modifier: Modifier) {
 }
 
 
-/** Separate Emulator Cores launcher card using its own distinct cartridge/chip icon. */
+/** Separate Emulator Cores launcher card styled to match the Rhythm Game HubCard artwork. */
 @Composable
 private fun EmulatorHubCard(ink: Color, modifier: Modifier, onClick: () -> Unit) {
-    val tint = Color(0xFF0EA5E9)
-    val shape = RoundedCornerShape(24.dp)
+    val tint = lerp(Color(0xFF0EA5E9), MaterialTheme.colorScheme.primary, 0.32f)
+    val shape = RoundedCornerShape(28.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed) 0.96f else 1f, MotionTokens.pressSpring(), label = "emuHubPress")
     Row(
         modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = press
+                scaleY = press
+            }
             .clip(shape)
-            .background(Brush.horizontalGradient(listOf(tint.copy(alpha = 0.55f), Color(0xFF1E293B).copy(alpha = 0.65f))))
-            .border(1.5.dp, Color.White.copy(alpha = 0.35f), shape)
-            .clickable {
+            .background(Brush.horizontalGradient(listOf(tint.copy(alpha = 0.58f), Color(0xFF1A2238).copy(alpha = 0.45f))))
+            .border(1.5.dp, Color.White.copy(alpha = 0.38f), shape)
+            .clickable(interaction, indication = null) {
                 AeroSounds.play(AeroSounds.Kind.Tap)
                 onClick()
             }
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(
-            Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF0B1320)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(AppIcons.Emulator, contentDescription = null, tint = Color(0xFF7AE8FF), modifier = Modifier.size(28.dp))
+        EmulatorHubArt(tint, Modifier.size(72.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Emulator Cores", color = ink, fontSize = 19.sp, fontWeight = FontWeight.Black, maxLines = 1)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf("NES", "SNES", "N64", "GBA").forEach { tag ->
+                    Text(
+                        tag,
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color.Black.copy(alpha = 0.35f))
+                            .padding(horizontal = 5.dp, vertical = 1.5.dp),
+                    )
+                }
+            }
         }
-        Text("Emulator Cores", color = ink, fontSize = 18.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-        Box(Modifier.size(38.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-            Icon(AppIcons.Play, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+            Icon(AppIcons.Play, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
         }
+    }
+}
+
+/** Stylized retro console cartridge + D-pad + ABXY thumbnail matching [HubArt]. */
+@Composable
+private fun EmulatorHubArt(tint: Color, modifier: Modifier) {
+    Canvas(modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xFF0E1626))) {
+        val u = size.minDimension
+        // Subtle CRT scanlines
+        for (y in 1..6) {
+            drawLine(
+                tint.copy(alpha = 0.14f),
+                Offset(0f, u * y / 7f),
+                Offset(u, u * y / 7f),
+                u * 0.015f,
+            )
+        }
+        // Cartridge body
+        drawRoundRect(
+            color = Color(0xFF1F2A44),
+            topLeft = Offset(u * 0.18f, u * 0.14f),
+            size = androidx.compose.ui.geometry.Size(u * 0.64f, u * 0.44f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(u * 0.08f, u * 0.08f),
+        )
+        // Label strip glow
+        drawRoundRect(
+            brush = Brush.horizontalGradient(listOf(tint, Color(0xFF7C4DFF))),
+            topLeft = Offset(u * 0.25f, u * 0.21f),
+            size = androidx.compose.ui.geometry.Size(u * 0.50f, u * 0.22f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(u * 0.05f, u * 0.05f),
+        )
+        // Handheld controller bar
+        drawRoundRect(
+            color = Color(0xFF283552),
+            topLeft = Offset(u * 0.10f, u * 0.56f),
+            size = androidx.compose.ui.geometry.Size(u * 0.80f, u * 0.30f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(u * 0.15f, u * 0.15f),
+        )
+        // D-pad cross
+        drawRect(Color.White.copy(alpha = 0.9f), Offset(u * 0.22f, u * 0.68f), androidx.compose.ui.geometry.Size(u * 0.18f, u * 0.06f))
+        drawRect(Color.White.copy(alpha = 0.9f), Offset(u * 0.28f, u * 0.62f), androidx.compose.ui.geometry.Size(u * 0.06f, u * 0.18f))
+        // ABXY glowing buttons
+        drawCircle(Color(0xFFFF5E8A), u * 0.048f, Offset(u * 0.72f, u * 0.66f))
+        drawCircle(Color(0xFFFFD166), u * 0.048f, Offset(u * 0.80f, u * 0.74f))
+        drawCircle(tint, u * 0.048f, Offset(u * 0.64f, u * 0.74f))
     }
 }

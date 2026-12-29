@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.verticalScroll
@@ -550,6 +551,34 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
     }
+    SettingAnchor("appearance.time_of_day") {
+        val labels = listOf("Auto", "Dawn", "Morning", "Midday", "Afternoon", "Sunset", "Evening", "Night")
+        Text(
+            text = "Time of day: ${labels[settings.timeOfDayMode.coerceIn(0, 7)]}",
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            labels.forEachIndexed { idx, label ->
+                val picked = settings.timeOfDayMode == idx
+                androidx.compose.material3.FilterChip(
+                    selected = picked,
+                    onClick = {
+                        AeroSounds.play(AeroSounds.Kind.Tap)
+                        TimeOfDayState.selectedMode = idx
+                        store.update { it.copy(timeOfDayMode = idx) }
+                    },
+                    label = { Text(label, maxLines = 1) },
+                )
+            }
+        }
+    }
     ThemeSettings()
     // Round 10: the row the search results have been pointing at since Round 9. It has to live in this
     // composable (AppearanceSettings), or the anchor resolves to nothing and the setting is invisible.
@@ -839,26 +868,7 @@ private fun PlaybackSettings() {
             onCheckedChange = { on -> store.update { it.copy(autoDj = on) } },
         )
     }
-    SettingAnchor("playback.crossfade") {
-        SettingsSwitchRow(
-            label = stringResource(R.string.settings_crossfade),
-            checked = settings.crossfadeEnabled,
-            onCheckedChange = { on -> store.update { it.copy(crossfadeEnabled = on) } },
-        )
-    }
-    val range = AppSettings.CROSSFADE_SECONDS_RANGE
-    Text(
-        text = stringResource(R.string.settings_crossfade_duration, settings.crossfadeSeconds),
-        modifier = Modifier.padding(horizontal = 16.dp),
-    )
-    Slider(
-        value = settings.crossfadeSeconds.toFloat(),
-        onValueChange = { value -> store.update { it.copy(crossfadeSeconds = value.roundToInt().coerceIn(range)) } },
-        valueRange = range.first.toFloat()..range.last.toFloat(),
-        steps = range.last - range.first - 1, // whole seconds
-        enabled = settings.crossfadeEnabled,
-        modifier = Modifier.padding(horizontal = 16.dp),
-    )
+    // Crossfade removed per user request (always clean gapless hand-off).
     SettingAnchor("playback.sleep_fade") {
         SettingsSwitchRow(
             label = stringResource(R.string.settings_sleep_fade),
@@ -959,22 +969,7 @@ private fun SmartSettings() {
             onCheckedChange = { on -> store.update { it.copy(smartTransitions = on) } },
         )
     }
-    SettingAnchor("smart.beat_match") {
-        SettingsSwitchRow(
-            label = stringResource(R.string.smart_beat_matched),
-            checked = settings.beatMatchedCrossfade,
-            enabled = !locked && settings.crossfadeEnabled,
-            onCheckedChange = { on -> store.update { it.copy(beatMatchedCrossfade = on) } },
-        )
-    }
-    if (!locked && !settings.crossfadeEnabled) {
-        NoDescription(
-            text = "Beat-matched crossfade needs Crossfade turned on (Settings > Playback).",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-    }
+    // Beat-matched crossfade removed together with Crossfade.
     SettingAnchor("smart.harmonic") {
         SettingsSwitchRow(
             label = stringResource(R.string.smart_harmonic),
@@ -989,14 +984,7 @@ private fun SmartSettings() {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 16.dp),
     )
-    NoDescription(
-        text = "Track Fusion analyses each song after playback begins. Until a track has enough analysis data, " +
-            "it uses the normal crossfade and shuffle behaviour. Analysis runs in the background, but it can " +
-            "still use some processing time while your library is being measured.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-    )
+    // Description removed.
 }
 
 /**
@@ -1082,12 +1070,7 @@ private fun WallpaperSettings() {
             // The size applies to the cover and the visualizer too, so it works with the live wallpaper off as well.
             modifier = Modifier.padding(horizontal = 16.dp),
         )
-        NoDescription(
-            text = "100% fills the top of the song screen edge to edge; less shows the cover, wallpaper or visualizer as a smaller rounded card.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
+        // Description removed.
     }
 }
 

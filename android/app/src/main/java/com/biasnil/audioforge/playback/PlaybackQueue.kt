@@ -90,6 +90,8 @@ class PlaybackQueue<T>(private val random: Random = Random.Default) {
 
     private val currentIndex: Int
         get() = current?.let { c -> queue.indexOfFirst { it.id == c.id } } ?: -1
+    val currentPositionIndex: Int get() = currentIndex
+    val totalCount: Int get() = queue.size
 
     fun clearAll() {
         queue = ArrayList()

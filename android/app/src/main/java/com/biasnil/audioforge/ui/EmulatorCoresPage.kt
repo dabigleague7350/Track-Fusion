@@ -82,6 +82,8 @@ fun EmulatorCoresPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit = {}) {
     var selectedAlbumName by remember { mutableStateOf<String?>(null) }
     var selectedSongUri by remember { mutableStateOf<String?>(null) }
     var playingRom by remember { mutableStateOf<ImportedRom?>(null) }
+    var ejsChannel by remember { mutableStateOf(EmulatorCores.cdnChannel(context)) }
+    var n64Core by remember { mutableStateOf(EmulatorCores.n64Core(context)) }
 
     // RetroAchievements state
     var raAccount by remember { mutableStateOf(RetroAchievements.loadAccount(context)) }
@@ -265,6 +267,36 @@ fun EmulatorCoresPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit = {}) {
                                         }
                                     }
                                 }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    SelectChip("Nightly", ejsChannel == "nightly") {
+                                        ejsChannel = "nightly"
+                                        EmulatorCores.setCdnChannel(context, "nightly")
+                                    }
+                                    SelectChip("Stable", ejsChannel == "stable") {
+                                        ejsChannel = "stable"
+                                        EmulatorCores.setCdnChannel(context, "stable")
+                                    }
+                                }
+                                if (selectedRom.systemId == "mupen64" || selectedRom.fileName.substringAfterLast('.', "").lowercase() in listOf("z64", "n64", "v64")) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        SelectChip("Mupen64Plus-Next", n64Core == "mupen64plus_next") {
+                                            n64Core = "mupen64plus_next"
+                                            EmulatorCores.setN64Core(context, "mupen64plus_next")
+                                        }
+                                        SelectChip("ParaLLEl N64", n64Core == "parallel_n64") {
+                                            n64Core = "parallel_n64"
+                                            EmulatorCores.setN64Core(context, "parallel_n64")
+                                        }
+                                    }
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        if (!EmulatorCores.launchInRetroArch(context, selectedRom)) {
+                                            status = "RetroArch not installed on this device."
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text("Open in RetroArch (native ARM64)") }
                             }
                         }
                     }
@@ -733,6 +765,17 @@ fun EmulatorCoresPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit = {}) {
             soundtrackLabel = songLabel?.let { if (playbackState.isPlaying) "Pause: $it" else "Play: $it" },
             onToggleSoundtrack = { container.playback.togglePlayPause() },
             raLabel = raBadge,
+            onPrefsChange = { next ->
+                touchPrefs = next
+                TouchControlPrefs.save(context, next)
+            },
+            onRefreshRa = {
+                scope.launch {
+                    RetroAchievements.lookupGameForRom(File(rom.path), raAccount).onSuccess {
+                        raProgress = it
+                    }
+                }
+            },
             onDismiss = { playingRom = null },
         )
     }

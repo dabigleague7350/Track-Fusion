@@ -761,6 +761,7 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
     val settings by container.store.settings.collectAsStateWithLifecycle()
     val playback by container.playback.state.collectAsStateWithLifecycle()
     Box(modifier) {
+        TimeOfDayState.selectedMode = settings.timeOfDayMode
         // Every look follows the user's Light / Dark / System appearance, including Aurora and Dark Aero.
         val light = !com.biasnil.audioforge.ui.theme.isDark(settings.appearance)
         val veil = glassVeil(light, settings.pureBlack)

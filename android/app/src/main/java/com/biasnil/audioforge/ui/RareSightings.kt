@@ -84,23 +84,43 @@ internal fun DrawScope.ecoRare(t: Float) {
     var p = during(t, 0.72f, 0.25f)
     if (p >= 0f) {
         val x = w * (-0.15f + 1.5f * p)
-        val rx = x + 70f * d
-        val ry = h * 0.86f - abs(sin(t * FULL * 45f + 1.2f)) * 14f * d
-        val fur = Color(0xFFE6DFD2)
-        blob(fur, rx, ry, 9f * d, 6f * d)
-        blob(fur, rx + 8f * d, ry - 5f * d, 5f * d, 5f * d)
-        blob(fur, rx + 6f * d, ry - 14f * d, 2f * d, 7f * d)
-        blob(fur, rx + 10f * d, ry - 13f * d, 2f * d, 7f * d)
-        blob(Color.White, rx - 9f * d, ry - d, 3f * d, 3f * d)
-        val y = h * 0.86f - abs(sin(t * FULL * 45f)) * 9f * d
-        val fox = Color(0xFFD9641E)
-        for (side in intArrayOf(-1, 1)) drawLine(Color(0xFF5E2F12), Offset(x + side * 10f * d, y + 4f * d), Offset(x + side * 16f * d, y + 13f * d), 3f * d, StrokeCap.Round)
-        tri(fox, x - 12f * d, y - 4f * d, x - 38f * d, y - 13f * d, x - 12f * d, y + 5f * d)
-        blob(Color.White, x - 35f * d, y - 11f * d, 4f * d, 3f * d)
-        blob(fox, x, y, 17f * d, 8f * d)
-        blob(fox, x + 17f * d, y - 7f * d, 8f * d, 6f * d)
-        tri(fox, x + 12f * d, y - 10f * d, x + 16f * d, y - 21f * d, x + 20f * d, y - 11f * d)
-        blob(Color.Black, x + 20f * d, y - 8f * d, 1.5f * d, 1.5f * d)
+        val groundY = h * 0.885f
+        val hop = abs(sin(t * FULL * 26f + 1.2f))
+        val rx = x + 76f * d
+        val ry = groundY - hop * 16f * d - 6f * d
+        val fur = Color(0xFFE8E0D4)
+        // Rabbit shadow + bounding body
+        blob(Color(0x330B2214), rx, groundY + 4f * d, (9f - hop * 2.5f) * d, 2.5f * d)
+        blob(fur, rx, ry, 9.5f * d, 6f * d)
+        blob(Color.White, rx - 9f * d, ry - d, 3.2f * d, 3.2f * d)
+        blob(fur, rx + 7.5f * d, ry - 4.5f * d, 5.2f * d, 4.8f * d)
+        drawLine(fur, Offset(rx + 6f * d, ry - 7f * d), Offset(rx + 2f * d, ry - 17f * d), 3f * d, StrokeCap.Round)
+        drawLine(fur, Offset(rx + 9f * d, ry - 7f * d), Offset(rx + 7f * d, ry - 16f * d), 2.8f * d, StrokeCap.Round)
+        blob(Color(0xFF1F1612), rx + 10f * d, ry - 5f * d, 1.1f * d, 1.1f * d)
+        // Fox shadow + curved bushy tail + articulated stride
+        val fHop = abs(sin(t * FULL * 26f))
+        val y = groundY - fHop * 10f * d - 8f * d
+        val fox = Color(0xFFD96926)
+        val foxDark = Color(0xFF6B3214)
+        blob(Color(0x330B2214), x, groundY + 5f * d, (17f - fHop * 3f) * d, 3.2f * d)
+        val tailWag = sin(t * FULL * 38f) * 4.5f * d
+        val tail = Path().apply {
+            moveTo(x - 11f * d, y - 2f * d)
+            quadraticBezierTo(x - 26f * d, y - 14f * d + tailWag, x - 39f * d, y - 7f * d + tailWag)
+            quadraticBezierTo(x - 25f * d, y + 6f * d + tailWag * 0.5f, x - 11f * d, y + 4f * d)
+            close()
+        }
+        drawPath(tail, fox)
+        blob(Color(0xFFFBF7F0), x - 35f * d, y - 6f * d + tailWag, 4.5f * d, 3.4f * d)
+        val stride = sin(t * FULL * 26f) * 7f * d
+        drawLine(foxDark, Offset(x - 10f * d, y + 4f * d), Offset(x - 14f * d - stride, y + 13f * d), 3.2f * d, StrokeCap.Round)
+        drawLine(foxDark, Offset(x + 10f * d, y + 4f * d), Offset(x + 14f * d + stride, y + 13f * d), 3.2f * d, StrokeCap.Round)
+        blob(fox, x, y, 16f * d, 7.5f * d)
+        blob(Color(0xFFF5EBDC).copy(alpha = 0.65f), x + 2f * d, y + 3.5f * d, 10f * d, 3f * d)
+        blob(fox, x + 15.5f * d, y - 6.5f * d, 7.8f * d, 5.6f * d)
+        tri(fox, x + 11f * d, y - 10f * d, x + 14.5f * d, y - 20f * d, x + 19f * d, y - 10f * d)
+        tri(Color(0xFF331B0E), x + 13.5f * d, y - 12f * d, x + 14.5f * d, y - 17f * d, x + 17f * d, y - 12f * d)
+        blob(Color(0xFF1F1612), x + 21.5f * d, y - 6f * d, 1.5f * d, 1.5f * d)
     }
     p = during(t, 0.3f, 0.35f)
     if (n % 3 == 1 && p >= 0f) {

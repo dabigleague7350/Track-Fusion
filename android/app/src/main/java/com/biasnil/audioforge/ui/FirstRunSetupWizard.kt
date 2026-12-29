@@ -1,46 +1,75 @@
 package com.biasnil.audioforge.ui
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import android.content.res.Configuration
-import android.os.LocaleList
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
-import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.biasnil.audioforge.AppLanguage
 import com.biasnil.audioforge.R
+import com.biasnil.audioforge.data.AppLanguage
 import com.biasnil.audioforge.data.AppSettings
 import com.biasnil.audioforge.data.Appearance
 import com.biasnil.audioforge.data.ColourStyle
+import java.util.Locale
 
-/** One setup row. [read] gives the current choice (-1 for none), [write] applies a new one. */
 private class Opt(
     val title: String,
     val choices: List<String>,
@@ -49,97 +78,35 @@ private class Opt(
 )
 
 private val SWITCH = listOf("Off", "On")
-
-@Composable
-private fun setupLabel(value: String): String = when (value) {
-    "Language" -> stringResource(R.string.setup_language)
-    "Ready" -> stringResource(R.string.setup_ready)
-    "System default" -> stringResource(R.string.setup_system_default)
-    "Your look" -> stringResource(R.string.setup_your_look)
-    "Layout" -> stringResource(R.string.setup_layout)
-    "Sound" -> stringResource(R.string.setup_sound)
-    "Library and games" -> stringResource(R.string.setup_library_games)
-    "Theme pack" -> stringResource(R.string.setup_theme_pack)
-    "Look" -> stringResource(R.string.setup_look)
-    "Day or night" -> stringResource(R.string.setup_day_night)
-    "Colour" -> stringResource(R.string.setup_colour)
-    "Accent" -> stringResource(R.string.setup_accent)
-    "Pure black dark mode" -> stringResource(R.string.setup_pure_black)
-    "Follow cover colours" -> stringResource(R.string.setup_follow_cover)
-    "Colourful background" -> stringResource(R.string.setup_colourful_background)
-    "Background bubbles" -> stringResource(R.string.setup_background_bubbles)
-    "3D Glass Objects" -> stringResource(R.string.setup_ray_tracing)
-    "Object quality" -> stringResource(R.string.setup_ray_quality)
-    "Light strength" -> stringResource(R.string.setup_light_strength)
-    "Song rows" -> stringResource(R.string.setup_song_rows)
-    "Track numbers" -> stringResource(R.string.setup_track_numbers)
-    "Mirror the layout" -> stringResource(R.string.setup_mirror_layout)
-    "Waveform seek bar" -> stringResource(R.string.setup_waveform_seek)
-    "Video wallpapers" -> stringResource(R.string.setup_video_wallpapers)
-    "Genre chips on Home" -> stringResource(R.string.setup_genre_chips)
-    "Game card on Home" -> stringResource(R.string.setup_game_card)
-    "Clear mode button" -> stringResource(R.string.setup_clear_mode_button)
-    "Lyrics in Clear mode" -> stringResource(R.string.setup_lyrics_clear)
-    "Live wallpaper in Clear mode" -> stringResource(R.string.setup_live_wallpaper_clear)
-    "Crossfade" -> stringResource(R.string.setup_crossfade)
-    "Crossfade length" -> stringResource(R.string.setup_crossfade_length)
-    "Auto DJ" -> stringResource(R.string.setup_auto_dj)
-    "ReplayGain" -> stringResource(R.string.setup_replaygain)
-    "Skip silence in songs" -> stringResource(R.string.setup_skip_silence_songs)
-    "Skip silence in podcasts" -> stringResource(R.string.setup_skip_silence_podcasts)
-    "Loudness boost" -> stringResource(R.string.setup_loudness_boost)
-    "Limiter" -> stringResource(R.string.setup_limiter)
-    "Mono audio" -> stringResource(R.string.setup_mono_audio)
-    "Slowed + reverb below 1x" -> stringResource(R.string.setup_slowed_reverb)
-    "Interface sounds" -> stringResource(R.string.setup_interface_sounds)
-    "Mute them while music plays" -> stringResource(R.string.setup_mute_ui_music)
-    "Music on this device" -> stringResource(R.string.setup_device_music)
-    "Game difficulty" -> stringResource(R.string.setup_game_difficulty)
-    "Notes follow" -> stringResource(R.string.setup_notes_follow)
-    "Hit labels" -> stringResource(R.string.setup_hit_labels)
-    "Off" -> stringResource(R.string.setup_off)
-    "On" -> stringResource(R.string.setup_on)
-    "System" -> stringResource(R.string.setup_system)
-    "Light" -> stringResource(R.string.setup_light)
-    "Dark" -> stringResource(R.string.setup_dark)
-    "App blue" -> stringResource(R.string.setup_app_blue)
-    "Material You" -> stringResource(R.string.setup_material_you)
-    "Custom" -> stringResource(R.string.setup_custom)
-    "Teal" -> stringResource(R.string.setup_teal)
-    "Blue" -> stringResource(R.string.setup_blue)
-    "Purple" -> stringResource(R.string.setup_purple)
-    "Pink" -> stringResource(R.string.setup_pink)
-    "Orange" -> stringResource(R.string.setup_orange)
-    "Green" -> stringResource(R.string.setup_green)
-    "Calm" -> stringResource(R.string.setup_calm)
-    "Classic" -> stringResource(R.string.setup_classic)
-    "Low" -> stringResource(R.string.setup_low)
-    "Medium" -> stringResource(R.string.setup_medium)
-    "High" -> stringResource(R.string.setup_high)
-    "Ultra" -> stringResource(R.string.setup_ultra)
-    "Compact" -> stringResource(R.string.setup_compact)
-    "Comfortable" -> stringResource(R.string.setup_comfortable)
-    "Large" -> stringResource(R.string.setup_large)
-    else -> value
-}
+private val DAY_PHASES = listOf("Auto", "Dawn", "Morning", "Midday", "Afternoon", "Sunset", "Evening", "Night")
+private val ACCENTS = listOf(0xFF2FD3E6, 0xFF3AA0FF, 0xFFB07CFF, 0xFFE8368F, 0xFFFF9A3D, 0xFF8DE04B).map { it.toInt() }
+private val LOOKS = listOf("Classic" to (0 to 0)) + THEME_PACKS.map { it.name to (it.look to it.extraLook) }
 
 private fun flag(title: String, read: AppSettings.() -> Boolean, write: AppSettings.(Boolean) -> AppSettings) =
     Opt(title, SWITCH, { if (read()) 1 else 0 }) { write(it == 1) }
 
-private val ACCENTS = listOf(0xFF2FD3E6, 0xFF3AA0FF, 0xFFB07CFF, 0xFFE8368F, 0xFFFF9A3D, 0xFF8DE04B).map { it.toInt() }
-private val LOOKS = listOf("Classic" to (0 to 0)) + THEME_PACKS.map { it.name to (it.look to it.extraLook) }
-private val FADES = listOf(3, 5, 8, 12)
-private val LIGHT = listOf(30, 60, 90)
-private val MIRROR = flag("Mirror the layout", { mirrorLayout }) { copy(mirrorLayout = it) }
-
 private val PAGES: List<Pair<String, List<Opt>>> = listOf(
-    "Your look" to listOf(
-        Opt("Theme pack", THEME_PACKS.map { it.name }, { -1 }) {
+    "Style" to listOf(
+        Opt("Theme pack", THEME_PACKS.map { it.name }, {
+            THEME_PACKS.indexOfFirst {
+                frutigerAero == (it.look == 1) && aquaLook == (it.look == 2) && ecoLook == (it.look == 3) && extraLook == it.extraLook
+            }
+        }) {
             val p = THEME_PACKS[it]
             copy(
-                colourStyle = ColourStyle.Custom, accentColor = p.accent, pureBlack = p.pureBlack,
-                frutigerAero = p.look == 1, aquaLook = p.look == 2, ecoLook = p.look == 3, extraLook = p.extraLook,
+                colourStyle = ColourStyle.Custom,
+                accentColor = p.accent,
+                pureBlack = p.pureBlack,
+                frutigerAero = p.look == 1,
+                aquaLook = p.look == 2,
+                ecoLook = p.look == 3,
+                extraLook = p.extraLook,
             )
+        },
+        Opt("Appearance", listOf("System", "Light", "Dark"), { appearance.ordinal }) { copy(appearance = Appearance.entries[it]) },
+        Opt("Time of day", DAY_PHASES, { timeOfDayMode.coerceIn(0, 7) }) {
+            TimeOfDayState.selectedMode = it
+            copy(timeOfDayMode = it)
         },
         Opt("Look", LOOKS.map { it.first }, {
             val look = if (ecoLook) 3 else if (aquaLook) 2 else if (frutigerAero) 1 else 0
@@ -148,54 +115,42 @@ private val PAGES: List<Pair<String, List<Opt>>> = listOf(
             val (look, extra) = LOOKS[it].second
             copy(frutigerAero = look == 1, aquaLook = look == 2, ecoLook = look == 3, extraLook = extra)
         },
-        Opt("Day or night", listOf("System", "Light", "Dark"), { appearance.ordinal }) { copy(appearance = Appearance.entries[it]) },
-        Opt("Colour", listOf("App blue", "Material You", "Custom"), { colourStyle.ordinal }) { copy(colourStyle = ColourStyle.entries[it]) },
-        Opt("Accent", listOf("Teal", "Blue", "Purple", "Pink", "Orange", "Green"),
-            { if (colourStyle == ColourStyle.Custom) ACCENTS.indexOf(accentColor) else -1 },
-        ) { copy(colourStyle = ColourStyle.Custom, accentColor = ACCENTS[it]) },
-        flag("Pure black dark mode", { pureBlack }) { copy(pureBlack = it) },
-        flag("Follow cover colours", { coverColours }) { copy(coverColours = it) },
-        flag("Colourful background", { colourfulBackground }) { copy(colourfulBackground = it) },
-        Opt("Background bubbles", listOf("Off", "Calm", "Classic"), { bubbleLook }) { copy(bubbleLook = it) },
-        flag("3D Glass Objects", { neoLight }) { copy(neoLight = it) },
-        Opt("Object quality", listOf("Low", "Medium", "High", "Ultra"), { rayQuality }) { copy(rayQuality = it) },
-        Opt("Light strength", LIGHT.map { "$it%" }, { LIGHT.indexOf(neoLightPercent) }) { copy(neoLightPercent = LIGHT[it]) },
+        Opt("Accent", listOf("Teal", "Blue", "Purple", "Pink", "Orange", "Green"), {
+            if (colourStyle == ColourStyle.Custom) ACCENTS.indexOf(accentColor) else -1
+        }) { copy(colourStyle = ColourStyle.Custom, accentColor = ACCENTS[it]) },
+        flag("Pure black", { pureBlack }) { copy(pureBlack = it) },
+        flag("Cover colours", { coverColours }) { copy(coverColours = it) },
+        Opt("Bubbles", listOf("Off", "Calm", "Classic"), { bubbleLook }) { copy(bubbleLook = it) },
     ),
-    "Layout" to listOf(
+    "Player" to listOf(
         Opt("Song rows", listOf("Compact", "Comfortable", "Large"), { rowSize }) { copy(rowSize = it) },
         flag("Track numbers", { showTrackNumbers }) { copy(showTrackNumbers = it) },
-        MIRROR,
         flag("Waveform seek bar", { waveformSeekBar }) { copy(waveformSeekBar = it) },
         flag("Video wallpapers", { videoWallpaperEnabled }) { copy(videoWallpaperEnabled = it) },
-        flag("Genre chips on Home", { homeBrowseChips }) { copy(homeBrowseChips = it) },
-        flag("Game card on Home", { homeBeatCard }) { copy(homeBeatCard = it) },
         flag("Clear mode button", { cleanScreenButton }) { copy(cleanScreenButton = it) },
-        flag("Lyrics in Clear mode", { cleanLyrics }) { copy(cleanLyrics = it) },
-        flag("Live wallpaper in Clear mode", { clearLiveWallpaper }) { copy(clearLiveWallpaper = it) },
+        flag("Interface sounds", { uiSounds }) { copy(uiSounds = it) },
+        flag("Mute SFX on music", { uiSoundsMuteWhilePlaying }) { copy(uiSoundsMuteWhilePlaying = it) },
     ),
-    "Sound" to listOf(
-        flag("Crossfade", { crossfadeEnabled }) { copy(crossfadeEnabled = it) },
-        Opt("Crossfade length", FADES.map { "$it s" }, { FADES.indexOf(crossfadeSeconds) }) { copy(crossfadeSeconds = FADES[it]) },
+    "Audio" to listOf(
         flag("Auto DJ", { autoDj }) { copy(autoDj = it) },
         flag("ReplayGain", { replayGainEnabled }) { copy(replayGainEnabled = it) },
-        flag("Skip silence in songs", { skipSilenceSongs }) { copy(skipSilenceSongs = it) },
-        flag("Skip silence in podcasts", { skipSilencePodcasts }) { copy(skipSilencePodcasts = it) },
+        flag("Skip silence", { skipSilenceSongs }) { copy(skipSilenceSongs = it) },
         flag("Loudness boost", { loudnessEnabled }) { copy(loudnessEnabled = it) },
         flag("Limiter", { limiterEnabled }) { copy(limiterEnabled = it) },
         flag("Mono audio", { monoAudio }) { copy(monoAudio = it) },
-        flag("Slowed + reverb below 1x", { slowedReverb }) { copy(slowedReverb = it) },
-        flag("Interface sounds", { uiSounds }) { copy(uiSounds = it) },
-        flag("Mute them while music plays", { uiSoundsMuteWhilePlaying }) { copy(uiSoundsMuteWhilePlaying = it) },
+        flag("Slowed + reverb", { slowedReverb }) { copy(slowedReverb = it) },
     ),
-    "Library and games" to listOf(
-        flag("Music on this device", { includePhoneLibrary }) { copy(includePhoneLibrary = it) },
+    "Library" to listOf(
+        flag("Phone music", { includePhoneLibrary }) { copy(includePhoneLibrary = it) },
         Opt("Game difficulty", listOf("Easy", "Normal", "Hard", "Extreme"), { beatDifficulty }) { copy(beatDifficulty = it) },
-        Opt("Notes follow", listOf("Melody", "Rhythm", "Mix", "Everything"), { beatTuneFocus }) { copy(beatTuneFocus = it) },
         flag("Hit labels", { beatShowJudgement }) { copy(beatShowJudgement = it) },
     ),
 )
 
-/** Ultimate first-run setup: live instant language preview, clean 4-step flow, and zero forced mirroring. */
+/**
+ * Redesigned startup wizard: sleek animated hero entry, live accent & language preview,
+ * 7-phase Time of Day selection, zero crossfade, full SFX feedback, and zero descriptions.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FirstRunSetupWizard(
@@ -211,266 +166,319 @@ internal fun FirstRunSetupWizard(
     val all = remember { PAGES.flatMap { it.second } }
     fun withPicks(base: AppSettings) = picks.fold(base) { s, (o, i) -> all[o].write(s, i) }
     val draft = withPicks(initial)
+    val accent = Color(draft.accentColor)
+    val last = PAGES.size + 2 // 0 hero, 1 language, 2..5 steps, 6 done
 
-    // Apply the chosen language IMMEDIATELY inside the startup menu without restarting or losing progress.
     val localizedPair = remember(language, baseContext, baseConfig) {
         if (language == "system") {
             baseContext to baseConfig
         } else {
             val locale = Locale.forLanguageTag(language)
-            val cfg = Configuration(baseConfig).apply {
-                setLocales(LocaleList(locale))
-            }
+            val cfg = Configuration(baseConfig).apply { setLocale(locale) }
             baseContext.createConfigurationContext(cfg) to cfg
         }
     }
-    val wizardDirection = if (draft.mirrorLayout) LayoutDirection.Rtl else LayoutDirection.Ltr
 
-    val last = PAGES.size + 2
-    val initContext = LocalContext.current
-    LaunchedEffect(Unit) { AeroSounds.init(initContext) }
-    val accent = Color(0xFF63D9D3)
-    val gap = Arrangement.spacedBy(8.dp)
-    BackHandler(page > 0) { page-- }
+    val pulse = rememberInfiniteTransition(label = "heroOrb")
+    val glow by pulse.animateFloat(
+        initialValue = 0.85f,
+        targetValue = 1.12f,
+        animationSpec = infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "heroGlow",
+    )
 
-    // Dynamic ambient backdrop tint reflecting the user's theme pick right on the startup menu!
-    val bgColors = remember(draft.appearance, draft.ecoLook, draft.aquaLook, draft.extraLook) {
-        when {
-            draft.appearance == Appearance.Light -> listOf(Color(0xFF1F6E9E), Color(0xFF2FA4C8), Color(0xFF6BD6C6))
-            draft.ecoLook -> listOf(Color(0xFF0A2E1A), Color(0xFF165A2B), Color(0xFF2A8A45))
-            draft.aquaLook -> listOf(Color(0xFF05243A), Color(0xFF0B5676), Color(0xFF1995A8))
-            draft.extraLook == 1 -> listOf(Color(0xFF081029), Color(0xFF16325C), Color(0xFF287D8C))
-            draft.extraLook == 2 -> listOf(Color(0xFF24091B), Color(0xFF611942), Color(0xFF9C2560))
-            draft.extraLook == 6 -> listOf(Color(0xFF120829), Color(0xFF2B1454), Color(0xFF154E70))
-            draft.extraLook == 7 -> listOf(Color(0xFF200838), Color(0xFF5D1464), Color(0xFF144B7A))
-            else -> listOf(Color(0xFF061A30), Color(0xFF123D60), Color(0xFF12606B))
-        }
+    LaunchedEffect(Unit) {
+        AeroSounds.play(AeroSounds.Kind.PageOpen)
     }
 
     CompositionLocalProvider(
         LocalContext provides localizedPair.first,
         LocalConfiguration provides localizedPair.second,
-        LocalLayoutDirection provides wizardDirection,
     ) {
-        Column(
-            Modifier.fillMaxSize()
-                .background(Brush.linearGradient(bgColors))
-                .statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF040B16), Color(0xFF081B31), Color(0xFF0D2A42), Color(0xFF060E1B)),
+                    ),
+                ),
         ) {
-            // Top step indicator + subtle step counter
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        AppIcons.Waveform,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Text(
-                        "Track Fusion",
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Text(
-                    "${page + 1} / ${last + 1}",
-                    color = Color.White.copy(alpha = 0.65f),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
+            // Subtle ambient radial halo following chosen accent colour.
+            Canvas(Modifier.fillMaxSize()) {
+                val r = size.width * 0.65f * glow
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(accent.copy(alpha = 0.28f), accent.copy(alpha = 0.08f), Color.Transparent),
+                        center = Offset(size.width * 0.5f, size.height * (if (page == 0) 0.28f else 0.12f)),
+                        radius = r,
+                    ),
+                    radius = r,
+                    center = Offset(size.width * 0.5f, size.height * (if (page == 0) 0.28f else 0.12f)),
                 )
             }
 
-            // Segmented capsule progress bar
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                for (step in 0..last) {
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(5.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (step <= page) accent else Color.White.copy(alpha = 0.16f)
-                            ),
-                    )
-                }
-            }
-
-            val title = when (page) {
-                0 -> stringResource(R.string.app_name)
-                1 -> stringResource(R.string.setup_language)
-                last -> stringResource(R.string.setup_ready)
-                else -> setupLabel(PAGES[page - 2].first)
-            }
-            Text(title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
-
-            val scroll = rememberScrollState()
-            LaunchedEffect(page) { scroll.scrollTo(0) }
-
-            AnimatedContent(
-                targetState = page,
-                transitionSpec = {
-                    val forward = targetState > initialState
-                    (slideInHorizontally(tween(260)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(220))) togetherWith
-                        (slideOutHorizontally(tween(200)) { if (forward) -it / 5 else it / 5 } + fadeOut(tween(160)))
-                },
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                label = "setupStep",
-            ) { currentPage ->
-                Column(
-                    Modifier.fillMaxSize().verticalScroll(scroll),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                // Step bar
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    repeat(last + 1) { idx ->
+                        val active = idx == page
+                        val done = idx < page
+                        Box(
+                            Modifier
+                                .height(5.dp)
+                                .weight(if (active) 2.2f else 1f)
+                                .clip(CircleShape)
+                                .background(
+                                    when {
+                                        active -> accent
+                                        done -> accent.copy(alpha = 0.55f)
+                                        else -> Color.White.copy(alpha = 0.18f)
+                                    },
+                                ),
+                        )
+                    }
+                }
+
+                val scroll = rememberScrollState()
+                LaunchedEffect(page) { scroll.scrollTo(0) }
+
+                AnimatedContent(
+                    targetState = page,
+                    transitionSpec = {
+                        val forward = targetState > initialState
+                        (slideInHorizontally(tween(240)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(200))) togetherWith
+                            (slideOutHorizontally(tween(180)) { if (forward) -it / 5 else it / 5 } + fadeOut(tween(140)))
+                    },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    label = "wizardStep",
+                ) { currentPage ->
                     when (currentPage) {
-                        0 -> {
-                            val highlights = listOf(
-                                AppIcons.Palette to "Themes",
-                                AppIcons.Movie to "Wallpapers",
-                                AppIcons.Waveform to "Waveform",
-                                AppIcons.Gamepad to "Games & Cores",
-                            )
-                            highlights.forEach { (icon, heading) ->
-                                Row(
-                                    Modifier.fillMaxWidth()
-                                        .clip(RoundedCornerShape(20.dp))
-                                        .background(Color.White.copy(alpha = 0.10f))
-                                        .clickable { AeroSounds.play(AeroSounds.Kind.Tap) }
-                                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Box(
-                                        Modifier.size(42.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(accent.copy(alpha = 0.20f)),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+                        0 -> Column(
+                            Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(124.dp)
+                                    .graphicsLayer {
+                                        scaleX = glow
+                                        scaleY = glow
                                     }
-                                    Text(heading, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.radialGradient(
+                                            listOf(accent.copy(alpha = 0.85f), Color(0xFF10395C).copy(alpha = 0.72f), Color(0xFF071626)),
+                                        ),
+                                    )
+                                    .border(2.dp, Color.White.copy(alpha = 0.48f), CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(AppIcons.Play, contentDescription = null, tint = Color.White, modifier = Modifier.size(54.dp))
+                            }
+                            Spacer(Modifier.height(26.dp))
+                            Text(
+                                "Track Fusion",
+                                color = Color.White,
+                                fontSize = 36.sp,
+                                fontWeight = FontWeight.Black,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(Modifier.height(22.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                            ) {
+                                listOf(
+                                    AppIcons.Palette to "Themes",
+                                    AppIcons.Movie to "Wallpapers",
+                                    AppIcons.Waveform to "Waveform",
+                                    AppIcons.Gamepad to "Games",
+                                    AppIcons.Emulator to "Cores",
+                                ).forEach { (icon, lbl) ->
+                                    Row(
+                                        Modifier
+                                            .clip(RoundedCornerShape(50))
+                                            .background(Color.White.copy(alpha = 0.10f))
+                                            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
+                                            .clickable { AeroSounds.play(AeroSounds.Kind.Tap) }
+                                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
+                                        Text(lbl, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
                         }
-                        1 -> {
-                            // Clean language picker without description blurb
-                            FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
+
+                        1 -> Column(
+                            Modifier.fillMaxSize().verticalScroll(scroll),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            Text(stringResource(R.string.settings_language), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
                                 (listOf("system") + AppLanguage.TAGS).forEach { tag ->
                                     SetupChip(
-                                        if (tag == "system") stringResource(R.string.setup_system_default) else AppLanguage.nativeName(tag),
-                                        language == tag,
+                                        label = if (tag == "system") stringResource(R.string.setup_system_default) else AppLanguage.nativeName(tag),
+                                        selected = language == tag,
+                                        accent = accent,
                                     ) {
                                         AeroSounds.play(AeroSounds.Kind.Tap)
                                         language = tag
-                                        // Do NOT auto-enable mirrorLayout: keep LTR unless the user explicitly toggles Mirror.
                                     }
                                 }
                             }
                         }
-                        last -> {
+
+                        last -> Column(
+                            Modifier.fillMaxSize().verticalScroll(scroll),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            Text(stringResource(R.string.setup_ready), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
                             val chosen = picks.toMap()
                             Column(
-                                Modifier.fillMaxWidth()
-                                    .clip(RoundedCornerShape(22.dp))
-                                    .background(Color.White.copy(alpha = 0.10f))
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(Color.White.copy(alpha = 0.09f))
+                                    .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(24.dp))
                                     .padding(18.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Box(
-                                        Modifier.size(42.dp).clip(CircleShape).background(accent.copy(alpha = 0.22f)),
+                                        Modifier.size(46.dp).clip(CircleShape).background(accent.copy(alpha = 0.25f)),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Icon(AppIcons.Play, contentDescription = null, tint = accent, modifier = Modifier.size(26.dp))
+                                        Icon(AppIcons.Check, contentDescription = null, tint = accent, modifier = Modifier.size(26.dp))
                                     }
                                     Column {
-                                        Text(stringResource(R.string.setup_ready), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                         Text(
                                             if (language == "system") stringResource(R.string.setup_system_default) else AppLanguage.nativeName(language),
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 16.sp,
+                                        )
+                                        Text(
+                                            DAY_PHASES[draft.timeOfDayMode.coerceIn(0, 7)],
                                             color = accent,
-                                            fontSize = 12.5.sp,
                                             fontWeight = FontWeight.SemiBold,
+                                            fontSize = 13.sp,
                                         )
                                     }
                                 }
-                                Text(
-                                    if (chosen.isEmpty()) stringResource(R.string.setup_keep_current)
-                                    else stringResource(R.string.setup_choices_to_save, chosen.size),
-                                    color = Color.White.copy(alpha = 0.85f),
-                                    fontSize = 13.sp,
-                                )
                                 chosen.forEach { (o, i) ->
                                     Text(
-                                        "• ${setupLabel(all[o].title)}: ${setupLabel(all[o].choices[i])}",
-                                        color = Color.White.copy(alpha = 0.78f),
-                                        fontSize = 12.5.sp,
+                                        "${all[o].title}: ${all[o].choices[i]}",
+                                        color = Color.White.copy(alpha = 0.82f),
+                                        fontSize = 13.sp,
                                     )
                                 }
                             }
                         }
-                        else -> PAGES[currentPage - 2].second.forEach { opt ->
-                            val now = opt.read(draft)
-                            fun choose(i: Int) {
-                                AeroSounds.play(AeroSounds.Kind.Tap)
-                                picks = picks + (all.indexOf(opt) to i)
-                            }
-                            if (opt.choices === SWITCH) {
-                                Row(
-                                    Modifier.fillMaxWidth()
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(Color.White.copy(alpha = 0.08f))
-                                        .clickable { choose(if (now == 1) 0 else 1) }
-                                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(setupLabel(opt.title), Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                    Switch(checked = now == 1, onCheckedChange = { choose(if (it) 1 else 0) })
-                                }
-                            } else {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(setupLabel(opt.title), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                    FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
-                                        opt.choices.forEachIndexed { i, label -> SetupChip(setupLabel(label), i == now) { choose(i) } }
+
+                        else -> {
+                            val (heading, opts) = PAGES[currentPage - 2]
+                            Column(
+                                Modifier.fillMaxSize().verticalScroll(scroll),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(heading, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                                opts.forEach { opt ->
+                                    val now = opt.read(draft)
+                                    fun choose(i: Int) {
+                                        AeroSounds.play(AeroSounds.Kind.Tap)
+                                        picks = picks + (all.indexOf(opt) to i)
+                                    }
+                                    if (opt.choices === SWITCH) {
+                                        Row(
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(18.dp))
+                                                .background(Color.White.copy(alpha = 0.09f))
+                                                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp))
+                                                .clickable { choose(if (now == 1) 0 else 1) }
+                                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(opt.title, Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                            Switch(checked = now == 1, onCheckedChange = { choose(if (it) 1 else 0) })
+                                        }
+                                    } else {
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(opt.title, color = Color.White.copy(alpha = 0.90f), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                opt.choices.forEachIndexed { i, label ->
+                                                    SetupChip(label = label, selected = i == now, accent = accent) { choose(i) }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            Row(
-                Modifier.fillMaxWidth().padding(top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (page > 0) TextButton(onClick = { AeroSounds.play(AeroSounds.Kind.PageClose); page-- }) {
-                    Text(stringResource(R.string.setup_back), color = Color.White.copy(alpha = 0.88f))
-                }
-                Spacer(Modifier.weight(1f))
-                if (page < last) TextButton(onClick = { AeroSounds.play(AeroSounds.Kind.PageOpen); page = last }) {
-                    Text(stringResource(R.string.setup_skip_to_end), color = Color.White.copy(alpha = 0.78f))
-                }
-                Button(
-                    onClick = {
-                        if (page < last) {
-                            AeroSounds.play(AeroSounds.Kind.PageOpen)
-                            page++
-                        } else {
-                            AeroSounds.play(AeroSounds.Kind.AlbumOpen)
-                            onComplete(language.takeUnless { it == "system" }) { base -> withPicks(base) }
-                        }
-                    },
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF08233D)),
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        if (page == last) stringResource(R.string.setup_start_listening) else stringResource(R.string.setup_next),
-                        fontWeight = FontWeight.Black,
-                    )
+                    if (page > 0) {
+                        TextButton(onClick = { AeroSounds.play(AeroSounds.Kind.PageClose); page-- }) {
+                            Text(stringResource(R.string.setup_back), color = Color.White.copy(alpha = 0.88f))
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if (page < last) {
+                        TextButton(onClick = { AeroSounds.play(AeroSounds.Kind.PageOpen); page = last }) {
+                            Text(stringResource(R.string.setup_skip_to_end), color = Color.White.copy(alpha = 0.72f))
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            if (page < last) {
+                                AeroSounds.play(AeroSounds.Kind.PageOpen)
+                                page++
+                            } else {
+                                AeroSounds.play(AeroSounds.Kind.AlbumOpen)
+                                onComplete(language.takeUnless { it == "system" }) { base -> withPicks(base) }
+                            }
+                        },
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF061526)),
+                    ) {
+                        Text(
+                            when (page) {
+                                0 -> "Start"
+                                last -> stringResource(R.string.setup_start_listening)
+                                else -> stringResource(R.string.setup_next)
+                            },
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                        )
+                    }
                 }
             }
         }
@@ -478,14 +486,16 @@ internal fun FirstRunSetupWizard(
 }
 
 @Composable
-private fun SetupChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun SetupChip(label: String, selected: Boolean, accent: Color, onClick: () -> Unit) {
     Text(
         label,
-        Modifier.clip(RoundedCornerShape(50))
-            .background(if (selected) Color(0xFF63D9D3) else Color.White.copy(alpha = 0.12f))
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) accent else Color.White.copy(alpha = 0.11f))
+            .border(1.dp, if (selected) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
             .clickable(onClick = onClick)
             .padding(horizontal = 15.dp, vertical = 10.dp),
-        color = if (selected) Color(0xFF08233D) else Color.White,
+        color = if (selected) Color(0xFF061526) else Color.White,
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
     )

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,6 +27,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +73,12 @@ object RetroPad {
     const val R1 = 1 shl 11
     const val L2 = 1 shl 12
     const val R2 = 1 shl 13
+    const val L3 = 1 shl 14
+    const val R3 = 1 shl 15
+    const val C_UP = 1 shl 16
+    const val C_DOWN = 1 shl 17
+    const val C_LEFT = 1 shl 18
+    const val C_RIGHT = 1 shl 19
 
     fun activeLabels(mask: Int): List<String> = buildList {
         if (mask and UP != 0) add("UP")
@@ -85,6 +93,12 @@ object RetroPad {
         if (mask and B != 0) add("B")
         if (mask and X != 0) add("X")
         if (mask and Y != 0) add("Y")
+        if (mask and L3 != 0) add("L3")
+        if (mask and R3 != 0) add("R3")
+        if (mask and C_UP != 0) add("C▲")
+        if (mask and C_DOWN != 0) add("C▼")
+        if (mask and C_LEFT != 0) add("C◄")
+        if (mask and C_RIGHT != 0) add("C►")
         if (mask and SELECT != 0) add("SEL")
         if (mask and START != 0) add("STA")
     }
@@ -102,6 +116,14 @@ data class TouchControlPrefs(
     val analogMode: Boolean = false,
     val showShoulders: Boolean = true,
     val hapticsOn: Boolean = true,
+    /** 0 = Custom Track Fusion Pad (hides EJS built-in pad), 1 = EmulatorJS Built-in, 2 = Hidden / Bluetooth. */
+    val padMode: Int = 0,
+    val edgeMarginDp: Float = 16f,
+    val bottomMarginDp: Float = 44f,
+    val profileName: String = "Default",
+    val overlayId: String = "auto",
+    val textureId: String = "aero_glass",
+    val screenOverlayId: String = "none",
 ) {
     companion object {
         private const val PREFS = "emu_touch_prefs"
@@ -110,25 +132,134 @@ data class TouchControlPrefs(
         private const val KEY_ANALOG = "analog"
         private const val KEY_SHOULDERS = "shoulders"
         private const val KEY_HAPTICS = "haptics"
+        private const val KEY_PAD_MODE = "pad_mode"
+        private const val KEY_EDGE_DP = "edge_dp"
+        private const val KEY_BOTTOM_DP = "bottom_dp"
+        private const val KEY_PROFILE = "profile_name"
+        private const val KEY_PROFILES_JSON = "saved_profiles"
+        private const val KEY_OVERLAY_ID = "overlay_id"
+        private const val KEY_TEXTURE_ID = "texture_id"
+        private const val KEY_SCREEN_OVERLAY_ID = "screen_overlay_id"
+
+        val PRESETS = listOf(
+            TouchControlPrefs(1.0f, 0.72f, false, true, true, 0, 16f, 44f, "Default", "auto", "aero_glass", "none"),
+            TouchControlPrefs(0.84f, 0.58f, false, false, true, 0, 12f, 28f, "Compact", "tf_minimal_ghost", "dark_aero", "none"),
+            TouchControlPrefs(1.08f, 0.76f, true, true, true, 0, 18f, 52f, "N64 / 3D", "n64_analog", "aero_glass", "vignette"),
+            TouchControlPrefs(1.18f, 0.85f, false, true, true, 0, 14f, 40f, "Arcade", "arcade_6btn", "neon_synth", "scanlines"),
+            TouchControlPrefs(1.0f, 0.78f, false, true, true, 0, 14f, 36f, "Handheld LCD", "gba", "eco_breeze", "gba_grid"),
+            TouchControlPrefs(1.0f, 0.76f, false, true, true, 0, 14f, 40f, "Pro Aero", "tf_aero_pro", "aero_glass", "tf_bezel"),
+        )
 
         fun load(context: Context): TouchControlPrefs {
             val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             return TouchControlPrefs(
-                controlScale = p.getFloat(KEY_SCALE, 1.0f).coerceIn(0.75f, 1.35f),
-                controlOpacity = p.getFloat(KEY_OPACITY, 0.72f).coerceIn(0.25f, 1.0f),
+                controlScale = p.getFloat(KEY_SCALE, 1.0f).coerceIn(0.70f, 1.40f),
+                controlOpacity = p.getFloat(KEY_OPACITY, 0.72f).coerceIn(0.20f, 1.0f),
                 analogMode = p.getBoolean(KEY_ANALOG, false),
                 showShoulders = p.getBoolean(KEY_SHOULDERS, true),
                 hapticsOn = p.getBoolean(KEY_HAPTICS, true),
+                padMode = p.getInt(KEY_PAD_MODE, 0).coerceIn(0, 2),
+                edgeMarginDp = p.getFloat(KEY_EDGE_DP, 16f).coerceIn(4f, 64f),
+                bottomMarginDp = p.getFloat(KEY_BOTTOM_DP, 44f).coerceIn(8f, 120f),
+                profileName = p.getString(KEY_PROFILE, "Default") ?: "Default",
+                overlayId = p.getString(KEY_OVERLAY_ID, "auto") ?: "auto",
+                textureId = p.getString(KEY_TEXTURE_ID, "aero_glass") ?: "aero_glass",
+                screenOverlayId = p.getString(KEY_SCREEN_OVERLAY_ID, "none") ?: "none",
             )
         }
 
         fun save(context: Context, prefs: TouchControlPrefs) {
             context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putFloat(KEY_SCALE, prefs.controlScale.coerceIn(0.75f, 1.35f))
-                .putFloat(KEY_OPACITY, prefs.controlOpacity.coerceIn(0.25f, 1.0f))
+                .putFloat(KEY_SCALE, prefs.controlScale.coerceIn(0.70f, 1.40f))
+                .putFloat(KEY_OPACITY, prefs.controlOpacity.coerceIn(0.20f, 1.0f))
                 .putBoolean(KEY_ANALOG, prefs.analogMode)
                 .putBoolean(KEY_SHOULDERS, prefs.showShoulders)
                 .putBoolean(KEY_HAPTICS, prefs.hapticsOn)
+                .putInt(KEY_PAD_MODE, prefs.padMode.coerceIn(0, 2))
+                .putFloat(KEY_EDGE_DP, prefs.edgeMarginDp.coerceIn(4f, 64f))
+                .putFloat(KEY_BOTTOM_DP, prefs.bottomMarginDp.coerceIn(8f, 120f))
+                .putString(KEY_PROFILE, prefs.profileName.ifBlank { "Custom" })
+                .putString(KEY_OVERLAY_ID, prefs.overlayId.ifBlank { "auto" })
+                .putString(KEY_TEXTURE_ID, prefs.textureId.ifBlank { "aero_glass" })
+                .putString(KEY_SCREEN_OVERLAY_ID, prefs.screenOverlayId.ifBlank { "none" })
+                .apply()
+        }
+
+        fun loadCustomProfiles(context: Context): List<TouchControlPrefs> {
+            val raw = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_PROFILES_JSON, "[]") ?: "[]"
+            return runCatching {
+                val arr = org.json.JSONArray(raw)
+                List(arr.length()) { i ->
+                    val o = arr.getJSONObject(i)
+                    TouchControlPrefs(
+                        controlScale = o.optDouble("scale", 1.0).toFloat().coerceIn(0.70f, 1.40f),
+                        controlOpacity = o.optDouble("opacity", 0.72).toFloat().coerceIn(0.20f, 1.0f),
+                        analogMode = o.optBoolean("analog", false),
+                        showShoulders = o.optBoolean("shoulders", true),
+                        hapticsOn = o.optBoolean("haptics", true),
+                        padMode = o.optInt("padMode", 0).coerceIn(0, 2),
+                        edgeMarginDp = o.optDouble("edgeDp", 16.0).toFloat().coerceIn(4f, 64f),
+                        bottomMarginDp = o.optDouble("bottomDp", 44.0).toFloat().coerceIn(8f, 120f),
+                        profileName = o.optString("name", "Custom ${i + 1}"),
+                        overlayId = o.optString("overlayId", "auto"),
+                        textureId = o.optString("textureId", "aero_glass"),
+                        screenOverlayId = o.optString("screenOverlayId", "none"),
+                    )
+                }
+            }.getOrDefault(emptyList())
+        }
+
+        fun saveCustomProfile(context: Context, prefs: TouchControlPrefs, name: String) {
+            val cleanName = name.trim().ifBlank { "Custom" }
+            val current = loadCustomProfiles(context).filterNot { it.profileName.equals(cleanName, ignoreCase = true) } +
+                prefs.copy(profileName = cleanName)
+            val arr = org.json.JSONArray()
+            current.forEach { p ->
+                arr.put(
+                    org.json.JSONObject()
+                        .put("name", p.profileName)
+                        .put("scale", p.controlScale.toDouble())
+                        .put("opacity", p.controlOpacity.toDouble())
+                        .put("analog", p.analogMode)
+                        .put("shoulders", p.showShoulders)
+                        .put("haptics", p.hapticsOn)
+                        .put("padMode", p.padMode)
+                        .put("edgeDp", p.edgeMarginDp.toDouble())
+                        .put("bottomDp", p.bottomMarginDp.toDouble())
+                        .put("overlayId", p.overlayId)
+                        .put("textureId", p.textureId)
+                        .put("screenOverlayId", p.screenOverlayId)
+                )
+            }
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(KEY_PROFILES_JSON, arr.toString())
+                .putString(KEY_PROFILE, cleanName)
+                .apply()
+        }
+
+        fun deleteCustomProfile(context: Context, name: String) {
+            val remaining = loadCustomProfiles(context).filterNot { it.profileName.equals(name, ignoreCase = true) }
+            val arr = org.json.JSONArray()
+            remaining.forEach { p ->
+                arr.put(
+                    org.json.JSONObject()
+                        .put("name", p.profileName)
+                        .put("scale", p.controlScale.toDouble())
+                        .put("opacity", p.controlOpacity.toDouble())
+                        .put("analog", p.analogMode)
+                        .put("shoulders", p.showShoulders)
+                        .put("haptics", p.hapticsOn)
+                        .put("padMode", p.padMode)
+                        .put("edgeDp", p.edgeMarginDp.toDouble())
+                        .put("bottomDp", p.bottomMarginDp.toDouble())
+                        .put("overlayId", p.overlayId)
+                        .put("textureId", p.textureId)
+                        .put("screenOverlayId", p.screenOverlayId)
+                )
+            }
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(KEY_PROFILES_JSON, arr.toString())
                 .apply()
         }
     }
@@ -140,7 +271,12 @@ fun EmulatorTouchControlsSettings(
     onPrefsChange: (TouchControlPrefs) -> Unit,
     onOpenTester: () -> Unit,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var savedProfiles by remember { mutableStateOf(TouchControlPrefs.loadCustomProfiles(context)) }
+    var newProfileName by remember { mutableStateOf("") }
+
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Active controller mode (guarantees ONLY ONE pad ever appears on screen)
         Column(
             Modifier
                 .fillMaxWidth()
@@ -149,23 +285,234 @@ fun EmulatorTouchControlsSettings(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                "Scale: ${(prefs.controlScale * 100f).roundToInt()}%",
-                fontWeight = FontWeight.SemiBold,
-            )
+            Text("Controller Mode", fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Custom pad", "Built-in", "Hidden").forEachIndexed { idx, label ->
+                    val picked = prefs.padMode == idx
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                            .clickable {
+                                AeroSounds.play(AeroSounds.Kind.Tap)
+                                onPrefsChange(prefs.copy(padMode = idx))
+                            }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            label,
+                            color = if (picked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Profiles: built-in presets + user saved custom layouts
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("Profiles (${prefs.profileName})", fontWeight = FontWeight.Bold)
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                (TouchControlPrefs.PRESETS + savedProfiles).forEach { prof ->
+                    val picked = prefs.profileName.equals(prof.profileName, ignoreCase = true)
+                    Text(
+                        prof.profileName,
+                        color = if (picked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                            .clickable {
+                                AeroSounds.play(AeroSounds.Kind.Tap)
+                                onPrefsChange(prof.copy(padMode = prefs.padMode))
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                    )
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = newProfileName,
+                    onValueChange = { newProfileName = it },
+                    placeholder = { Text("Profile name") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                Button(
+                    enabled = newProfileName.isNotBlank(),
+                    onClick = {
+                        TouchControlPrefs.saveCustomProfile(context, prefs, newProfileName)
+                        savedProfiles = TouchControlPrefs.loadCustomProfiles(context)
+                        onPrefsChange(prefs.copy(profileName = newProfileName.trim()))
+                        newProfileName = ""
+                        AeroSounds.play(AeroSounds.Kind.Tap)
+                    },
+                ) { Text("Save") }
+            }
+            if (savedProfiles.any { it.profileName.equals(prefs.profileName, ignoreCase = true) }) {
+                TextButton(onClick = {
+                    TouchControlPrefs.deleteCustomProfile(context, prefs.profileName)
+                    savedProfiles = TouchControlPrefs.loadCustomProfiles(context)
+                    onPrefsChange(TouchControlPrefs.PRESETS.first())
+                }) { Text("Delete ${prefs.profileName}") }
+            }
+        }
+
+        // RetroArch Gamepad Overlays re-textured with Track Fusion materials
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val activeLayoutLabel = if (prefs.overlayId == "auto") "Auto (match game)"
+            else RetroArchOverlays.byId(prefs.overlayId)?.name ?: prefs.overlayId
+            Text("Overlay layout ($activeLayoutLabel)", fontWeight = FontWeight.Bold)
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                val autoPicked = prefs.overlayId == "auto"
+                Text(
+                    "Auto",
+                    color = if (autoPicked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (autoPicked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                        .clickable {
+                            AeroSounds.play(AeroSounds.Kind.Tap)
+                            onPrefsChange(prefs.copy(overlayId = "auto"))
+                        }
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                )
+                RetroArchOverlays.ALL_LAYOUTS.forEach { layout ->
+                    val picked = prefs.overlayId == layout.id
+                    Text(
+                        layout.name,
+                        color = if (picked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                            .clickable {
+                                AeroSounds.play(AeroSounds.Kind.Tap)
+                                onPrefsChange(prefs.copy(overlayId = layout.id))
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                    )
+                }
+            }
+
+            Text("Track Fusion texture", fontWeight = FontWeight.Bold)
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                OverlayTexture.entries.forEach { tex ->
+                    val picked = prefs.textureId == tex.id
+                    Text(
+                        tex.label,
+                        color = if (picked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                            .clickable {
+                                AeroSounds.play(AeroSounds.Kind.Tap)
+                                onPrefsChange(prefs.copy(textureId = tex.id))
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                    )
+                }
+            }
+
+            Text("Screen overlay", fontWeight = FontWeight.Bold)
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                ScreenOverlayStyle.entries.forEach { st ->
+                    val picked = prefs.screenOverlayId == st.id
+                    Text(
+                        st.label,
+                        color = if (picked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                            .clickable {
+                                AeroSounds.play(AeroSounds.Kind.Tap)
+                                onPrefsChange(prefs.copy(screenOverlayId = st.id))
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                    )
+                }
+            }
+        }
+
+        // Size, opacity & thumb position editor sliders
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text("Scale: ${(prefs.controlScale * 100f).roundToInt()}%", fontWeight = FontWeight.SemiBold)
             Slider(
                 value = prefs.controlScale,
                 onValueChange = { onPrefsChange(prefs.copy(controlScale = it)) },
-                valueRange = 0.75f..1.35f,
+                valueRange = 0.70f..1.40f,
             )
-            Text(
-                "Opacity: ${(prefs.controlOpacity * 100f).roundToInt()}%",
-                fontWeight = FontWeight.SemiBold,
-            )
+            Text("Opacity: ${(prefs.controlOpacity * 100f).roundToInt()}%", fontWeight = FontWeight.SemiBold)
             Slider(
                 value = prefs.controlOpacity,
                 onValueChange = { onPrefsChange(prefs.copy(controlOpacity = it)) },
-                valueRange = 0.25f..1.0f,
+                valueRange = 0.20f..1.0f,
+            )
+            Text("Edge offset: ${prefs.edgeMarginDp.roundToInt()} dp", fontWeight = FontWeight.SemiBold)
+            Slider(
+                value = prefs.edgeMarginDp,
+                onValueChange = { onPrefsChange(prefs.copy(edgeMarginDp = it)) },
+                valueRange = 4f..64f,
+            )
+            Text("Bottom height: ${prefs.bottomMarginDp.roundToInt()} dp", fontWeight = FontWeight.SemiBold)
+            Slider(
+                value = prefs.bottomMarginDp,
+                onValueChange = { onPrefsChange(prefs.copy(bottomMarginDp = it)) },
+                valueRange = 8f..120f,
             )
         }
 
@@ -196,7 +543,7 @@ fun EmulatorTouchControlsSettings(
                 onClick = onOpenTester,
                 modifier = Modifier.weight(1f),
             ) {
-                Text("Open full-screen gamepad")
+                Text("Preview & test pad")
             }
             OutlinedButton(
                 onClick = { onPrefsChange(TouchControlPrefs()) },
@@ -261,12 +608,21 @@ fun EmulatorTouchControlsTesterDialog(
                 }
             }
 
-            EmulatorTouchOverlay(
+            ScreenOverlayLayer(
+                style = ScreenOverlayStyle.byId(prefs.screenOverlayId),
                 modifier = Modifier.fillMaxSize(),
+            )
+            RetroArchOverlayPad(
+                layout = RetroArchOverlays.resolve(prefs.overlayId, "snes9x", "preview.sfc"),
                 prefs = prefs,
                 onInputChanged = { inputState = it },
-                onMenuPressed = onDismiss,
+                actions = RaPadActions(onMenu = onDismiss),
+                modifier = Modifier.fillMaxSize(),
             )
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+            ) { Text("Done", color = Color(0xFF7AE8FF), fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -320,7 +676,7 @@ fun EmulatorTouchOverlay(
         )
     }
 
-    Box(modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+    Box(modifier.padding(horizontal = prefs.edgeMarginDp.dp, vertical = 14.dp)) {
         // Left shoulders
         Row(
             Modifier.align(Alignment.TopStart),
@@ -385,7 +741,7 @@ fun EmulatorTouchOverlay(
         }
 
         // Left control: D-Pad or Analog stick
-        Box(Modifier.align(Alignment.BottomStart).padding(bottom = 48.dp)) {
+        Box(Modifier.align(Alignment.BottomStart).padding(bottom = prefs.bottomMarginDp.dp)) {
             if (prefs.analogMode) {
                 AnalogStickPad(
                     size = padSize,
@@ -407,7 +763,7 @@ fun EmulatorTouchOverlay(
         }
 
         // Right control: multi-touch ABXY diamond
-        Box(Modifier.align(Alignment.BottomEnd).padding(bottom = 48.dp)) {
+        Box(Modifier.align(Alignment.BottomEnd).padding(bottom = prefs.bottomMarginDp.dp)) {
             FaceButtonsDiamond(
                 size = faceSize,
                 alpha = alpha,

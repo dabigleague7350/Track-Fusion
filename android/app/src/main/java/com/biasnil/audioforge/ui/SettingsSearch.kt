@@ -90,7 +90,6 @@ private val SETTINGS_CATALOG: List<SettingEntry> = listOf(
     SettingEntry("appearance.widgets", SettingsSection.Appearance, R.string.widgets_settings_row, aliases = listOf("widget", "home screen")),
     // Playback
     SettingEntry("playback.replaygain", SettingsSection.Playback, R.string.settings_replaygain, R.string.settings_replaygain_explanation, listOf("volume", "loudness", "normalize", "level")),
-    SettingEntry("playback.crossfade", SettingsSection.Playback, R.string.settings_crossfade, aliases = listOf("fade", "transition", "gap", "mix")),
     SettingEntry("playback.sleep_fade", SettingsSection.Playback, R.string.settings_sleep_fade, aliases = listOf("sleep timer", "timer")),
     SettingEntry("playback.resume_long", SettingsSection.Playback, R.string.settings_resume_long, R.string.settings_resume_long_explanation, listOf("resume", "continue", "position", "remember")),
     SettingEntry("playback.autodj", SettingsSection.Playback, R.string.settings_auto_dj, aliases = listOf("similar songs", "queue", "radio", "automatic dj")),
@@ -100,7 +99,6 @@ private val SETTINGS_CATALOG: List<SettingEntry> = listOf(
     SettingEntry("smart.analysis", SettingsSection.Smart, R.string.analysis_start, aliases = listOf("key", "bpm", "tempo", "analyze", "analyse")),
     SettingEntry("smart.genres", SettingsSection.Smart, R.string.genre_start, aliases = listOf("genre", "detect")),
     SettingEntry("smart.transitions", SettingsSection.Smart, R.string.smart_transitions, aliases = listOf("gapless", "silence")),
-    SettingEntry("smart.beat_match", SettingsSection.Smart, R.string.smart_beat_matched, aliases = listOf("beat", "dj", "tempo")),
     SettingEntry("smart.harmonic", SettingsSection.Smart, R.string.smart_harmonic, aliases = listOf("shuffle", "key")),
     // Visualizer
     SettingEntry("visualizer.style", SettingsSection.Visualizer, R.string.settings_visualizer, R.string.settings_visualizer_summary, listOf("animation", "bars", "spectrum", "visualiser")),

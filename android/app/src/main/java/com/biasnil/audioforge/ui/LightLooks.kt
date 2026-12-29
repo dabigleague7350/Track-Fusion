@@ -61,7 +61,7 @@ fun AuroraDayBackground(modifier: Modifier = Modifier, veil: Color = Color.White
                     val y = h * (0.28f + 0.24f * b) + h * 0.07f * wv(t, 1, u * 0.9f + b * 0.3f) + f * h * 0.11f * wv(t, 1, u * 0.5f + b * 0.2f) - u * h * 0.08f
                     if (s == 0) path.moveTo(u * w, y) else path.lineTo(u * w, y)
                 }
-                drawPath(path, colour.copy(alpha = 0.55f - kotlin.math.abs(f) * 0.6f), style = Stroke(1.2.dp.toPx()))
+                drawPath(path, colour.copy(alpha = (0.28f - kotlin.math.abs(f) * 0.28f).coerceAtLeast(0f)), style = Stroke(1.2.dp.toPx()))
             }
         }
         // Glass bubbles drifting.
@@ -101,7 +101,7 @@ fun PearlAeroBackground(modifier: Modifier = Modifier, veil: Color = Color.White
                 val y = h * 0.54f + h * 0.05f * wv(t, 1, u) + f * h * 0.16f * wv(t, 1, u * 0.7f + 0.2f)
                 if (s == 0) path.moveTo(u * w, y) else path.lineTo(u * w, y)
             }
-            drawPath(path, Color(0xFF66758F).copy(alpha = 0.34f - kotlin.math.abs(f) * 0.4f), style = Stroke(1.dp.toPx()))
+            drawPath(path, Color(0xFF66758F).copy(alpha = (0.16f - kotlin.math.abs(f) * 0.16f).coerceAtLeast(0f)), style = Stroke(1.dp.toPx()))
         }
         // Glossy cubes, three faces each, gently rocking.
         for (k in 0 until 9) {

@@ -476,7 +476,7 @@ fun WaveformSeekBar(
                             haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                         }
                         // Same speed whichever way or however fast you drag, so dragging back returns to the same spot.
-                        val effective = precision * SCRUB_GAIN * (if (holdZoomOut.value) 2.2f else 1f)
+                        val effective = precision * SCRUB_GAIN * (if (holdZoomOut.value) 4.2f else 1f)
                         // Dragging the bars to the right goes back in the song.
                         val msPerPx = MS_PER_BAR / PITCH_DP.dp.toPx()
                         shown = (shown - amount * msPerPx * effective).coerceIn(0f, latestDuration.toFloat())

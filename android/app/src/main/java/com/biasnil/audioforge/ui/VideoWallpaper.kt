@@ -227,9 +227,6 @@ private fun WallpaperLayer(
                 volume = 0f
                 repeatMode = Player.REPEAT_MODE_ONE
                 setSeekParameters(SeekParameters.CLOSEST_SYNC)
-                trackSelectionParameters = trackSelectionParameters.buildUpon()
-                    .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
-                    .build()
             }
     }
     val currentOnFailed by rememberUpdatedState(onFailed)
@@ -269,9 +266,26 @@ private fun WallpaperLayer(
 
     LaunchedEffect(videoUri, syncToSong) {
         val edit = context.getSharedPreferences(WALL_PREFS, 0)
-        player.volume = edit.getFloat("vol:$videoUri", 0f)
-        // While synced to the song timeline, lock video speed to 1x so frames cannot drift apart.
-        player.setPlaybackSpeed(if (syncToSong) 1f else edit.getFloat("speed:$videoUri", 1f))
+        fun applyPrefs() {
+            val vol = edit.getFloat("vol:$videoUri", 0f).coerceIn(0f, 1f)
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, vol <= 0.01f)
+                .build()
+            player.volume = vol
+            // While synced to the song timeline, lock video speed to 1x so frames cannot drift apart.
+            val spd = if (syncToSong) 1f else edit.getFloat("speed:$videoUri", 1f).coerceIn(0.25f, 2f)
+            player.setPlaybackSpeed(spd)
+        }
+        applyPrefs()
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "vol:$videoUri" || key == "speed:$videoUri") applyPrefs()
+        }
+        edit.registerOnSharedPreferenceChangeListener(listener)
+        try {
+            kotlinx.coroutines.awaitCancellation()
+        } finally {
+            edit.unregisterOnSharedPreferenceChangeListener(listener)
+        }
     }
     LaunchedEffect(videoUri) {
         player.setMediaItem(MediaItem.fromUri(videoUri))

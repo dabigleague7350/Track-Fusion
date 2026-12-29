@@ -132,6 +132,10 @@ data class QueueSnapshot(
     val queuedCount: Int = 0,
     /** Where playback was started from ("Songs", an album's name...), for "Next From ...". */
     val contextName: String? = null,
+    /** True 0-based position inside the full queue/album. */
+    val currentIndex: Int = -1,
+    /** Full queue/album size (not just tracks remaining after current). */
+    val totalCount: Int = 0,
 )
 
 /**
@@ -843,7 +847,7 @@ class PlaybackManager(
         val current = active.track ?: return
 
         // Bit-perfect output can't mix two songs: they play gapless instead.
-        var useCrossfade = settings.crossfadeEnabled && _bitPerfectState.value !is BitPerfectState.Active && length > fade * 2
+        val useCrossfade = false // Crossfade removed: always use clean gapless transitions.
         // Round 10: the overlap happens on every song now, including two tracks of the same album.
         // It used to be skipped when the album and artist matched ("smart", for live records and DJ
         // mixes), which meant the hand-off people liked -- the next song arriving under the fade-out of
@@ -1112,7 +1116,7 @@ class PlaybackManager(
         }
         slots.forEach(::applyGain)
         updateBitPerfect()
-        if (!settings.crossfadeEnabled && crossfading) abortHandOff()
+        if (crossfading) abortHandOff()
         if (old != null && (old.smartEnabled != settings.smartEnabled)) {
             // Trim points only change for songs loaded from now on; the current one keeps its own.
             if (!crossfading) {
@@ -1239,6 +1243,8 @@ class PlaybackManager(
                 continuesAfter = queue.continuesAfterUpcoming(),
                 queuedCount = queue.queuedCount(),
                 contextName = contextName,
+                currentIndex = queue.currentPositionIndex,
+                totalCount = queue.totalCount,
             )
             scheduleQueueSave()
         }

@@ -441,9 +441,9 @@ fun EcoBackground(
     if (listenToTouch) BackdropTouchTimer()
     val turbines = remember {
         listOf(
-            Turbine(0.16f, 0f, 0.17f, 8f, 0.0f),
-            Turbine(0.52f, 0f, 0.22f, 10f, 0.3f),
-            Turbine(0.85f, 0f, 0.15f, 7f, 0.6f),
+            Turbine(0.17f, 0f, 0.21f, 8f, 0.0f),
+            Turbine(0.52f, 0f, 0.26f, 10f, 0.3f),
+            Turbine(0.84f, 0f, 0.20f, 7f, 0.6f),
         )
     }
     val leaves = remember {
@@ -538,6 +538,16 @@ fun EcoBackground(
             if (i == 0) farCrest.moveTo(0f, ecoHill(0, 0f) * h) else farCrest.lineTo(u * w, ecoHill(0, u) * h)
         }
         
+        // Soft valley mist along the skyline horizon so building bases melt seamlessly into the far hill.
+        drawRect(
+            Brush.verticalGradient(
+                0f to Color.Transparent,
+                0.56f to Color.Transparent,
+                0.65f to if (light) Color(0x5CE0F2EC) else Color(0x48102032),
+                0.73f to if (light) Color(0x3888CC78) else Color(0x30101D2A),
+                0.80f to Color.Transparent,
+            ),
+        )
         if (tint != null) drawRect(tint.copy(alpha = 0.14f))
         if (!light && dimBackground) drawRect(Color(0xFF020F1C).copy(alpha = 0.22f))
     }
@@ -592,18 +602,39 @@ fun EcoBackground(
                 val t = clock.value
                 val tb = bubbleClock.value
         val sun = Offset(w * 0.82f, h * 0.048f)
-        // The sun's rays, turning very slowly.
-        rotate(degrees = t * 80f, pivot = sun) {
-            for (k in 0 until 9) {
-                val a0 = (k * 40f) * (PI / 180f).toFloat()
-                val a1 = (k * 40f + 13f) * (PI / 180f).toFloat()
-                val reach = h * 0.75f
-                rayPath.reset()
-                rayPath.moveTo(sun.x, sun.y)
-                rayPath.lineTo(sun.x + cos(a0) * reach, sun.y + sin(a0) * reach)
-                rayPath.lineTo(sun.x + cos(a1) * reach, sun.y + sin(a1) * reach)
-                rayPath.close()
-                drawPath(rayPath, rayBrush)
+        // Soft radial sunlight bloom + subtle feathered beams (only in daytime; moon rules the night).
+        if (light) {
+            val haloOuter = h * 0.52f
+            drawCircle(
+                Brush.radialGradient(
+                    0f to Color(0xBBFFF9D6),
+                    0.18f to Color(0x55FFF3BA),
+                    0.50f to Color(0x1EFFF3BA),
+                    1f to Color.Transparent,
+                    center = sun,
+                    radius = haloOuter,
+                ),
+                radius = haloOuter,
+                center = sun,
+            )
+            rotate(degrees = t * 24f, pivot = sun) {
+                for (k in 0 until 6) {
+                    val angle = (k * 60f) * (PI / 180f).toFloat()
+                    val end = Offset(sun.x + cos(angle) * h * 0.58f, sun.y + sin(angle) * h * 0.58f)
+                    drawLine(
+                        brush = Brush.linearGradient(
+                            0f to Color(0x28FFF7CC),
+                            0.45f to Color(0x12FFF7CC),
+                            1f to Color.Transparent,
+                            start = sun,
+                            end = end,
+                        ),
+                        start = sun,
+                        end = end,
+                        strokeWidth = 34.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                }
             }
         }
         // Soft puffy clouds drifting smoothly across the upper sky.
@@ -628,7 +659,7 @@ fun EcoBackground(
         // Turbines stand on the far ridge: tapered towers, nacelles, curved aerofoil blades.
         turbines.forEach { m ->
             val x = m.x * w
-            val base = (ecoHill(0, m.x) + 0.012f) * h
+            val base = (ecoHill(0, m.x) + 0.075f) * h
             val len = m.height * h
             val hub = Offset(x, base - len)
             val d = 1.dp.toPx() * (m.height / 0.2f)
@@ -665,8 +696,10 @@ fun EcoBackground(
             }
         }
         flowers.forEach { (c, r, col) ->
-            for (k in 0 until 5) drawCircle(col, r, Offset(c.x + cos(k * 1.2566f) * r, c.y + sin(k * 1.2566f) * r))
-            drawCircle(Color(0xFFFFB300), r * 0.7f, c)
+            val petalCol = if (light) col else lerp(col, Color(0xFF1F2B44), 0.56f)
+            val centerCol = if (light) Color(0xFFFFB300) else Color(0xFF7D6333)
+            for (k in 0 until 5) drawCircle(petalCol, r, Offset(c.x + cos(k * 1.2566f) * r, c.y + sin(k * 1.2566f) * r))
+            drawCircle(centerCol, r * 0.65f, c)
         }
         if (!light && dimBackground) drawRect(Color(0xFF020F1C).copy(alpha = 0.16f))
         // Leaves drifting down, turning as they fall.
@@ -745,9 +778,32 @@ fun EcoBackground(
         ecoRare(t)
         if (!light) {
             nightfall(t, Offset(size.width * 0.82f, size.height * 0.048f), true, Color(0xFFFFE27A), 0.74f, 0.97f)
+            // Warm scattered lit building windows along the dark city skyline silhouette.
+            val winColumns = listOf(0.06f, 0.14f, 0.22f, 0.30f, 0.38f, 0.48f, 0.58f, 0.68f, 0.77f, 0.87f, 0.94f)
+            winColumns.forEachIndexed { bi, bx ->
+                val towerTop = 0.48f + ((bi * 37) % 11) * 0.012f
+                val rows = 4 + (bi * 13) % 5
+                for (r in 0 until rows) {
+                    for (c in 0 until 2) {
+                        val litSeed = (bi * 17 + r * 31 + c * 11) % 7
+                        if (litSeed <= 3) {
+                            val wx = (bx + (c - 0.5f) * 0.018f) * size.width
+                            val wy = (towerTop + r * 0.018f) * size.height
+                            val shimmer = 0.72f + 0.28f * sin(2.0 * PI * (t * (0.4f + litSeed * 0.1f) + bi * 0.17f)).toFloat()
+                            val winCol = if ((bi + r) % 4 == 0) Color(0xFFCDE9FF) else Color(0xFFFFDC88)
+                            drawCircle(winCol.copy(alpha = 0.16f * shimmer), 5.dp.toPx(), Offset(wx, wy))
+                            drawRect(
+                                color = winCol.copy(alpha = 0.78f * shimmer),
+                                topLeft = Offset(wx - 1.6.dp.toPx(), wy - 2.1.dp.toPx()),
+                                size = androidx.compose.ui.geometry.Size(3.2.dp.toPx(), 4.2.dp.toPx()),
+                            )
+                        }
+                    }
+                }
+            }
             // Red aircraft-warning lamps blink on the turbines.
             turbines.forEach { m ->
-                val hub = Offset(m.x * size.width, (ecoHill(0, m.x) + 0.012f - m.height) * size.height)
+                val hub = Offset(m.x * size.width, (ecoHill(0, m.x) + 0.075f - m.height) * size.height)
                 val blink = if ((t * 40f + m.phase) % 1f < 0.5f) 1f else 0.15f
                 drawCircle(Color(0xFFFF3B30).copy(alpha = 0.3f * blink), 8.dp.toPx(), hub)
                 drawCircle(Color(0xFFFF6A5F).copy(alpha = blink), 2.5.dp.toPx(), hub)

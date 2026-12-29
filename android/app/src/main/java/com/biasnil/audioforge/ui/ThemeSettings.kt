@@ -218,12 +218,7 @@ fun ThemeSettings() {
                 }
             }
         }
-        Text(
-            text = "A pack sets the accent colour, the look behind the library and how dark the window is, all at once. Nothing else is touched.",
-            style = MaterialTheme.typography.bodySmall,
-            color = readableInk().copy(alpha = 0.78f),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
-        )
+        // Description removed.
     }
 
     SettingAnchor("appearance.custom_accent") {
