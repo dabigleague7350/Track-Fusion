@@ -365,7 +365,7 @@ fun EmulatorTouchControlsSettings(
                         savedProfiles = TouchControlPrefs.loadCustomProfiles(context)
                         onPrefsChange(prefs.copy(profileName = newProfileName.trim()))
                         newProfileName = ""
-                        AeroSounds.play(AeroSounds.Kind.Tap)
+                        AeroSounds.playSuccess()
                     },
                 ) { Text("Save") }
             }
@@ -373,6 +373,7 @@ fun EmulatorTouchControlsSettings(
                 TextButton(onClick = {
                     TouchControlPrefs.deleteCustomProfile(context, prefs.profileName)
                     savedProfiles = TouchControlPrefs.loadCustomProfiles(context)
+                    AeroSounds.playError()
                     onPrefsChange(TouchControlPrefs.PRESETS.first())
                 }) { Text("Delete ${prefs.profileName}") }
             }
@@ -493,25 +494,25 @@ fun EmulatorTouchControlsSettings(
             Text("Scale: ${(prefs.controlScale * 100f).roundToInt()}%", fontWeight = FontWeight.SemiBold)
             Slider(
                 value = prefs.controlScale,
-                onValueChange = { onPrefsChange(prefs.copy(controlScale = it)) },
+                onValueChange = { AeroSounds.playSlider((it - 0.70f) / 0.70f); onPrefsChange(prefs.copy(controlScale = it)) },
                 valueRange = 0.70f..1.40f,
             )
             Text("Opacity: ${(prefs.controlOpacity * 100f).roundToInt()}%", fontWeight = FontWeight.SemiBold)
             Slider(
                 value = prefs.controlOpacity,
-                onValueChange = { onPrefsChange(prefs.copy(controlOpacity = it)) },
+                onValueChange = { AeroSounds.playSlider((it - 0.20f) / 0.80f); onPrefsChange(prefs.copy(controlOpacity = it)) },
                 valueRange = 0.20f..1.0f,
             )
             Text("Edge offset: ${prefs.edgeMarginDp.roundToInt()} dp", fontWeight = FontWeight.SemiBold)
             Slider(
                 value = prefs.edgeMarginDp,
-                onValueChange = { onPrefsChange(prefs.copy(edgeMarginDp = it)) },
+                onValueChange = { AeroSounds.playSlider((it - 4f) / 60f); onPrefsChange(prefs.copy(edgeMarginDp = it)) },
                 valueRange = 4f..64f,
             )
             Text("Bottom height: ${prefs.bottomMarginDp.roundToInt()} dp", fontWeight = FontWeight.SemiBold)
             Slider(
                 value = prefs.bottomMarginDp,
-                onValueChange = { onPrefsChange(prefs.copy(bottomMarginDp = it)) },
+                onValueChange = { AeroSounds.playSlider((it - 8f) / 112f); onPrefsChange(prefs.copy(bottomMarginDp = it)) },
                 valueRange = 8f..120f,
             )
         }

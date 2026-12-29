@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlin.math.PI
 import kotlin.math.cos
@@ -699,7 +700,7 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
     val skin = AeroBubbles.skin
     val wobble = 0.03f * sin(2.0 * PI * (seconds / 7f + phase)).toFloat()
     // Each look's own glass: the clear, the mint, the flat, the chrome, the lime, the leaf, the water.
-    val tint = when (skin) {
+    val baseTint = when (skin) {
         1 -> Color(0xFFE8DCFF)
         2 -> Color(0xFFD9E6FF)
         3 -> Color(0xFFCFE2F2)
@@ -709,7 +710,7 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
         7 -> Color(0xFFEFF3F8)
         else -> Color(0xFFD8F6FF)
     }
-    val rim = when (skin) {
+    val baseRim = when (skin) {
         1 -> Color(0xFF8CF0CE)
         2 -> Color(0xFF6C86D8)
         3 -> Color(0xFF6FE3FF)
@@ -719,7 +720,7 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
         7 -> Color(0xFFB9C4D4)
         else -> Color(0xFF9ADFF5)
     }
-    val line = when (skin) {
+    val baseLine = when (skin) {
         1 -> Color(0xFF5B4B9E)
         2 -> Color(0xFF243B63)
         3 -> Color(0xFF0B2A45)
@@ -729,6 +730,11 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
         7 -> Color(0xFF6B7787)
         else -> Color(0xFF2A7FB5)
     }
+    // Sync every bubble's glass body, rim glow, and edge contour with the active 7-phase Day/Night sky.
+    val dayPal = dayBubblePalette()
+    val tint = lerp(baseTint, dayPal.tint, dayPal.blend)
+    val rim = lerp(baseRim, dayPal.rim, dayPal.blend)
+    val line = lerp(baseLine, dayPal.line, dayPal.blend)
     scale(1f + wobble, 1f - wobble, pivot = c) {
         // The body: almost clear, a little more cloudy towards the rim (the glass is thicker where you look along it).
         drawCircle(
@@ -757,7 +763,7 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
         )
         // A faint line just outside the rim and a bright one on it: the edge of the glass.
         drawCircle(line.copy(alpha = 0.16f), radius = r + 1.dp.toPx(), center = c, style = Stroke(1.dp.toPx()))
-        drawCircle(Color.White.copy(alpha = 0.50f), radius = r, center = c, style = Stroke(1.2.dp.toPx()))
+        drawCircle(lerp(Color.White, dayPal.rim, if (isNightPhase()) 0.42f else 0.16f).copy(alpha = if (isNightPhase()) 0.46f else 0.56f), radius = r, center = c, style = Stroke(1.2.dp.toPx()))
         // The reflection of the window: a long curved highlight at the top left with a thinner one beside it.
         drawArc(
             Color.White.copy(alpha = 0.88f),
@@ -908,7 +914,8 @@ internal fun DrawScope.drawPop(c: Offset, r: Float, p: Float, theme: Int = -1) {
     val fade = 1f - p
     drawCircle(Color.White.copy(alpha = 0.45f * fade), radius = r * (1f + 0.30f * p), center = c, style = Stroke(3.dp.toPx() * fade + 0.5f))
     drawCircle(Color.White.copy(alpha = 0.28f * fade), radius = r * (0.7f + 0.9f * p), center = c, style = Stroke(2.dp.toPx() * fade + 0.5f))
-    drawCircle(Color(0xFF9FE8FF).copy(alpha = 0.18f * fade), radius = r * (1f + 0.15f * p), center = c)
+    val popPal = dayBubblePalette()
+    drawCircle(popPal.popGlow.copy(alpha = 0.24f * fade), radius = r * (1f + 0.15f * p), center = c)
     // The torn film: short streaks racing away from where the rim was.
     for (k in 0 until 22) {
         val angle = 2.0 * PI * k / 22 + (k % 3) * 0.07
@@ -928,7 +935,7 @@ internal fun DrawScope.drawPop(c: Offset, r: Float, p: Float, theme: Int = -1) {
         val angle = 2.0 * PI * k / 14 + (k % 2) * 0.12
         val dist = r * (0.85f + 0.75f * p)
         val dot = Offset(c.x + cos(angle).toFloat() * dist, c.y + sin(angle).toFloat() * dist)
-        drawCircle(Color.White.copy(alpha = 0.8f * fade), radius = (3f + (k % 3) * 2f).dp.toPx() * fade, center = dot)
+        drawCircle(lerp(Color.White, popPal.rim, 0.45f).copy(alpha = 0.82f * fade), radius = (3f + (k % 3) * 2f).dp.toPx() * fade, center = dot)
     }
     // Each look pops into something of its own, not only water: fish and weed in the lagoon, leaves in
     // the hills, light sparks in Aurora, petals in Metro, glass shards in Dark Aero, cubes in Technozen.
@@ -1123,7 +1130,11 @@ private fun handleBubbleTap(x: Float, y: Float) {
         if (golden) AeroSounds.playPop(true)
         BeatBubbles.hitFeedback()
     } else if (AeroBubbles.tap(x, y)) {
-        AeroSounds.playPop(AeroBubbles.registerPop())
+        val rare = AeroBubbles.registerPop()
+        AeroSounds.playPop(rare, comboStep = AeroBubbles.total % 12)
+        if (!rare && AeroBubbles.total > 0 && AeroBubbles.total % 10 == 0) {
+            AeroSounds.playMilestone(AeroBubbles.total)
+        }
     }
     // Round 11: and nothing else. The bubbles are the only thing in this app that answers a touch:
     // the scenery used to poke back (kites, comets, fish, leaves, cubes) and the glass rippled, and

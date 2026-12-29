@@ -190,24 +190,24 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
                         }
                         Text("Video starts at: ${fmt(offsetMs)}", style = MaterialTheme.typography.labelLarge)
                         Row {
-                            TextButton({ offsetMs = (offsetMs - 5000L).coerceAtLeast(0L) }) { Text("-5s") }
-                            TextButton({ offsetMs = (offsetMs - 1000L).coerceAtLeast(0L) }) { Text("-1s") }
-                            TextButton({ offsetMs += 1000L }) { Text("+1s") }
-                            TextButton({ offsetMs += 5000L }) { Text("+5s") }
+                            TextButton({ AeroSounds.playCounter(0, 6); offsetMs = (offsetMs - 5000L).coerceAtLeast(0L) }) { Text("-5s") }
+                            TextButton({ AeroSounds.playCounter(1, 6); offsetMs = (offsetMs - 1000L).coerceAtLeast(0L) }) { Text("-1s") }
+                            TextButton({ AeroSounds.playCounter(3, 6); offsetMs += 1000L }) { Text("+1s") }
+                            TextButton({ AeroSounds.playCounter(5, 6); offsetMs += 5000L }) { Text("+5s") }
                         }
                         Text("Show from song time: ${fmt(startMs)}", style = MaterialTheme.typography.labelLarge)
                         Row {
-                            TextButton({ startMs = (startMs - 5000L).coerceAtLeast(0L) }) { Text("-5s") }
-                            TextButton({ startMs = (startMs - 1000L).coerceAtLeast(0L) }) { Text("-1s") }
-                            TextButton({ startMs += 1000L }) { Text("+1s") }
-                            TextButton({ startMs += 5000L }) { Text("+5s") }
+                            TextButton({ AeroSounds.playCounter(0, 6); startMs = (startMs - 5000L).coerceAtLeast(0L) }) { Text("-5s") }
+                            TextButton({ AeroSounds.playCounter(1, 6); startMs = (startMs - 1000L).coerceAtLeast(0L) }) { Text("-1s") }
+                            TextButton({ AeroSounds.playCounter(3, 6); startMs += 1000L }) { Text("+1s") }
+                            TextButton({ AeroSounds.playCounter(5, 6); startMs += 5000L }) { Text("+5s") }
                         }
                         Text("Stop at song time: ${if (endMs == 0L) "End of song" else fmt(endMs)}", style = MaterialTheme.typography.labelLarge)
                         Row {
-                            TextButton({ endMs = (endMs - 5000L).coerceAtLeast(0L) }) { Text("-5s") }
-                            TextButton({ endMs = (endMs - 1000L).coerceAtLeast(0L) }) { Text("-1s") }
-                            TextButton({ endMs += 1000L }) { Text("+1s") }
-                            TextButton({ endMs += 5000L }) { Text("+5s") }
+                            TextButton({ AeroSounds.playCounter(0, 6); endMs = (endMs - 5000L).coerceAtLeast(0L) }) { Text("-5s") }
+                            TextButton({ AeroSounds.playCounter(1, 6); endMs = (endMs - 1000L).coerceAtLeast(0L) }) { Text("-1s") }
+                            TextButton({ AeroSounds.playCounter(3, 6); endMs += 1000L }) { Text("+1s") }
+                            TextButton({ AeroSounds.playCounter(5, 6); endMs += 5000L }) { Text("+5s") }
                             if (endMs > 0L) TextButton({ endMs = 0L }) { Text("Full") }
                         }
                     }

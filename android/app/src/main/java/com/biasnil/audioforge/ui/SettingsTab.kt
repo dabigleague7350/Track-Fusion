@@ -570,7 +570,7 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
                 androidx.compose.material3.FilterChip(
                     selected = picked,
                     onClick = {
-                        AeroSounds.play(AeroSounds.Kind.Tap)
+                        AeroSounds.playDayShift(idx)
                         TimeOfDayState.selectedMode = idx
                         store.update { it.copy(timeOfDayMode = idx) }
                     },

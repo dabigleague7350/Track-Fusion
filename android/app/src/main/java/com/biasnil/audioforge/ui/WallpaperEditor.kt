@@ -98,15 +98,15 @@ fun WallpaperEditor(uri: Uri, onDone: (Uri?) -> Unit) {
                 RangeSlider(value = range, onValueChange = { pick(it.start, it.endInclusive) }, valueRange = 0f..total.coerceAtLeast(1_000f))
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     val slot = Modifier.weight(1f)
-                    TextButton({ pick(range.start - 1000f, range.endInclusive) }, slot) { Text("Start −1s") }
-                    TextButton({ pick(range.start + 1000f, range.endInclusive) }, slot) { Text("Start +1s") }
-                    TextButton({ pick(range.start, range.endInclusive - 1000f) }, slot) { Text("End −1s") }
-                    TextButton({ pick(range.start, range.endInclusive + 1000f) }, slot) { Text("End +1s") }
+                    TextButton({ AeroSounds.playCounter(0, 4); pick(range.start - 1000f, range.endInclusive) }, slot) { Text("Start −1s") }
+                    TextButton({ AeroSounds.playCounter(2, 4); pick(range.start + 1000f, range.endInclusive) }, slot) { Text("Start +1s") }
+                    TextButton({ AeroSounds.playCounter(1, 4); pick(range.start, range.endInclusive - 1000f) }, slot) { Text("End −1s") }
+                    TextButton({ AeroSounds.playCounter(3, 4); pick(range.start, range.endInclusive + 1000f) }, slot) { Text("End +1s") }
                 }
                 Text("Video sound: ${(volume * 100).toInt()}%")
-                Slider(volume, { volume = it })
+                Slider(volume, { AeroSounds.playSlider(it); volume = it })
                 Text("Speed: ${"%.2f".format(speed)}×")
-                Slider(speed, { speed = it }, valueRange = 0.5f..1.5f)
+                Slider(speed, { AeroSounds.playSlider(it - 0.5f); speed = it }, valueRange = 0.5f..1.5f)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Button(
                     enabled = !busy,
@@ -127,6 +127,7 @@ fun WallpaperEditor(uri: Uri, onDone: (Uri?) -> Unit) {
                                     .putFloat("vol:$uri", volume)
                                     .putFloat("speed:$uri", speed)
                                     .apply()
+                                AeroSounds.playSuccess()
                                 onDone(out)
                             }.onFailure { error = it.message ?: "Could not save."; busy = false }
                         }

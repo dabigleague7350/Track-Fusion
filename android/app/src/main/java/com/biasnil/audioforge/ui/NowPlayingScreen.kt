@@ -416,8 +416,8 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     playback.seekTo(0L)
                     playback.play()
                 },
-                onShuffle = playback::cycleShuffleMode,
-                onRepeat = playback::cycleRepeatMode,
+                onShuffle = { AeroSounds.playShuffle(); playback.cycleShuffleMode() },
+                onRepeat = { AeroSounds.play(AeroSounds.Kind.Tab, 1.08f); playback.cycleRepeatMode() },
                 dense = compact,
                 big = !lyricsMode,
                 showSecondary = lyricsMode,
@@ -504,9 +504,9 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                 genre = rememberGenre(track),
                 loved = stats[track.uri]?.favorite == true,
                 loveEnabled = !track.isRadio,
-                onLove = { container.songData.toggleFavorite(track.uri) },
-                onShuffle = playback::cycleShuffleMode,
-                onRepeat = playback::cycleRepeatMode,
+                onLove = { val nextFav = !container.songData.isFavorite(track.uri); AeroSounds.playFavorite(nextFav); container.songData.toggleFavorite(track.uri) },
+                onShuffle = { AeroSounds.playShuffle(); playback.cycleShuffleMode() },
+                onRepeat = { AeroSounds.play(AeroSounds.Kind.Tab, 1.08f); playback.cycleRepeatMode() },
                 onReplay = {
                     playback.seekTo(0L)
                     playback.play()
@@ -950,7 +950,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             // The header shares its height with the title, to leave the waveform more room.
                             Box(Modifier.fillMaxWidth()) {
                                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(counter ?: "", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.85f))
+                                    Text(counter ?: "", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.clip(RoundedCornerShape(50)).clickable(enabled = counter != null) { AeroSounds.playCounter(queue.currentIndex + 1, queue.totalCount) }.padding(horizontal = 10.dp, vertical = 2.dp))
                                     deckTitle(Modifier.padding(horizontal = 40.dp))
                                 }
                                 IconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).size(36.dp)) {
@@ -1590,7 +1590,7 @@ private fun Controls(
             TransportButton(inner, onPrevious, nudge = (-6).dp) {
                 Icon(AppIcons.SkipPrevious, contentDescription = stringResource(R.string.previous), tint = Color.White, modifier = Modifier.size(skipIcon))
             }
-            TransportButton(playSize, onPlayPause, strong = true) {
+            TransportButton(playSize, { AeroSounds.playPlayState(!state.isPlaying); onPlayPause() }, strong = true) {
                 AnimatedContent(
                     targetState = state.isPlaying,
                     transitionSpec = {

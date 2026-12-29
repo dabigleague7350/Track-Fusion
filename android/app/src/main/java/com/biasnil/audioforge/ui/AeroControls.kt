@@ -27,7 +27,7 @@ fun Switch(
     androidx.compose.material3.Switch(
         checked = checked,
         onCheckedChange = if (onCheckedChange == null) null else { next ->
-            AeroSounds.play(AeroSounds.Kind.Tap)
+            AeroSounds.playToggle(next)
             onCheckedChange(next)
         },
         modifier = modifier,
@@ -51,7 +51,7 @@ fun SingleChoiceSegmentedButtonRowScope.SegmentedButton(
     MaterialSegmentedButton(
         selected = selected,
         onClick = {
-            if (!selected) AeroSounds.play(AeroSounds.Kind.Tap)
+            if (!selected) AeroSounds.play(AeroSounds.Kind.Tab)
             onClick()
         },
         shape = shape,
@@ -86,7 +86,7 @@ fun RadioButton(
     androidx.compose.material3.RadioButton(
         selected = selected,
         onClick = if (onClick == null) null else { {
-            if (!selected) AeroSounds.play(AeroSounds.Kind.Tap)
+            if (!selected) AeroSounds.play(AeroSounds.Kind.Tab)
             onClick()
         } },
         modifier = modifier,

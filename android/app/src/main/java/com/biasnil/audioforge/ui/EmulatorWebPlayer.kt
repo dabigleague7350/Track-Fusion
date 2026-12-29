@@ -733,10 +733,12 @@ fun EmulatorWebPlayerDialog(
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8), contentColor = Color(0xFF041222)),
                             ) { Text("Resume", fontWeight = FontWeight.Black) }
                             OutlinedButton(onClick = {
+                                AeroSounds.playSuccess()
                                 webViewRef?.evaluateJavascript("window.__tfSaveState()", null)
                                 statusToast = "State saved"
                             }) { Text("Save") }
                             OutlinedButton(onClick = {
+                                AeroSounds.playWhoosh()
                                 webViewRef?.evaluateJavascript("window.__tfLoadState()", null)
                                 statusToast = "State loaded"
                                 setPaused(false)
@@ -883,7 +885,7 @@ fun EmulatorWebPlayerDialog(
                             OutlinedButton(
                                 onClick = {
                                     val launched = EmulatorCores.launchInRetroArch(context, rom)
-                                    if (!launched) statusToast = "RetroArch app not installed"
+                                    if (launched) AeroSounds.playSuccess() else { AeroSounds.playError(); statusToast = "RetroArch app not installed" }
                                 },
                                 modifier = Modifier.weight(1f),
                             ) { Text("RetroArch", maxLines = 1) }

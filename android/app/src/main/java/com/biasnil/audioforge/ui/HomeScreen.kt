@@ -1242,7 +1242,7 @@ private fun GenreRouletteDialog(
         val delta = ((desiredMod - curMod) + 360f) % 360f
         val finalTarget = cur + 360f * 5f + delta
         scope.launch {
-            AeroSounds.play(AeroSounds.Kind.Tab)
+            AeroSounds.playWhoosh()
             rotation.animateTo(
                 targetValue = finalTarget,
                 animationSpec = tween(
@@ -1254,13 +1254,14 @@ private fun GenreRouletteDialog(
                 val idx = ((normalized / sliceAngle).toInt()) % grouped.size
                 if (idx != lastSlice) {
                     lastSlice = idx
-                    AeroSounds.play(AeroSounds.Kind.Tap, rate = 1.05f + (idx % 4) * 0.08f)
+                    val remaining = ((finalTarget - value) / (finalTarget - cur).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    AeroSounds.playWheelTick(remaining)
                 }
             }
             val finalNorm = (((360f - (rotation.value % 360f)) % 360f) + 360f) % 360f
             pickedIndex = ((finalNorm / sliceAngle).toInt()).coerceIn(0, grouped.lastIndex)
             spinning = false
-            AeroSounds.play(AeroSounds.Kind.AlbumOpen)
+            AeroSounds.playSuccess()
         }
     }
 

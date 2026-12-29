@@ -110,3 +110,72 @@ internal fun DrawScope.daylight(light: Boolean) {
     }
     drawRect(Brush.verticalGradient(colours))
 }
+
+
+/** Colour tint synced with the active 7-phase Day/Night cycle for ambient & game bubbles. */
+internal data class DayBubblePalette(
+    val tint: Color,
+    val rim: Color,
+    val line: Color,
+    val popGlow: Color,
+    val blend: Float,
+)
+
+internal fun dayBubblePalette(phase: Int = currentDayPhase()): DayBubblePalette = when (phase) {
+    // 1. Dawn: lavender-peach-rose glass
+    1 -> DayBubblePalette(
+        tint = Color(0xFFFFD6DF),
+        rim = Color(0xFFFFA996),
+        line = Color(0xFF7D558B),
+        popGlow = Color(0xFFFFC1B0),
+        blend = 0.60f,
+    )
+    // 2. Morning: crisp cyan sky + soft morning gold
+    2 -> DayBubblePalette(
+        tint = Color(0xFFDDF5FF),
+        rim = Color(0xFFFFE1A8),
+        line = Color(0xFF3982B0),
+        popGlow = Color(0xFFFFEBC2),
+        blend = 0.42f,
+    )
+    // 3. Midday: pure sparkling Frutiger aqua
+    3 -> DayBubblePalette(
+        tint = Color(0xFFD8F6FF),
+        rim = Color(0xFF7AE8FF),
+        line = Color(0xFF217CB5),
+        popGlow = Color(0xFF9FE8FF),
+        blend = 0.28f,
+    )
+    // 4. Afternoon: sunlit amber-honey glass
+    4 -> DayBubblePalette(
+        tint = Color(0xFFFFEDD1),
+        rim = Color(0xFFFFB261),
+        line = Color(0xFF9A6126),
+        popGlow = Color(0xFFFFCE8A),
+        blend = 0.56f,
+    )
+    // 5. Sunset: glowing tangerine-coral dusk
+    5 -> DayBubblePalette(
+        tint = Color(0xFFFFCEDC),
+        rim = Color(0xFFFF7A6B),
+        line = Color(0xFF7D346A),
+        popGlow = Color(0xFFFF9684),
+        blend = 0.68f,
+    )
+    // 6. Evening: calm twilight sapphire-violet
+    6 -> DayBubblePalette(
+        tint = Color(0xFFB5C4FF),
+        rim = Color(0xFF7B85EE),
+        line = Color(0xFF2B3278),
+        popGlow = Color(0xFF9DA7FF),
+        blend = 0.68f,
+    )
+    // 7. Night: deep moonlit silver-indigo
+    else -> DayBubblePalette(
+        tint = Color(0xFF8AA8E0),
+        rim = Color(0xFF5D8CE0),
+        line = Color(0xFF1A2F66),
+        popGlow = Color(0xFF7FA6F0),
+        blend = 0.72f,
+    )
+}

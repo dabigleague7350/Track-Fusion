@@ -64,7 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.biasnil.audioforge.R
-import com.biasnil.audioforge.data.AppLanguage
+import com.biasnil.audioforge.AppLanguage
 import com.biasnil.audioforge.data.AppSettings
 import com.biasnil.audioforge.data.Appearance
 import com.biasnil.audioforge.data.ColourStyle
@@ -341,7 +341,7 @@ internal fun FirstRunSetupWizard(
                                         selected = language == tag,
                                         accent = accent,
                                     ) {
-                                        AeroSounds.play(AeroSounds.Kind.Tap)
+                                        AeroSounds.playCounter(AppLanguage.TAGS.indexOf(tag).coerceAtLeast(0), AppLanguage.TAGS.size)
                                         language = tag
                                     }
                                 }
@@ -462,7 +462,7 @@ internal fun FirstRunSetupWizard(
                                 AeroSounds.play(AeroSounds.Kind.PageOpen)
                                 page++
                             } else {
-                                AeroSounds.play(AeroSounds.Kind.AlbumOpen)
+                                AeroSounds.playSuccess()
                                 onComplete(language.takeUnless { it == "system" }) { base -> withPicks(base) }
                             }
                         },
