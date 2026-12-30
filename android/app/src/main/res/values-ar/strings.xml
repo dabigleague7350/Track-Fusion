@@ -958,5 +958,5 @@
         <item quantity="many">%d مقطوعة</item>
         <item quantity="other">%d مقطوعة</item>
     </plurals>
-    <string name="game_run_keeps_rules">تحتفظ الجولة الحالية بإعداداتها عند البدء. مستوى الصعوبة: %1$s.</string>
+    
 </resources>
