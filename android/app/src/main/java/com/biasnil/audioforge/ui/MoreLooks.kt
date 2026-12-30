@@ -635,66 +635,37 @@ fun DarkAeroBackground(
             Brush.radialGradient(listOf(Color(0xFFD13CFF).copy(alpha = 0.24f), Color.Transparent), center = Offset(w, h * 0.05f), radius = w * 0.9f),
             radius = w * 0.9f, center = Offset(w, h * 0.05f),
         )
-        // Luminous mirrored night harbor (soft atmospheric horizon fog, no harsh rigid grid lines).
-        val hy = h * 0.78f
-        val accentLine = blueTo(Color(0xFF42D6FF), tint)
-        drawRect(
-            Brush.verticalGradient(
-                listOf(Color(0xFF0B1730), Color(0xFF040914), Color(0xFF010308)),
-                startY = hy, endY = h,
-            ),
-            topLeft = Offset(0f, hy), size = Size(w, h - hy),
-        )
-        // Soft atmospheric mist band hugging the skyline base.
-        drawRect(
-            Brush.verticalGradient(
-                listOf(Color.Transparent, accentLine.copy(alpha = 0.18f), Color(0xFF8C6EFF).copy(alpha = 0.12f), Color.Transparent),
-                startY = hy - h * 0.08f, endY = hy + h * 0.09f,
-            ),
-            topLeft = Offset(0f, hy - h * 0.08f), size = Size(w, h * 0.17f),
-        )
-        // Distant layered skyline with organic lit windows (warm gold, cyan & violet) and soft water reflections.
-        val winRng = Random(303)
-        for (i in 0 until 20) {
-            val bw = w * (0.042f + winRng.nextFloat() * 0.032f)
-            val x = (i / 20f) * w * 1.04f - w * 0.02f + (winRng.nextFloat() - 0.5f) * w * 0.015f
-            val bh = h * (0.055f + winRng.nextFloat() * 0.145f)
-            val topY = hy - bh
-            drawRect(
-                Brush.verticalGradient(listOf(Color(0xFF152544), Color(0xFF091224)), startY = topY, endY = hy),
-                Offset(x, topY), Size(bw, bh),
-            )
-            // Soft rooftop rim glow.
-            drawLine(accentLine.copy(alpha = 0.38f), Offset(x, topY), Offset(x + bw, topY), 1.dp.toPx())
-            // Scattered warm & cool building windows + mirrored blur on the harbor below.
-            val cols = (bw / 6.dp.toPx()).toInt().coerceIn(2, 5)
-            val rows = (bh / 9.dp.toPx()).toInt().coerceIn(2, 10)
-            for (r in 0 until rows) {
-                for (c in 0 until cols) {
-                    if (winRng.nextFloat() < 0.42f) continue
-                    val wx = x + bw * ((c + 0.35f) / cols)
-                    val wy = topY + 6.dp.toPx() + r * 8.5.dp.toPx()
-                    if (wy > hy - 6.dp.toPx()) continue
-                    val tintRoll = winRng.nextFloat()
-                    val litCol = when {
-                        tintRoll < 0.45f -> Color(0xFFFFE1A8) // warm apartment light
-                        tintRoll < 0.80f -> Color(0xFF7CE8FF) // cool cyan office
-                        else -> Color(0xFFD5A8FF)             // soft violet neon
-                    }
-                    val a = 0.45f + winRng.nextFloat() * 0.45f
-                    drawRoundRect(litCol.copy(alpha = a), Offset(wx, wy), Size(2.8.dp.toPx(), 3.8.dp.toPx()), CornerRadius(1.dp.toPx()))
-                    val reflY = hy + (hy - wy) * 0.62f
-                    if (reflY < h - 4.dp.toPx()) {
-                        drawRoundRect(litCol.copy(alpha = a * 0.22f), Offset(wx - 1.dp.toPx(), reflY), Size(4.8.dp.toPx(), 2.dp.toPx()), CornerRadius(1.dp.toPx()))
-                    }
+        // A glossy black floor with a grid running back to the horizon and a cyan edge.
+        val hy = h * 0.80f
+        drawRect(Brush.verticalGradient(if (light) listOf(Color(0xFFEAF0F7), Color(0xFFC9D5E4)) else listOf(Color(0xFF0B0C10), Color(0xFF000000)), startY = hy, endY = h), topLeft = Offset(0f, hy), size = Size(w, h - hy))
+        for (k in -8..8) {
+            drawLine(blueTo(Color(0xFF38D6FF), tint).copy(alpha = 0.10f), Offset(w / 2f + k * w * 0.03f, hy), Offset(w / 2f + k * w * 0.30f, h), strokeWidth = 1.dp.toPx())
+        }
+        for (j in 1..6) {
+            val y = hy + (h - hy) * (j / 6f) * (j / 6f)
+            drawLine(blueTo(Color(0xFF38D6FF), tint).copy(alpha = 0.10f), Offset(0f, y), Offset(w, y), strokeWidth = 1.dp.toPx())
+        }
+        drawLine(blueTo(Color(0xFF38D6FF), tint).copy(alpha = 0.55f), Offset(0f, hy), Offset(w, hy), strokeWidth = 1.5.dp.toPx())
+        // A night city beyond the glass floor, mirrored in it.
+        for (i in 0 until 22) {
+            val bw = w * (0.035f + (i * 7 % 5) * 0.008f)
+            val x = i * w / 22f - w * 0.01f
+            val bh = h * (0.04f + (i * 13 % 11) * 0.011f)
+            drawRect(Color(0xFF0A1122), Offset(x, hy - bh), Size(bw, bh))
+            drawRect(Color(0x55101C36), Offset(x, hy), Size(bw, bh * 0.6f))
+            drawLine(Color(0x664FD8FF), Offset(x, hy - bh), Offset(x + bw, hy - bh), 1.dp.toPx())
+            var y = hy - bh + 5.dp.toPx()
+            var k = i
+            while (y < hy - 5.dp.toPx()) {
+                if (k % 3 != 0) {
+                    val lit = if (k % 5 == 0) Color(0xFFD5A8FF) else Color(0xFF7FE3FF)
+                    drawRect(lit.copy(alpha = 0.75f), Offset(x + bw * 0.2f, y), Size(bw * 0.22f, 2.5.dp.toPx()))
+                    drawRect(lit.copy(alpha = 0.16f), Offset(x + bw * 0.2f, 2f * hy - y), Size(bw * 0.22f, 2.5.dp.toPx()))
                 }
+                y += 7.dp.toPx()
+                k += 7
             }
         }
-        // Subtle water shimmer horizon line.
-        drawLine(
-            Brush.horizontalGradient(listOf(Color.Transparent, accentLine.copy(alpha = 0.55f), Color.White.copy(alpha = 0.38f), Color(0xFFD5A8FF).copy(alpha = 0.42f), Color.Transparent)),
-            Offset(0f, hy), Offset(w, hy), strokeWidth = 1.4.dp.toPx(),
-        )
         if (tint != null) drawRect(tint.copy(alpha = 0.12f))
     }
 
@@ -727,7 +698,6 @@ fun DarkAeroBackground(
         }
         darkAeroTraffic(t)
         darkAeroRare(t)
-        daylight(light)
         drawRect(veil)
         if (showBubbles) drawBubbleField(AERO_BUBBLES, tb, animated)
         if (showTouchEffects) {

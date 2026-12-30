@@ -27,12 +27,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -226,7 +228,7 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
             if (out != null && out != target) {
                 val matched = settings.wallpapers.firstOrNull { it.videoUri == target.toString() }
                 if (matched != null) {
-                    wallpapers.addEntry(out, matched.trackUris)
+                    wallpapers.addEntry(out, matched.trackUris, matched.syncToSong, matched.startOffsetMs, matched.songStartMs, matched.songEndMs)
                     wallpapers.removeEntry(matched.id)
                 } else if (settings.globalWallpaperUri == target.toString()) {
                     wallpapers.setGlobal(out)
@@ -492,29 +494,50 @@ fun WallpaperTracksPage(entryId: String?, newVideoUri: String?, onBack: () -> Un
     }
     var followSong by remember(targetUri) { mutableStateOf(entry?.syncToSong ?: false) }
     var fitWhole by remember(targetUri) { mutableStateOf(readWallpaperFit(ctx, targetUri)) }
+    val wallPrefs = remember(ctx) { ctx.getSharedPreferences(WALL_PREFS, 0) }
+    var volume by remember(targetUri) { mutableFloatStateOf(wallPrefs.getFloat("vol:$targetUri", 0.70f).coerceIn(0f, 1f)) }
+    var speed by remember(targetUri) { mutableFloatStateOf(wallPrefs.getFloat("speed:$targetUri", 1f).coerceIn(0.5f, 2f)) }
     SongChecklistPage(
         title = videoName,
         initial = entry?.trackUris.orEmpty(),
         allowNone = entry != null,
         onBack = onBack,
         header = {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Row(Modifier.weight(1f).clickable { followSong = !followSong }, verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = followSong, onCheckedChange = { followSong = it })
-                    Text("Follow song", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).clickable { followSong = !followSong }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = followSong, onCheckedChange = { followSong = it })
+                        Text("Follow song", style = MaterialTheme.typography.labelLarge)
+                    }
+                    Row(Modifier.weight(1f).clickable { fitWhole = !fitWhole }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = fitWhole, onCheckedChange = { fitWhole = it })
+                        Text("Fit whole video", style = MaterialTheme.typography.labelLarge)
+                    }
                 }
-                Row(Modifier.weight(1f).clickable { fitWhole = !fitWhole }, verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = fitWhole, onCheckedChange = { fitWhole = it })
-                    Text("Fit whole video", style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Wallpaper audio", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                    Text("${(volume * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                }
+                Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..1f)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Playback speed", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                    Text("${"%.2f".format(speed)}×", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                }
+                Slider(value = speed, onValueChange = { speed = it }, valueRange = 0.5f..2f, enabled = !followSong)
+                if (followSong) {
+                    Text("Follow song uses the song's timing; speed is fixed at 1× while it is on.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         },
     ) { chosen ->
         saveWallpaperFit(ctx, targetUri, fitWhole)
+        wallPrefs.edit()
+            .putFloat("vol:$targetUri", volume.coerceIn(0f, 1f))
+            .putFloat("speed:$targetUri", speed.coerceIn(0.5f, 2f))
+            .apply()
         if (entry != null) {
             container.wallpapers.setEntryTracks(entry.id, chosen)
             container.wallpapers.updateEntryTiming(entry.id, followSong, entry.startOffsetMs, entry.songStartMs, entry.songEndMs)

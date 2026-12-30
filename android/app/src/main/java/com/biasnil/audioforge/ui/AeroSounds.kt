@@ -221,17 +221,14 @@ object AeroSounds {
     /** Distinct sunlit/twilight atmospheric chord shimmer when changing Time of Day phase (0..7). */
     fun playDayShift(phase: Int) {
         val rate = when (phase) {
-            1 -> 0.68f // Midnight
-            2 -> 0.78f // Pre-Dawn
-            3 -> 0.90f // Dawn
-            4 -> 1.04f // Morning
-            5 -> 1.18f // High Noon
-            6 -> 1.10f // Afternoon
-            7 -> 0.98f // Golden Hour
-            8 -> 0.86f // Dusk
-            9 -> 0.76f // Twilight
-            10 -> 0.72f // Moonlit Night
-            else -> 1.02f // Auto
+            1 -> 0.94f // Dawn
+            2 -> 1.08f // Morning
+            3 -> 1.18f // Midday
+            4 -> 1.00f // Afternoon
+            5 -> 0.88f // Sunset
+            6 -> 0.78f // Evening
+            7 -> 0.70f // Night
+            else -> 1.04f // Auto
         }
         play(Kind.DayShift, rate)
     }

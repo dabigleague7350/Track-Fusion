@@ -49,7 +49,6 @@ internal fun DetailTopBar(
     // Title, arrow and buttons take a readable ink: the accent-coloured icon vanished on teal and blue scenery.
     val ink = readableInk()
     CenterAlignedTopAppBar(
-        modifier = Modifier.background(Color.Transparent),
         // Always see-through: the page's background shows through every top bar (not only over a cover).
         colors = androidx.compose.material3.TopAppBarDefaults.centerAlignedTopAppBarColors(
             containerColor = androidx.compose.ui.graphics.Color.Transparent,

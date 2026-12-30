@@ -84,7 +84,6 @@ private class Opt(
 )
 
 private val SWITCH = listOf("Off", "On")
-private val WIZARD_DAY_PHASES = listOf("Auto", "Midnight", "Pre-Dawn", "Dawn", "Morning", "High Noon", "Afternoon", "Golden Hour", "Dusk", "Twilight", "Moonlit Night")
 private val ACCENTS = listOf(0xFF2FD3E6, 0xFF3AA0FF, 0xFFB07CFF, 0xFFE8368F, 0xFFFF9A3D, 0xFF8DE04B).map { it.toInt() }
 private val LOOKS = listOf("Classic" to (0 to 0)) + THEME_PACKS.map { it.name to (it.look to it.extraLook) }
 
@@ -154,7 +153,7 @@ private val PAGES: List<Pair<String, List<Opt>>> = listOf(
 
 /**
  * Redesigned startup wizard: sleek animated hero entry, live accent & language preview,
- * 10-phase Time of Day selection, zero crossfade, full SFX feedback, and zero descriptions.
+ * 10-phase Time of Day selection, no crossfade, full SFX feedback, and focused setup copy.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

@@ -277,14 +277,14 @@ private fun WallpaperLayer(
         val edit = context.getSharedPreferences(WALL_PREFS, 0)
         android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
             if (key == null || key == "vol:$videoUri" || key == "speed:$videoUri") {
-                val vol = prefs.getFloat("vol:$videoUri", 0f).coerceIn(0f, 1f)
+                val vol = prefs.getFloat("vol:$videoUri", 0.70f).coerceIn(0f, 1f)
                 player.volume = vol
                 val spd = if (syncToSong) 1f else prefs.getFloat("speed:$videoUri", 1f).coerceIn(0.25f, 2f)
                 player.setPlaybackSpeed(spd)
             }
         }.also {
             // Apply immediately without disabling the audio track (so toggling volume works live!).
-            val vol = edit.getFloat("vol:$videoUri", 0f).coerceIn(0f, 1f)
+            val vol = edit.getFloat("vol:$videoUri", 0.70f).coerceIn(0f, 1f)
             player.volume = vol
             val spd = if (syncToSong) 1f else edit.getFloat("speed:$videoUri", 1f).coerceIn(0.25f, 2f)
             player.setPlaybackSpeed(spd)

@@ -93,7 +93,7 @@ fun BeatGameMenu() {
         BubbleGameMenu.paused = false
     }
     fun start(fromBeginning: Boolean) {
-        BeatBubbles.lockRules(RunRules(settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity))
+        BeatBubbles.lockRules(RunRules(settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, GameOptions.noHolds))
         BubbleGameMenu.intro = false
         BubbleGameMenu.paused = false
         if (fromBeginning) playback.seekTo(0L)
@@ -181,7 +181,7 @@ internal fun GameMenuCard(
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Black,
                         )
-                        if (running != null && running != RunRules(settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity)) {
+                        if (running != null && running != RunRules(settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, GameOptions.noHolds)) {
                             Text(
                                 stringResource(R.string.game_run_keeps_rules, GameOptions.difficultyLabels()[running.difficulty.coerceIn(0, 3)]),
                                 color = Color(0xFFFFE27A),
@@ -253,6 +253,10 @@ internal fun GameMenuCard(
                         GameOptionGrid(GameOptions.approachLabels(), settings.beatApproach, accent, { GameOptions.setApproach(container.store, it) })
                         GameOptionHeading(stringResource(R.string.game_note_density))
                         GameOptionGrid(GameOptions.densityLabels(), settings.beatDensity, accent, { GameOptions.setDensity(container.store, it) })
+                        Toggle("Hold notes", !GameOptions.noHolds) { enabled ->
+                            GameOptions.setNoHolds(menuCtx, !enabled)
+                            AeroSounds.playToggle(enabled)
+                        }
                     } else {
                         var syncOffset by remember(settings.beatSyncMs) { mutableFloatStateOf(settings.beatSyncMs.toFloat()) }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {

@@ -22,10 +22,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 
 /**
- * Redone volumetric ray-traced glass & sky shader (Android 13+ AGSL RuntimeShader).
- * Inspired by luminous cinematic sky lighting: volumetric god rays, backlit FBM cloud sea,
- * chromatic crystal glass orbs with Fresnel sky reflections, celestial sun/moon halo, and
- * subtle touch-reactive glint tracking — all synced live to the 10-phase Day/Night system.
+ * Legacy Android 13+ AGSL experiment retained for reference and compatibility with older overlays.
+ * The active production path is [RayTracingGlOverlay], which uses GLES 2.0 on Android 10+.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable

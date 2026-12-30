@@ -149,7 +149,6 @@ fun CosmosBackground(
             drawPath(ribbon, clouds[k].copy(alpha = 0.20f), style = Stroke(34.dp.toPx(), cap = StrokeCap.Round))
             drawPath(ribbon, Color.White.copy(alpha = 0.35f), style = Stroke(1.4.dp.toPx(), cap = StrokeCap.Round))
         }
-        daylight(light)
         // A comet, three times a minute: a bright head and a tail that fades.
         val pass = fract(t * 3f)
         if (pass < 0.30f) {

@@ -25,6 +25,11 @@ const val DAY_PHASE_COUNT = 10
 object TimeOfDayState {
     var selectedMode: Int by mutableIntStateOf(0)
     var dayCycleActive: Boolean by mutableStateOf(false)
+    /** Invalidates time-dependent themes once a minute when Auto is selected. */
+    var clockRevision: Int by mutableIntStateOf(0)
+        private set
+
+    fun refreshClock() { clockRevision++ }
 }
 
 internal data class DayPhaseSpec(
@@ -146,6 +151,8 @@ private fun hourOfDay(): Int {
 
 /** Resolves 1..10 phase from manual override or live clock. */
 internal fun currentDayPhase(): Int {
+    // Reading this snapshot makes Compose-backed themes redraw when the local clock crosses a phase.
+    @Suppress("UNUSED_VARIABLE") val clockRevision = TimeOfDayState.clockRevision
     val manual = TimeOfDayState.selectedMode
     if (manual in 1..DAY_PHASE_COUNT) return manual
     return when (hourOfDay()) {

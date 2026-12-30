@@ -1,6 +1,6 @@
 package com.biasnil.audioforge.ui
 
 /**
- * Nothing lives here any more: the AGSL half of Neo moved to [NeoLightGpu] (see NeoLight.kt), which
- * draws light instead of a background. Kept empty so an overlay update over an older checkout compiles.
+ * Compatibility placeholder for old patch overlays. The production 3D Glass renderer now lives
+ * in [RayTracingGlOverlay] and uses OpenGL ES 2.0 so Android 10+ shares one shader path.
  */

@@ -145,7 +145,18 @@ fun GroupPage(title: String, tracks: List<Track>, onBack: () -> Unit, onOpenPage
     // Album, artist and genre details all use their cover-backed page backdrop. Do not
     // mount a second interactive bubble canvas over that artwork: the library owns the
     // ambient field, and cover pages intentionally keep it hidden.
+    val lightMode = !com.biasnil.audioforge.ui.theme.isDark(settings.appearance)
     Box(Modifier.fillMaxSize().bubbleTaps(enabled = false)) {
+        // Cover-derived blur can be dark even when the app is in Light appearance. Add a real
+        // light surface veil before drawing album text and controls, rather than leaving black
+        // text floating over a darkened cover.
+        if (lightMode) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.76f)),
+            )
+        }
         // (the album's blurred cover is the page backdrop at the root, faded in before the page slides)
         Scaffold(
             containerColor = androidx.compose.ui.graphics.Color.Transparent,

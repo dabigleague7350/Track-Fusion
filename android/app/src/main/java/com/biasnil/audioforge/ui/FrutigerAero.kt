@@ -695,390 +695,247 @@ private fun bounce(u: Float): Float = 1f - abs(2f * (u - floor(u)) - 1f)
  * film and the wobble, [phase] makes each bubble's wobble different.
  */
 internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phase: Float) {
-    // Sync every bubble's tint, rim, contour, iridescence, AND light angle with the 10-phase sky + theme!
+    // The album vibe: a hint of the playing album's colour in the glass, strongest on the rim.
     val vibe = AeroBubbles.vibe
     val skin = AeroBubbles.skin
-    val wobble = 0.028f * sin(2.0 * PI * (seconds / 7f + phase)).toFloat()
-    val spec = dayPhaseSpec(currentDayPhase())
-    val dayPal = dayBubblePalette()
-
+    val wobble = 0.03f * sin(2.0 * PI * (seconds / 7f + phase)).toFloat()
+    // Each look's own glass: the clear, the mint, the flat, the chrome, the lime, the leaf, the water.
     val baseTint = when (skin) {
-        1 -> Color(0xFFDDC8FF) // Aurora: violet-mint glass
-        2 -> Color(0xFFCDE2FF) // Metro: architectural slate-blue glass
-        3 -> Color(0xFF9AC5E8) // Dark Aero: smoked obsidian chrome
-        4 -> Color(0xFFDCFFB0) // Technozen: crisp lime-jade crystal
-        5 -> Color(0xFFCAF5BE) // Eco: sunlit botanical dew
-        6 -> Color(0xFF9BF2FF) // Aqua: tropical reef lagoon
-        7 -> Color(0xFFEAECEF) // Classic: silver hi-fi crystal
-        else -> Color(0xFFC2F0FF) // Aero: jewel aqua soap glass
+        1 -> Color(0xFFE8DCFF)
+        2 -> Color(0xFFD9E6FF)
+        3 -> Color(0xFFCFE2F2)
+        4 -> Color(0xFFEAFBD0)
+        5 -> Color(0xFFDFF7D6)
+        6 -> Color(0xFFD6FAFF)
+        7 -> Color(0xFFEFF3F8)
+        else -> Color(0xFFD8F6FF)
     }
     val baseRim = when (skin) {
-        1 -> Color(0xFF66FFD8)
-        2 -> Color(0xFF5FA6FF)
-        3 -> Color(0xFF47DBFF)
-        4 -> Color(0xFFA8F52E)
-        5 -> Color(0xFF66E066)
-        6 -> Color(0xFF2EDBF5)
-        7 -> Color(0xFFBAC4D4)
-        else -> Color(0xFF68DCFF)
+        1 -> Color(0xFF8CF0CE)
+        2 -> Color(0xFF6C86D8)
+        3 -> Color(0xFF6FE3FF)
+        4 -> Color(0xFFB6F23A)
+        5 -> Color(0xFF8FE07B)
+        6 -> Color(0xFF63D8F5)
+        7 -> Color(0xFFB9C4D4)
+        else -> Color(0xFF9ADFF5)
     }
     val baseLine = when (skin) {
-        1 -> Color(0xFF4A3B8F)
-        2 -> Color(0xFF1E3A6E)
-        3 -> Color(0xFF0A1D38)
-        4 -> Color(0xFF3E6B0C)
-        5 -> Color(0xFF235C23)
-        6 -> Color(0xFF0B5878)
-        7 -> Color(0xFF5A6575)
-        else -> Color(0xFF1B70A6)
+        1 -> Color(0xFF5B4B9E)
+        2 -> Color(0xFF243B63)
+        3 -> Color(0xFF0B2A45)
+        4 -> Color(0xFF4C7A10)
+        5 -> Color(0xFF2E6B2E)
+        6 -> Color(0xFF146A8C)
+        7 -> Color(0xFF6B7787)
+        else -> Color(0xFF2A7FB5)
     }
-
-    val tint = lerp(lerp(baseTint, dayPal.tint, dayPal.blend), vibe ?: baseTint, if (vibe != null) 0.16f else 0f)
-    val rim = lerp(lerp(baseRim, dayPal.rim, dayPal.blend), vibe ?: baseRim, if (vibe != null) 0.22f else 0f)
-    val line = lerp(baseLine, dayPal.line, dayPal.blend * 0.8f)
-
-    // Real sun/moon directional offset so specular dome & caustic lens track the active sky phase!
-    val lx = (spec.sunX - 0.5f) * 0.7f - 0.18f
-    val ly = (spec.sunY - 0.45f) * 0.5f - 0.22f
-    val normL = kotlin.math.hypot(lx, ly).coerceAtLeast(0.01f)
-    val sunDx = lx / normL
-    val sunDy = ly / normL
-    val focus = Offset(c.x - sunDx * r * 0.42f, c.y - sunDy * r * 0.42f)
-    val hlCenter = Offset(c.x + sunDx * r * 0.36f, c.y + sunDy * r * 0.36f)
-    val shimmerDeg = (seconds * 18f + phase * 360f) % 360f
-    val night = spec.isNight
-
+    // Sync every bubble's glass body, rim glow, and edge contour with the active 7-phase Day/Night sky.
+    val dayPal = dayBubblePalette()
+    val tint = lerp(baseTint, dayPal.tint, dayPal.blend)
+    val rim = lerp(baseRim, dayPal.rim, dayPal.blend)
+    val line = lerp(baseLine, dayPal.line, dayPal.blend)
     scale(1f + wobble, 1f - wobble, pivot = c) {
-        // 1. Soft atmospheric ambient aura around the glass sphere.
+        // The body: almost clear, a little more cloudy towards the rim (the glass is thicker where you look along it).
         drawCircle(
             Brush.radialGradient(
-                0.55f to rim.copy(alpha = if (night) 0.22f else 0.14f),
-                1f to Color.Transparent,
-                center = c,
-                radius = r * 1.38f,
-            ),
-            radius = r * 1.38f,
-            center = c,
-        )
-
-        // 2. Volumetric thick-walled glass sphere body (clear center, pearlescent thick rim).
-        drawCircle(
-            Brush.radialGradient(
-                0f to tint.copy(alpha = if (night) 0.08f else 0.04f),
-                0.58f to tint.copy(alpha = if (night) 0.14f else 0.08f),
-                0.84f to lerp(Color.White, tint, 0.45f).copy(alpha = if (night) 0.24f else 0.22f),
-                0.95f to lerp(Color.White, rim, 0.35f).copy(alpha = if (night) 0.50f else 0.46f),
-                1f to rim.copy(alpha = if (night) 0.56f else 0.44f),
+                0f to tint.copy(alpha = 0.03f),
+                0.68f to tint.copy(alpha = 0.05f),
+                0.88f to Color.White.copy(alpha = 0.16f),
+                0.97f to Color.White.copy(alpha = 0.36f),
+                1f to rim.copy(alpha = 0.22f),
                 center = c,
                 radius = r,
             ),
             radius = r,
             center = c,
         )
-
-        // 3. Bespoke theme artwork tucked softly inside the glass sphere (before specular top gloss!).
-        skinMarks(skin, c, r, seconds, tint, rim, line, vibe, spec)
-
-        // 4. Internal caustic bounce pool refracted onto the far wall of the sphere.
+        // Light that passes through the bubble and gathers on the far side, like a real water drop.
+        val focus = Offset(c.x + r * 0.34f, c.y + r * 0.40f)
         drawCircle(
             Brush.radialGradient(
-                0f to lerp(Color.White, spec.sunColor, 0.5f).copy(alpha = if (night) 0.42f else 0.38f),
-                0.55f to rim.copy(alpha = 0.18f),
-                1f to Color.Transparent,
+                listOf(Color.White.copy(alpha = 0.30f), rim.copy(alpha = 0.12f), Color.Transparent),
                 center = focus,
-                radius = r * 0.60f,
+                radius = r * 0.62f,
             ),
-            radius = r * 0.60f,
+            radius = r * 0.62f,
             center = focus,
         )
-
-        // 5. Thin-film soap iridescence rainbow arcs slowly rotating along the curved glass rim.
-        val rainbow = listOf(
-            Color(0xFF7CE8FF),
-            Color(0xFFB48CFF),
-            Color(0xFFFF8EC8),
-            Color(0xFFFFDC7A),
-        )
-        for (k in 0..2) {
-            val iridCol = lerp(rainbow[(k + skin) % rainbow.size], rim, 0.35f)
-            drawArc(
-                color = iridCol.copy(alpha = if (night) 0.40f else 0.34f),
-                startAngle = shimmerDeg + k * 118f,
-                sweepAngle = 52f,
-                useCenter = false,
-                topLeft = Offset(c.x - r * 0.93f, c.y - r * 0.93f),
-                size = Size(r * 1.86f, r * 1.86f),
-                style = Stroke((r * 0.055f).coerceAtLeast(1.2.dp.toPx()), cap = StrokeCap.Round),
-            )
-        }
-
-        // 6. Crisp outer Fresnel contour & luminous white edge ring.
-        drawCircle(line.copy(alpha = if (night) 0.28f else 0.20f), radius = r + 1.dp.toPx(), center = c, style = Stroke(1.1.dp.toPx()))
-        drawCircle(lerp(Color.White, rim, if (night) 0.46f else 0.22f).copy(alpha = if (night) 0.66f else 0.72f), radius = r, center = c, style = Stroke(1.3.dp.toPx()))
-
-        // 7. Glossy Frutiger Aero dome specular reflection facing the sky's sun/moon.
-        drawCircle(
-            Brush.radialGradient(
-                0f to Color.White.copy(alpha = 0.80f),
-                0.45f to lerp(Color.White, spec.sunColor, 0.45f).copy(alpha = 0.30f),
-                1f to Color.Transparent,
-                center = hlCenter,
-                radius = r * 0.34f,
-            ),
-            radius = r * 0.34f,
-            center = hlCenter,
-        )
-        // Curved window highlight arc + secondary slit + sharp pinpoint twinkle.
+        // A faint line just outside the rim and a bright one on it: the edge of the glass.
+        drawCircle(line.copy(alpha = 0.16f), radius = r + 1.dp.toPx(), center = c, style = Stroke(1.dp.toPx()))
+        drawCircle(lerp(Color.White, dayPal.rim, if (isNightPhase()) 0.42f else 0.16f).copy(alpha = if (isNightPhase()) 0.46f else 0.56f), radius = r, center = c, style = Stroke(1.2.dp.toPx()))
+        // The reflection of the window: a long curved highlight at the top left with a thinner one beside it.
         drawArc(
-            Color.White.copy(alpha = 0.92f),
+            Color.White.copy(alpha = 0.88f),
             startAngle = 196f,
             sweepAngle = 58f,
             useCenter = false,
-            topLeft = Offset(c.x - r * 0.74f, c.y - r * 0.74f),
-            size = Size(r * 1.48f, r * 1.48f),
-            style = Stroke((r * 0.075f).coerceAtLeast(1.2.dp.toPx()), cap = StrokeCap.Round),
+            topLeft = Offset(c.x - r * 0.72f, c.y - r * 0.72f),
+            size = Size(r * 1.44f, r * 1.44f),
+            style = Stroke(r * 0.075f, cap = StrokeCap.Round),
         )
         drawArc(
-            Color.White.copy(alpha = 0.50f),
-            startAngle = 264f,
+            Color.White.copy(alpha = 0.45f),
+            startAngle = 262f,
             sweepAngle = 22f,
             useCenter = false,
-            topLeft = Offset(c.x - r * 0.74f, c.y - r * 0.74f),
-            size = Size(r * 1.48f, r * 1.48f),
-            style = Stroke((r * 0.038f).coerceAtLeast(0.8.dp.toPx()), cap = StrokeCap.Round),
+            topLeft = Offset(c.x - r * 0.72f, c.y - r * 0.72f),
+            size = Size(r * 1.44f, r * 1.44f),
+            style = Stroke(r * 0.04f, cap = StrokeCap.Round),
         )
-        drawCircle(Color.White.copy(alpha = 0.96f), radius = (r * 0.045f).coerceAtLeast(1.2.dp.toPx()), center = Offset(c.x - r * 0.40f, c.y - r * 0.48f))
-        // Opposite bottom-right horizon reflection arc.
+        drawCircle(Color.White.copy(alpha = 0.85f), radius = r * 0.035f, center = Offset(c.x - r * 0.40f, c.y - r * 0.50f))
+        // The reflection on the far side: a soft bright arc low on the right.
         drawArc(
-            lerp(Color.White, spec.sunColor, 0.35f).copy(alpha = 0.48f),
-            startAngle = 22f,
-            sweepAngle = 52f,
+            Color.White.copy(alpha = 0.40f),
+            startAngle = 20f,
+            sweepAngle = 48f,
             useCenter = false,
             topLeft = Offset(c.x - r * 0.84f, c.y - r * 0.84f),
             size = Size(r * 1.68f, r * 1.68f),
-            style = Stroke((r * 0.048f).coerceAtLeast(0.9.dp.toPx()), cap = StrokeCap.Round),
+            style = Stroke(r * 0.05f, cap = StrokeCap.Round),
         )
+        // The skin's own marks, so the bubble belongs to the look it floats over.
+        skinMarks(skin, c, r, seconds, tint, rim, line, vibe)
     }
 }
 
 /**
- * Redone bespoke artwork tucked inside each theme's glass bubble:
- * Aurora ribbons + stars, Metro Live Tiles, Dark Aero neon horizon, Technozen radar nodes,
- * Eco translucent veined leaf + dew drop, Aqua caustics + micro-bubbles, Classic vinyl grooves,
- * and Aero floating micro-spheres + prism glint.
+ * The one thing that makes each look's bubble its own: a mint-violet shimmer on Aurora, a bold flat
+ * outline on Metro, a chrome crescent on Dark Aero, little lime squares on Technozen, a leaf vein on
+ * Eco, caustic arcs on Aqua, and nothing but a thin ring on Classic.
  */
-private fun DrawScope.skinMarks(
-    skin: Int,
-    c: Offset,
-    r: Float,
-    seconds: Float,
-    tint: Color,
-    rim: Color,
-    line: Color,
-    vibe: Color?,
-    spec: DayPhaseSpec,
-) {
-    val t = seconds * 0.45f
+private fun DrawScope.skinMarks(skin: Int, c: Offset, r: Float, seconds: Float, tint: Color, rim: Color, line: Color, vibe: Color?) {
+    val t = seconds * 0.35f
     when (skin) {
         1 -> {
-            // Aurora: silky dual polar curtains curving inside the sphere + 3 twinkling starlight dots.
-            val p1 = Path().apply {
-                moveTo(c.x - r * 0.72f, c.y + r * 0.14f)
-                cubicTo(
-                    c.x - r * 0.25f, c.y - r * (0.48f + 0.12f * sin(t).toFloat()),
-                    c.x + r * 0.22f, c.y + r * (0.36f + 0.10f * cos(t * 0.9f).toFloat()),
-                    c.x + r * 0.70f, c.y - r * 0.20f,
+            // Aurora: two slow ribbons of light inside the glass, green over violet.
+            for (k in 0 until 2) {
+                val a = 30f + 40f * sin(t + k * 1.7f).toFloat()
+                drawArc(
+                    (if (k == 0) Color(0xFF7CF2C8) else Color(0xFFB79BFF)).copy(alpha = 0.34f),
+                    startAngle = a,
+                    sweepAngle = 90f,
+                    useCenter = false,
+                    topLeft = Offset(c.x - r * 0.66f, c.y - r * 0.66f),
+                    size = Size(r * 1.32f, r * 1.32f),
+                    style = Stroke(r * 0.05f, cap = StrokeCap.Round),
                 )
-            }
-            val p2 = Path().apply {
-                moveTo(c.x - r * 0.64f, c.y + r * 0.40f)
-                cubicTo(
-                    c.x - r * 0.18f, c.y - r * 0.08f,
-                    c.x + r * 0.24f, c.y + r * 0.50f,
-                    c.x + r * 0.66f, c.y + r * 0.10f,
-                )
-            }
-            drawPath(p1, lerp(Color(0xFF5CFFD0), rim, 0.35f).copy(alpha = 0.48f), style = Stroke(r * 0.13f, cap = StrokeCap.Round))
-            drawPath(p2, lerp(Color(0xFFB48CFF), spec.rayColor, 0.35f).copy(alpha = 0.42f), style = Stroke(r * 0.09f, cap = StrokeCap.Round))
-            listOf(Offset(-0.32f, -0.34f), Offset(0.36f, -0.26f), Offset(0.12f, 0.32f)).forEachIndexed { idx, off ->
-                val tw = 0.5f + 0.5f * sin(t * 2.2f + idx * 1.9f).toFloat()
-                drawCircle(Color.White.copy(alpha = 0.85f * tw), radius = r * 0.042f, center = Offset(c.x + off.x * r, c.y + off.y * r))
             }
         }
         2 -> {
-            // Metro: sleek crisp translucent 2x2 Live Tiles floating softly inside the glass.
-            val tileSize = r * 0.34f
-            val gap = r * 0.09f
-            val colors = listOf(
-                lerp(Color(0xFF2CC5FF), rim, 0.45f),
-                lerp(Color(0xFFE8368F), spec.rayColor, 0.40f),
-                lerp(Color(0xFF8B5CFF), tint, 0.35f),
-                Color.White,
+            // Metro: flat, graphic, no gloss: a bold ring and a crisp half disc.
+            drawCircle(line.copy(alpha = 0.55f), radius = r, center = c, style = Stroke(r * 0.09f))
+            drawArc(
+                tint.copy(alpha = 0.30f),
+                startAngle = 200f,
+                sweepAngle = 140f,
+                useCenter = true,
+                topLeft = Offset(c.x - r * 0.55f, c.y - r * 0.55f),
+                size = Size(r * 1.1f, r * 1.1f),
             )
-            for (row in 0..1) for (col in 0..1) {
-                val tx = c.x - tileSize - gap / 2f + col * (tileSize + gap)
-                val ty = c.y - tileSize - gap / 2f + row * (tileSize + gap)
-                val colr = colors[row * 2 + col]
-                drawRoundRect(
-                    colr.copy(alpha = if (row == 1 && col == 1) 0.42f else 0.32f),
-                    topLeft = Offset(tx, ty),
-                    size = Size(tileSize, tileSize),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(r * 0.06f),
-                )
-                drawRoundRect(
-                    Color.White.copy(alpha = 0.42f),
-                    topLeft = Offset(tx, ty),
-                    size = Size(tileSize, tileSize),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(r * 0.06f),
-                    style = Stroke(r * 0.018f),
-                )
-            }
         }
         3 -> {
-            // Dark Aero: liquid-chrome horizon band + glowing cyan/violet crescent + diamond star.
+            // Dark Aero: chrome -- a cold crescent and a hard square glint.
             drawArc(
-                Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF47DBFF).copy(alpha = 0.72f), Color(0xFFD5A8FF).copy(alpha = 0.65f), Color.Transparent), startX = c.x - r, endX = c.x + r),
-                startAngle = 8f,
-                sweepAngle = 164f,
+                Color.White.copy(alpha = 0.45f),
+                startAngle = 250f,
+                sweepAngle = 70f,
                 useCenter = false,
-                topLeft = Offset(c.x - r * 0.80f, c.y - r * 0.16f),
-                size = Size(r * 1.60f, r * 0.72f),
-                style = Stroke(r * 0.075f, cap = StrokeCap.Round),
+                topLeft = Offset(c.x - r * 0.90f, c.y - r * 0.90f),
+                size = Size(r * 1.8f, r * 1.8f),
+                style = Stroke(r * 0.06f),
             )
-            drawCircle(
-                Brush.radialGradient(listOf(Color(0xFF47DBFF).copy(alpha = 0.28f), Color.Transparent), center = Offset(c.x, c.y + r * 0.30f), radius = r * 0.56f),
-                radius = r * 0.56f,
-                center = Offset(c.x, c.y + r * 0.30f),
+            drawRoundRect(
+                Color.White.copy(alpha = 0.55f),
+                topLeft = Offset(c.x - r * 0.16f, c.y - r * 0.52f),
+                size = Size(r * 0.30f, r * 0.22f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(r * 0.05f),
             )
-            val sx = c.x + r * 0.28f
-            val sy = c.y - r * 0.28f
-            val sa = r * 0.14f
-            drawLine(Color.White.copy(alpha = 0.82f), Offset(sx - sa, sy), Offset(sx + sa, sy), strokeWidth = r * 0.025f, cap = StrokeCap.Round)
-            drawLine(Color.White.copy(alpha = 0.82f), Offset(sx, sy - sa), Offset(sx, sy + sa), strokeWidth = r * 0.025f, cap = StrokeCap.Round)
         }
         4 -> {
-            // Technozen: glossy concentric zen rings + 3 glowing orbital lime-emerald spheres.
-            drawCircle(Color(0xFF9BE63A).copy(alpha = 0.30f), radius = r * 0.62f, center = c, style = Stroke(r * 0.028f))
-            drawCircle(Color.White.copy(alpha = 0.42f), radius = r * 0.36f, center = c, style = Stroke(r * 0.022f))
+            // Technozen: three little lime squares riding the rim.
             for (k in 0 until 3) {
-                val a = t * 1.15f + k * (2.0 * PI / 3.0)
-                val px = c.x + cos(a).toFloat() * r * 0.62f
-                val py = c.y + sin(a).toFloat() * r * 0.62f
-                drawCircle(Color(0xFFB6F23A).copy(alpha = 0.36f), radius = r * 0.13f, center = Offset(px, py))
-                drawCircle(Color.White.copy(alpha = 0.88f), radius = r * 0.065f, center = Offset(px, py))
+                val a = t * 1.4f + k * (2.0 * PI / 3.0)
+                val p = Offset(c.x + cos(a).toFloat() * r * 0.82f, c.y + sin(a).toFloat() * r * 0.82f)
+                val s2 = r * 0.10f
+                drawRoundRect(
+                    Color(0xFFB6F23A).copy(alpha = 0.85f),
+                    topLeft = Offset(p.x - s2, p.y - s2),
+                    size = Size(2f * s2, 2f * s2),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(s2 * 0.3f),
+                )
             }
         }
         5 -> {
-            // Eco: lush translucent botanical leaf blade with soft gradient fill, curved veins & dew bead!
+            // Eco: a leaf vein curving up through the glass, and its two side veins.
             val leaf = Path().apply {
-                moveTo(c.x - r * 0.38f, c.y + r * 0.42f)
-                cubicTo(c.x - r * 0.56f, c.y - r * 0.12f, c.x - r * 0.06f, c.y - r * 0.56f, c.x + r * 0.42f, c.y - r * 0.46f)
-                cubicTo(c.x + r * 0.50f, c.y + r * 0.08f, c.x + r * 0.10f, c.y + r * 0.52f, c.x - r * 0.38f, c.y + r * 0.42f)
-                close()
+                moveTo(c.x, c.y + r * 0.70f)
+                quadraticBezierTo(c.x - r * 0.10f, c.y, c.x, c.y - r * 0.66f)
             }
-            drawPath(
-                leaf,
-                Brush.linearGradient(
-                    listOf(Color(0xFFC2FF78).copy(alpha = 0.58f), Color(0xFF47BA3C).copy(alpha = 0.54f)),
-                    start = Offset(c.x + r * 0.4f, c.y - r * 0.4f),
-                    end = Offset(c.x - r * 0.4f, c.y + r * 0.4f),
-                ),
-            )
-            // Delicate central midrib & symmetric leaf veins
-            drawLine(
-                Color.White.copy(alpha = 0.60f),
-                Offset(c.x - r * 0.36f, c.y + r * 0.40f),
-                Offset(c.x + r * 0.34f, c.y - r * 0.36f),
-                strokeWidth = r * 0.032f,
-                cap = StrokeCap.Round,
-            )
-            for (v in 1..2) {
-                val u = v * 0.30f
-                val mx = c.x - r * 0.36f + r * 0.70f * u
-                val my = c.y + r * 0.40f - r * 0.76f * u
-                drawLine(Color.White.copy(alpha = 0.42f), Offset(mx, my), Offset(mx - r * 0.16f, my - r * 0.10f), strokeWidth = r * 0.022f, cap = StrokeCap.Round)
-                drawLine(Color.White.copy(alpha = 0.42f), Offset(mx, my), Offset(mx + r * 0.14f, my + r * 0.12f), strokeWidth = r * 0.022f, cap = StrokeCap.Round)
-            }
-            // Tiny sparkling morning dew droplet on the leaf
-            val dw = Offset(c.x + r * 0.08f, c.y + r * 0.02f)
-            drawCircle(Color.White.copy(alpha = 0.78f), radius = r * 0.075f, center = dw)
-        }
-        6 -> {
-            // Aqua: sweeping turquoise water-caustic ribbons + 3 tiny rising champagne micro-bubbles!
-            for (k in 0..1) {
-                drawArc(
-                    lerp(Color.White, Color(0xFF6EF5FF), 0.45f).copy(alpha = 0.44f),
-                    startAngle = 140f + 26f * sin(t * 1.1f + k * 2f).toFloat(),
-                    sweepAngle = 72f,
-                    useCenter = false,
-                    topLeft = Offset(c.x - r * (0.64f - 0.14f * k), c.y - r * (0.40f - 0.18f * k)),
-                    size = Size(r * (1.28f - 0.28f * k), r * (0.86f - 0.14f * k)),
-                    style = Stroke(r * 0.048f, cap = StrokeCap.Round),
+            drawPath(leaf, Color(0xFF3E8E3E).copy(alpha = 0.40f), style = Stroke(r * 0.04f, cap = StrokeCap.Round))
+            for (k in 0 until 2) {
+                val y = c.y + r * (0.28f - 0.34f * k)
+                drawPath(
+                    Path().apply {
+                        moveTo(c.x, y)
+                        quadraticBezierTo(c.x + r * 0.18f, y - r * 0.06f, c.x + r * 0.30f, y - r * 0.16f)
+                    },
+                    Color(0xFF3E8E3E).copy(alpha = 0.30f),
+                    style = Stroke(r * 0.03f, cap = StrokeCap.Round),
                 )
             }
-            listOf(Triple(-0.28f, 0.22f, 0.075f), Triple(0.18f, 0.34f, 0.055f), Triple(0.28f, -0.10f, 0.065f)).forEachIndexed { i, (bx, by, br) ->
-                val rise = sin(t * 1.4f + i * 1.7f).toFloat() * r * 0.08f
-                val bc = Offset(c.x + bx * r, c.y + by * r + rise)
-                drawCircle(Color.White.copy(alpha = 0.24f), radius = r * br, center = bc)
-                drawCircle(Color.White.copy(alpha = 0.78f), radius = r * br, center = bc, style = Stroke(r * 0.018f))
+        }
+        6 -> {
+            // Aqua: two caustic arcs sliding under the surface.
+            for (k in 0 until 2) {
+                drawArc(
+                    Color.White.copy(alpha = 0.30f),
+                    startAngle = 150f + 30f * sin(t * 1.3f + k).toFloat(),
+                    sweepAngle = 60f,
+                    useCenter = false,
+                    topLeft = Offset(c.x - r * (0.55f - 0.1f * k), c.y - r * (0.30f + 0.2f * k)),
+                    size = Size(r * (1.1f - 0.2f * k), r * (0.8f - 0.1f * k)),
+                    style = Stroke(r * 0.035f, cap = StrokeCap.Round),
+                )
             }
         }
         7 -> {
-            // Classic: refined concentric vinyl groove rings spinning softly inside crystal glass.
-            drawCircle(line.copy(alpha = 0.34f), radius = r * 0.74f, center = c, style = Stroke(r * 0.025f))
-            drawCircle(Color.White.copy(alpha = 0.36f), radius = r * 0.56f, center = c, style = Stroke(r * 0.022f))
-            drawArc(
-                Color.White.copy(alpha = 0.55f),
-                startAngle = (t * 42f) % 360f,
-                sweepAngle = 48f,
-                useCenter = false,
-                topLeft = Offset(c.x - r * 0.56f, c.y - r * 0.56f),
-                size = Size(r * 1.12f, r * 1.12f),
-                style = Stroke(r * 0.032f, cap = StrokeCap.Round),
-            )
-            drawCircle(lerp(tint, Color.White, 0.45f).copy(alpha = 0.45f), radius = r * 0.14f, center = c)
+            // Classic: the plainest glass there is -- one thin ring and nothing else.
+            drawCircle(line.copy(alpha = 0.45f), radius = r, center = c, style = Stroke(r * 0.035f))
         }
         else -> {
-            // Aero: dreamy suspended micro-bubbles & optional album-vibe inner rim glow.
-            listOf(Triple(-0.24f, 0.18f, 0.09f), Triple(0.24f, -0.14f, 0.065f), Triple(0.10f, 0.36f, 0.052f)).forEachIndexed { i, (bx, by, br) ->
-                val bob = cos(t * 1.2f + i * 2.1f).toFloat() * r * 0.06f
-                val bc = Offset(c.x + bx * r, c.y + by * r + bob)
-                drawCircle(lerp(Color.White, rim, 0.35f).copy(alpha = 0.22f), radius = r * br, center = bc)
-                drawCircle(Color.White.copy(alpha = 0.72f), radius = r * br, center = bc, style = Stroke(r * 0.018f))
-            }
-            vibe?.let {
-                drawCircle(it.copy(alpha = 0.24f), radius = r * 0.90f, center = c, style = Stroke(r * 0.045f))
-            }
+            // Aero: clear glass (nothing added), with a hint of the album's colour on the rim.
+            vibe?.let { drawCircle(it.copy(alpha = 0.16f), radius = r * 0.98f, center = c, style = Stroke(r * 0.05f)) }
         }
     }
 }
 
 internal fun DrawScope.drawPop(c: Offset, r: Float, p: Float, theme: Int = -1) {
-    val ease = 1f - (1f - p) * (1f - p)
-    val fade = (1f - p) * (1f - p * 0.35f)
+    val fade = 1f - p
+    drawCircle(Color.White.copy(alpha = 0.45f * fade), radius = r * (1f + 0.30f * p), center = c, style = Stroke(3.dp.toPx() * fade + 0.5f))
+    drawCircle(Color.White.copy(alpha = 0.28f * fade), radius = r * (0.7f + 0.9f * p), center = c, style = Stroke(2.dp.toPx() * fade + 0.5f))
     val popPal = dayBubblePalette()
-    val tint = lerp(Color(0xFF9BE7FF), popPal.rim, 0.30f)
-    // Soft luminous mist bloom expanding smoothly without harsh spiky lines.
-    drawCircle(
-        Brush.radialGradient(
-            listOf(Color.White.copy(alpha = 0.24f * fade), tint.copy(alpha = 0.16f * fade), Color.Transparent),
-            center = c,
-            radius = r * (1.2f + 0.85f * ease),
-        ),
-        radius = r * (1.2f + 0.85f * ease),
-        center = c,
-    )
-    // Silky concentric glass ripples.
-    drawCircle(Color.White.copy(alpha = 0.52f * fade), radius = r * (0.96f + 0.55f * ease), center = c, style = Stroke(2.4.dp.toPx() * fade + 0.4f))
-    drawCircle(tint.copy(alpha = 0.36f * fade), radius = r * (0.72f + 1.05f * ease), center = c, style = Stroke(1.4.dp.toPx() * fade + 0.3f))
-    // Gentle organic water droplets with specular cores.
-    for (k in 0 until 10) {
-        val angle = 2.0 * PI * k / 10 + p * 0.35 + (k % 3) * 0.16
-        val dist = r * (0.82f + (0.68f + (k % 3) * 0.18f) * ease)
+    drawCircle(popPal.popGlow.copy(alpha = 0.24f * fade), radius = r * (1f + 0.15f * p), center = c)
+    // The torn film: short streaks racing away from where the rim was.
+    for (k in 0 until 22) {
+        val angle = 2.0 * PI * k / 22 + (k % 3) * 0.07
+        val from = r * (0.95f + 0.25f * p)
+        val to = r * (1.02f + 0.55f * p + (k % 4) * 0.05f)
+        val dx = cos(angle).toFloat()
+        val dy = sin(angle).toFloat()
+        drawLine(
+            Color.White.copy(alpha = 0.70f * fade),
+            Offset(c.x + dx * from, c.y + dy * from),
+            Offset(c.x + dx * to, c.y + dy * to),
+            strokeWidth = 2.dp.toPx() * fade + 0.5f,
+        )
+    }
+    // Droplets.
+    for (k in 0 until 14) {
+        val angle = 2.0 * PI * k / 14 + (k % 2) * 0.12
+        val dist = r * (0.85f + 0.75f * p)
         val dot = Offset(c.x + cos(angle).toFloat() * dist, c.y + sin(angle).toFloat() * dist)
-        val dr = (2.4f + (k % 3) * 1.4f).dp.toPx() * fade
-        drawCircle(tint.copy(alpha = 0.62f * fade), radius = dr * 1.25f, center = dot)
-        drawCircle(Color.White.copy(alpha = 0.88f * fade), radius = dr * 0.62f, center = dot)
+        drawCircle(lerp(Color.White, popPal.rim, 0.45f).copy(alpha = 0.82f * fade), radius = (3f + (k % 3) * 2f).dp.toPx() * fade, center = dot)
     }
     // Each look pops into something of its own, not only water: fish and weed in the lagoon, leaves in
     // the hills, light sparks in Aurora, petals in Metro, glass shards in Dark Aero, cubes in Technozen.

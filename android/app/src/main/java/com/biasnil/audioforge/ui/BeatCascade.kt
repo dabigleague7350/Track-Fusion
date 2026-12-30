@@ -172,8 +172,8 @@ private fun milestoneFor(c: Int): String = when (c) {
  * the other games. Easy keeps to neighbouring lanes (a calm flow); the other levels use any lane and add
  * two-lane chords, more of them the harder it gets. Tiles never start before the first one has had its fall.
  */
-private fun buildPlan(notes: NoteMap.Notes, level: Int, seed: Int, focus: Int, density: Int): CascadePlan {
-    val picked = GameBalance.chart(NoteMap.pickForFlow(notes, focus, density), level)
+private fun buildPlan(notes: NoteMap.Notes, level: Int, seed: Int, focus: Int, density: Int, noHolds: Boolean): CascadePlan {
+    val picked = GameBalance.chart(NoteMap.pickForFlow(notes, focus, density), level, noHolds = noHolds)
     val chord = GameBalance.chordsOn(picked, level)
     val earliest = BeatCascade.approachMs(level) + 500L
     val songLimit = if (notes.durationMs > 0L) notes.durationMs - 400L else Long.MAX_VALUE
@@ -239,6 +239,8 @@ fun BeatCascadePage(onBack: () -> Unit) {
     val measurer = rememberTextMeasurer()
     val accent = rememberStageAccent(track)
 
+    LaunchedEffect(Unit) { GameOptions.ensureLoaded(appContext) }
+
     // A song with no length (radio) or a very short one cannot be played.
     val playable = track != null && !track.isRadio && track.durationMs >= 20_000L
 
@@ -249,7 +251,9 @@ fun BeatCascadePage(onBack: () -> Unit) {
         if (playable && notes == null && track != null) notes = NoteMap.get(appContext, track.uri)
         analysisFinished = true
     }
-    val plan = remember(notes, level, settings.beatTuneFocus, settings.beatDensity) { notes?.let { buildPlan(it, level, track?.uri.hashCode(), settings.beatTuneFocus, settings.beatDensity) } }
+    val plan = remember(notes, level, settings.beatTuneFocus, settings.beatDensity, GameOptions.noHolds) {
+        notes?.let { buildPlan(it, level, track?.uri.hashCode(), settings.beatTuneFocus, settings.beatDensity, GameOptions.noHolds) }
+    }
 
     // 0 = ready screen, 1 = playing, 2 = results.
     var phase by remember { mutableIntStateOf(0) }
@@ -310,7 +314,7 @@ fun BeatCascadePage(onBack: () -> Unit) {
         val p = plan ?: return
         val t = track ?: return
         AeroSounds.play(AeroSounds.Kind.Tap)
-        run = CascadeRun(p, RunRules(level, settings.beatTuneFocus, settings.beatDensity), t.title)
+        run = CascadeRun(p, RunRules(level, settings.beatTuneFocus, settings.beatDensity, GameOptions.noHolds), t.title)
         result = null
         paused = false
         playback.seekTo(0L)

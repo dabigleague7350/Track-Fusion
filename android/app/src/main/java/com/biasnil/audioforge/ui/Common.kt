@@ -57,7 +57,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
@@ -407,37 +406,27 @@ fun GroupedHeader(text: String, modifier: Modifier = Modifier, action: @Composab
  */
 @Composable
 fun AlphabetIndex(letters: List<String>, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    val rowHeight = 19.dp
+    val rowHeight = 22.dp
     val rowPx = with(LocalDensity.current) { rowHeight.toPx() }
     val padPx = with(LocalDensity.current) { 4.dp.toPx() }
     var lastLetter by remember { mutableStateOf<String?>(null) }
-    // Always gently visible so the A-Z jump rail is easy to discover, brightening on touch/drag.
+    // Invisible until it is held, then fades in; the strip stays touchable either way.
     var held by remember { mutableStateOf(false) }
-    val shown by androidx.compose.animation.core.animateFloatAsState(if (held) 1f else 0.78f, label = "indexAlpha")
+    val shown by androidx.compose.animation.core.animateFloatAsState(if (held) 1f else 0f, label = "indexAlpha")
     fun pick(y: Float) {
         if (letters.isEmpty()) return
         val letter = letters[((y - padPx) / rowPx).toInt().coerceIn(0, letters.lastIndex)]
         if (letter != lastLetter) {
             lastLetter = letter
-            AeroSounds.playCounter(0, 26)
             onSelect(letter)
         }
     }
-    val railDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     Column(
         modifier = modifier
             .graphicsLayer { alpha = shown }
             .clip(RoundedCornerShape(50))
-            .background(
-                if (railDark) Color.Black.copy(alpha = if (held) 0.42f else 0.24f)
-                else Color.White.copy(alpha = if (held) 0.66f else 0.42f)
-            )
-            .border(
-                0.75.dp,
-                Color.White.copy(alpha = if (railDark) 0.18f else 0.55f),
-                RoundedCornerShape(50),
-            )
-            .padding(vertical = 5.dp)
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+            .padding(vertical = 4.dp)
             .pointerInput(letters) {
                 detectVerticalDragGestures(
                     onDragStart = { held = true; pick(it.y) },
@@ -452,21 +441,12 @@ fun AlphabetIndex(letters: List<String>, onSelect: (String) -> Unit, modifier: M
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         letters.forEach { letter ->
-            val active = held && lastLetter == letter
-            Box(
-                Modifier
-                    .size(width = 24.dp, height = 19.dp)
-                    .then(
-                        if (active) Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.24f))
-                        else Modifier
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
+            Box(Modifier.size(width = 28.dp, height = rowHeight), contentAlignment = Alignment.Center) {
                 Text(
                     text = letter,
-                    fontSize = if (active) 12.5.sp else 11.sp,
-                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Bold,
-                    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
         }

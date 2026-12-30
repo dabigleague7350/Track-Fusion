@@ -99,8 +99,8 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 /**
- * Root-mounted host for the live wallpaper video preview & trimmer. When minimized, shows a sleek
- * floating pill so you can jump back to the preview from anywhere in the app.
+ * Root-mounted host for the live wallpaper video preview & trimmer. When minimized, the same
+ * player becomes a compact floating preview that remains available on every app page.
  */
 @Composable
 fun WallpaperDraftHost(modifier: Modifier = Modifier) {
@@ -109,14 +109,15 @@ fun WallpaperDraftHost(modifier: Modifier = Modifier) {
     val open by WallpaperDrafts.dialogOpen.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val container = LocalAppContainer.current
-    var saving by remember { mutableStateOf(false) }
-    var progress by remember { mutableStateOf<Float?>(null) }
-    var cutError by remember { mutableStateOf<String?>(null) }
-    var applied by remember { mutableStateOf(false) }
-    var followSong by remember { mutableStateOf(false) }
-    var fitWhole by remember { mutableStateOf(false) }
-
     val current = draft ?: return
+    val draftKey = current.file.absolutePath
+    var saving by remember(draftKey) { mutableStateOf(false) }
+    var progress by remember(draftKey) { mutableStateOf<Float?>(null) }
+    var cutError by remember(draftKey) { mutableStateOf<String?>(null) }
+    var followSong by remember(draftKey) { mutableStateOf(false) }
+    var fitWhole by remember(draftKey) { mutableStateOf(false) }
+    var volume by remember(draftKey) { mutableStateOf(0.70f) }
+    var speed by remember(draftKey) { mutableStateOf(1f) }
 
     fun keep(range: Pair<Long, Long>?) {
         if (saving) return
@@ -130,6 +131,10 @@ fun WallpaperDraftHost(modifier: Modifier = Modifier) {
                 } ?: VideoTrimmer.saveAsWallpaper(context, current.file, range)
                 saveWallpaperFit(context, saved.toString(), fitWhole)
                 val savedStr = saved.toString()
+                context.getSharedPreferences(WALL_PREFS, 0).edit()
+                    .putFloat("vol:$savedStr", volume.coerceIn(0f, 1f))
+                    .putFloat("speed:$savedStr", speed.coerceIn(0.5f, 2f))
+                    .apply()
                 val wantFollow = followSong
                 current.onSaved(saved)
                 container.store.update { st ->
@@ -139,7 +144,6 @@ fun WallpaperDraftHost(modifier: Modifier = Modifier) {
                         },
                     )
                 }
-                applied = true
                 AeroSounds.playSuccess()
                 WallpaperDrafts.hideDialog()
             } catch (e: CancellationException) {
@@ -153,53 +157,31 @@ fun WallpaperDraftHost(modifier: Modifier = Modifier) {
         }
     }
 
-    if (open) {
-        VideoCutDialog(
-            durationMs = current.durationMs,
-            previewUri = current.streamUrl ?: Uri.fromFile(current.file).toString(),
-            progress = progress,
-            busy = saving,
-            error = cutError,
-            hint = current.hint,
-            initialFollowSong = followSong,
-            initialFitWhole = fitWhole,
-            onOptionsChanged = { follow, fit -> followSong = follow; fitWhole = fit },
-            onUsePart = { from, to -> keep(from to to) },
-            onUseWhole = { keep(null) },
-            onCancel = { WallpaperDrafts.hideDialog() },
-        )
-    } else {
-        val accent = MaterialTheme.colorScheme.primary
-        Row(
-            modifier = modifier
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .clip(RoundedCornerShape(50))
-                .background(Color(0xE00C1829))
-                .border(1.dp, accent.copy(alpha = 0.65f), RoundedCornerShape(50))
-                .clickable { cutError = null; AeroSounds.play(AeroSounds.Kind.Tap); WallpaperDrafts.openDialog() }
-                .padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(
-                Modifier.size(28.dp).clip(CircleShape).background(accent),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(AppIcons.Play, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-            }
-            Text(
-                if (applied) "Edit cut" else "Resume preview",
-                color = Color.White,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            IconButton(
-                onClick = { applied = false; WallpaperDrafts.discard() },
-                modifier = Modifier.size(28.dp),
-            ) {
-                Icon(AppIcons.Close, contentDescription = "Dismiss preview", tint = Color.White.copy(alpha = 0.78f), modifier = Modifier.size(16.dp))
-            }
-        }
-    }
+    // Keep the ExoPlayer composition mounted while minimized. The editor becomes a small floating
+    // video window, so the user can still see, pause, resume, or reopen it on any app page.
+    VideoCutDialog(
+        durationMs = current.durationMs,
+        previewUri = current.streamUrl ?: Uri.fromFile(current.file).toString(),
+        modifier = modifier,
+        visible = open,
+        progress = progress,
+        busy = saving,
+        error = cutError,
+        hint = current.hint,
+        initialFollowSong = followSong,
+        initialFitWhole = fitWhole,
+        initialVolume = volume,
+        initialSpeed = speed,
+        onOptionsChanged = { follow, fit, nextVolume, nextSpeed ->
+            followSong = follow
+            fitWhole = fit
+            volume = nextVolume
+            speed = nextSpeed
+        },
+        onUsePart = { from, to -> keep(from to to) },
+        onUseWhole = { keep(null) },
+        onCancel = { WallpaperDrafts.hideDialog() },
+        onResume = { cutError = null; AeroSounds.play(AeroSounds.Kind.Tap); WallpaperDrafts.openDialog() },
+        onDismissPreview = { WallpaperDrafts.discard() },
+    )
 }

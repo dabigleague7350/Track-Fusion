@@ -38,9 +38,24 @@ class GameBalanceTest {
     }
 
     @Test
-    fun `holds are kept before ordinary notes`() {
-        val holds = song.holdMs.count { it > 0 }
-        (0..3).forEach { level -> assertEquals(holds, GameBalance.chart(song, level).holdMs.count { it > 0 }) }
+    fun `detected holds survive and sparse charts gain extra holds`() {
+        (0..3).forEach { level ->
+            val chart = GameBalance.chart(song, level)
+            val byTime = chart.timesMs.withIndex().associate { it.value to it.index }
+            song.timesMs.indices.filter { song.holdMs[it] > 0 }.forEach { sourceIndex ->
+                byTime[song.timesMs[sourceIndex]]?.let { resultIndex ->
+                    assertTrue("detected hold at ${song.timesMs[sourceIndex]} was lost", chart.holdMs[resultIndex] > 0)
+                }
+            }
+            assertTrue("level $level should add holds to sparse charts", chart.holdMs.count { it > 0 } > 0)
+        }
+    }
+
+    @Test
+    fun `hold notes can be disabled without changing the chart`() {
+        val chart = GameBalance.chart(song, 2, noHolds = true)
+        assertTrue(chart.holdMs.all { it == 0 })
+        assertEquals(GameBalance.chart(song, 2).timesMs.toList(), chart.timesMs.toList())
     }
 
     @Test

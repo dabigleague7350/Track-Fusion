@@ -68,8 +68,10 @@ fun TabBarSettings(modifier: Modifier = Modifier) {
     val lineIndex = shown.indexOf(null)
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val accent = MaterialTheme.colorScheme.primary
-    val cardBg = if (dark) Color(0x52101E32) else Color(0x78FFFFFF)
-    val cardBorder = if (dark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.72f)
+    // This editor is a dense reorder/control list: opaque surfaces make each row readable
+    // regardless of the live wallpaper underneath (the old frosted glass let scenery compete).
+    val cardBg = if (dark) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface
+    val cardBorder = if (dark) MaterialTheme.colorScheme.outline.copy(alpha = 0.32f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.70f)
     val ink = if (dark) Color.White else Color(0xFF102033)
 
     SettingAnchor("tabs.bar") {

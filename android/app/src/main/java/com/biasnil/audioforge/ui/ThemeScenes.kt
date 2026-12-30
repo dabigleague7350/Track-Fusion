@@ -98,6 +98,9 @@ fun ClassicVinylBackground(
         val h = size.height
         val t = if (animated) clock.value else 0.1f
         drawRect(page)
+        // Classic used to be the one full background that ignored the shared daylight cycle.
+        // Give it the same sky, horizon and sun/moon lighting while keeping the vinyl artwork legible.
+        daylight(light)
         // a faint wash of the accent from the top corner, so the page is not a flat sheet
         val glow = Offset(w * 0.15f, -h * 0.02f)
         drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = if (light) 0.22f else 0.26f), Color.Transparent), center = glow, radius = w * 1.15f), radius = w * 1.15f, center = glow)

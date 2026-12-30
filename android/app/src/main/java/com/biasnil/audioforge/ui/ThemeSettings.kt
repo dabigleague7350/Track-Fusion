@@ -183,7 +183,7 @@ fun ThemeSettings() {
                     settings.ecoLook == (pack.look == 3)
                 Column(
                     modifier = Modifier
-                        .width(104.dp)
+                        .width(124.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(Color(pack.accent), Color.Black, 0.45f), androidx.compose.ui.graphics.lerp(Color(pack.second), Color.Black, 0.7f))))
                         .aeroGloss(18.dp, strength = 0.7f)
@@ -214,11 +214,17 @@ fun ThemeSettings() {
                         Box(Modifier.size(14.dp).clip(CircleShape).background(Color(pack.second).copy(alpha = 0.9f)))
                         Box(Modifier.size(14.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.85f)))
                     }
-                    Text(pack.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                    Text(pack.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(
+                        pack.description,
+                        color = Color.White.copy(alpha = 0.76f),
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        maxLines = 2,
+                    )
                 }
             }
         }
-        // Description removed.
     }
 }
 
@@ -235,20 +241,28 @@ private fun ThemeGroupLabel(text: String) {
     )
 }
 
-/** The six packs: accent, second colour for the preview, the look behind the library, and the window. */
-internal class ThemePack(val name: String, val accent: Int, val second: Int, val look: Int, val extraLook: Int, val pureBlack: Boolean)
+/** The theme packs: accent, preview colour, matching library look, and supporting description. */
+internal class ThemePack(
+    val name: String,
+    val accent: Int,
+    val second: Int,
+    val look: Int,
+    val extraLook: Int,
+    val pureBlack: Boolean,
+    val description: String,
+)
 
 internal val THEME_PACKS = listOf(
     // One pack per look, each with that look's own accent, so a pack never paints one scene in another's colour.
-    ThemePack("Aero", 0xFF5FD9F0.toInt(), 0xFF63D2FF.toInt(), look = 1, extraLook = 0, pureBlack = true),
-    ThemePack("Aurora", 0xFF4FD6C8.toInt(), 0xFFB48CFF.toInt(), look = 1, extraLook = 1, pureBlack = false),
-    ThemePack("Metro", 0xFFE8368F.toInt(), 0xFFFFC2DE.toInt(), look = 1, extraLook = 2, pureBlack = true),
-    ThemePack("Dark Aero", 0xFF3AA0FF.toInt(), 0xFFC0C8D8.toInt(), look = 1, extraLook = 3, pureBlack = true),
-    ThemePack("Technozen", 0xFF9BE03A.toInt(), 0xFFF2FFD6.toInt(), look = 1, extraLook = 4, pureBlack = false),
-    ThemePack("Cosmos", 0xFFB07CFF.toInt(), 0xFF5CE1E6.toInt(), look = 1, extraLook = 6, pureBlack = true),
-    ThemePack("Synthwave", 0xFFFF3D9A.toInt(), 0xFF3DE3FF.toInt(), look = 1, extraLook = 7, pureBlack = true),
-    ThemePack("Aqua", 0xFF2FD3E6.toInt(), 0xFFB5F3FA.toInt(), look = 2, extraLook = 0, pureBlack = true),
-    ThemePack("Eco", 0xFF8DE04B.toInt(), 0xFFD9F5B0.toInt(), look = 3, extraLook = 0, pureBlack = false),
+    ThemePack("Aero", 0xFF5FD9F0.toInt(), 0xFF63D2FF.toInt(), look = 1, extraLook = 0, pureBlack = true, description = "Clear glass and open sky"),
+    ThemePack("Aurora", 0xFF4FD6C8.toInt(), 0xFFB48CFF.toInt(), look = 1, extraLook = 1, pureBlack = false, description = "Mint and violet light ribbons"),
+    ThemePack("Metro", 0xFFE8368F.toInt(), 0xFFFFC2DE.toInt(), look = 1, extraLook = 2, pureBlack = true, description = "Bold tiles and city colour"),
+    ThemePack("Dark Aero", 0xFF3AA0FF.toInt(), 0xFFC0C8D8.toInt(), look = 1, extraLook = 3, pureBlack = true, description = "Midnight chrome and cyan"),
+    ThemePack("Technozen", 0xFF9BE03A.toInt(), 0xFFF2FFD6.toInt(), look = 1, extraLook = 4, pureBlack = false, description = "Lime crystal and calm geometry"),
+    ThemePack("Cosmos", 0xFFB07CFF.toInt(), 0xFF5CE1E6.toInt(), look = 1, extraLook = 6, pureBlack = true, description = "Nebula glow and star dust"),
+    ThemePack("Synthwave", 0xFFFF3D9A.toInt(), 0xFF3DE3FF.toInt(), look = 1, extraLook = 7, pureBlack = true, description = "Neon dusk and retro glow"),
+    ThemePack("Aqua", 0xFF2FD3E6.toInt(), 0xFFB5F3FA.toInt(), look = 2, extraLook = 0, pureBlack = true, description = "Water caustics and clear blue"),
+    ThemePack("Eco", 0xFF8DE04B.toInt(), 0xFFD9F5B0.toInt(), look = 3, extraLook = 0, pureBlack = false, description = "Botanical greens and soft light"),
 )
 
 /** The accent the current look brings with it (what the app uses before any colour is chosen). */

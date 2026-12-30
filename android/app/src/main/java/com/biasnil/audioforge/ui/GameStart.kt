@@ -281,6 +281,18 @@ fun GameStartScreen(
                 )
             }
 
+            Column(card, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Gameplay", color = white, fontWeight = FontWeight.SemiBold)
+                ScreenToggle(
+                    "Hold notes",
+                    "Keep long bubbles and tiles in the chart. Turn this off for tap-only runs.",
+                    !GameOptions.noHolds,
+                    white,
+                    soft,
+                    accent,
+                ) { enabled -> GameOptions.setNoHolds(context, !enabled) }
+            }
+
             // Timing.
             Column(card, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 var sync by remember(settings.beatSyncMs) { mutableFloatStateOf(settings.beatSyncMs.toFloat()) }

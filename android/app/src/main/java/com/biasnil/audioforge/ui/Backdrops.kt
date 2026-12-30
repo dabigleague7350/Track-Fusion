@@ -609,11 +609,6 @@ fun EcoBackground(
         Modifier.fillMaxSize().drawWithCache {
             val w = size.width
             val h = size.height
-            val unitCloudBrush = Brush.radialGradient(
-                listOf(Color.White, Color.Transparent),
-                center = Offset.Zero,
-                radius = 1f,
-            )
             val fgHillColours = listOf(
                 listOf(Color(0xFF58B94B), Color(0xFF2F9347)),
                 listOf(Color(0xFF3AA043), Color(0xFF1C6B34)),
@@ -695,23 +690,47 @@ fun EcoBackground(
                 }
             }
         }
-        // Soft wide wispy clouds drifting smoothly across the upper sky.
+        // Layered, elongated cloud banks: broad soft bases with offset cumulus crowns and a
+        // gently shaded underside. This avoids the old three-perfect-circles / cartoon-puff look.
         clouds.forEach { cloud ->
             val r = cloud.size.dp.toPx()
             val span = w + r * 8f
-            val x = ((cloud.phase + t * 0.42f) % 1f) * span - r * 4f
+            val x = ((cloud.phase + t * 0.22f) % 1f) * span - r * 4f
             val y = cloud.y * h
-            val softAlpha = cloud.alpha * 0.55f
-            arrayOf(
-                Triple(x - r * 1.35f, y + r * 0.05f, r * 1.25f),
-                Triple(x, y - r * 0.08f, r * 1.75f),
-                Triple(x + r * 1.40f, y + r * 0.06f, r * 1.15f),
-            ).forEach { (px, py, pr) ->
-                translate(px, py) {
-                    scale(pr, pr * 0.24f, pivot = Offset.Zero) {
-                        drawCircle(unitCloudBrush, radius = 1f, center = Offset.Zero, alpha = softAlpha)
-                    }
-                }
+            val softAlpha = cloud.alpha * 0.62f
+            val cloudWhite = if (light) Color(0xFFFFFEFA) else Color(0xFFE6F2FF)
+            val cloudShade = if (light) Color(0xFFB8D0D4) else Color(0xFF7892B4)
+            drawOval(
+                brush = Brush.verticalGradient(
+                    0f to cloudWhite.copy(alpha = softAlpha * 0.64f),
+                    0.58f to cloudWhite.copy(alpha = softAlpha * 0.82f),
+                    1f to cloudShade.copy(alpha = softAlpha * 0.42f),
+                ),
+                topLeft = Offset(x - r * 2.45f, y - r * 0.16f),
+                size = Size(r * 4.9f, r * 0.78f),
+            )
+            val crowns = listOf(
+                Triple(-1.55f, 0.04f, 0.92f),
+                Triple(-0.72f, -0.34f, 1.14f),
+                Triple(0.08f, -0.45f, 1.34f),
+                Triple(0.91f, -0.25f, 1.02f),
+                Triple(1.63f, 0.02f, 0.72f),
+            )
+            crowns.forEachIndexed { puffIndex, (dx, dy, scale) ->
+                val pr = r * scale
+                val center = Offset(x + dx * r, y + dy * r)
+                val opacity = softAlpha * (0.82f - puffIndex * 0.055f)
+                drawOval(
+                    brush = Brush.radialGradient(
+                        0f to cloudWhite.copy(alpha = opacity),
+                        0.62f to cloudWhite.copy(alpha = opacity * 0.74f),
+                        1f to Color.Transparent,
+                        center = center,
+                        radius = pr * 1.42f,
+                    ),
+                    topLeft = Offset(center.x - pr * 1.14f, center.y - pr * 0.62f),
+                    size = Size(pr * 2.28f, pr * 1.24f),
+                )
             }
         }
         // Turbines stand on the far ridge: tapered towers, nacelles, curved aerofoil blades.

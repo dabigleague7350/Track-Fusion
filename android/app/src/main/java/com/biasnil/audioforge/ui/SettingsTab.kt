@@ -1014,7 +1014,6 @@ private fun SmartSettings() {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 16.dp),
     )
-    // Description removed.
 }
 
 /**
@@ -1100,8 +1099,7 @@ private fun WallpaperSettings() {
             // The size applies to the cover and the visualizer too, so it works with the live wallpaper off as well.
             modifier = Modifier.padding(horizontal = 16.dp),
         )
-        // Description removed.
-    }
+        }
 }
 
 /**
@@ -1183,7 +1181,7 @@ internal fun SettingsSwitchRow(
     label: String,
     checked: Boolean,
     enabled: Boolean = true,
-    /** A longer explanation. Descriptions are switched off, so it isn't drawn. */
+    /** Optional supporting explanation shown below the setting label. */
     info: String? = null,
     /** One short line under the label, e.g. why the switch is unavailable. */
     note: String? = null,
@@ -1203,7 +1201,22 @@ internal fun SettingsSwitchRow(
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.55f))
-            // Descriptions/notes hidden for a clean interface.
+            if (!info.isNullOrBlank()) {
+                NoDescription(
+                    info,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                )
+            }
+            if (!note.isNullOrBlank()) {
+                NoDescription(
+                    note,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    maxLines = 2,
+                )
+            }
         }
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }

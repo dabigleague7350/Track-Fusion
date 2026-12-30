@@ -100,10 +100,10 @@ private const val NOVA_MS = 7000L
  * spoke and reaches the ring on its note. The angles never ask for more than a thumb can sweep in the time between
  * two notes. Notes in a fast passage form a sweep: small bubbles on neighbouring angles, tighter on Hard.
  */
-private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, density: Int, seed: Int): OrbitPlan {
+private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, density: Int, seed: Int, noHolds: Boolean): OrbitPlan {
     val level = difficulty.coerceIn(0, 3)
     val song = NoteMap.pickForFlow(notes, focus, density)
-    val picked = GameBalance.chart(song, level)
+    val picked = GameBalance.chart(song, level, noHolds = noHolds)
     val maxJump = when (level) { 0 -> 1.2f; 1 -> 2.0f; 3 -> 3.4f; else -> 2.9f }
     val rng = Random(seed)
     val times = ArrayList<Long>()
@@ -232,6 +232,8 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
     val accent = rememberStageAccent(track)
     val playable = track != null && !track.isRadio && track.durationMs >= 20_000L
 
+    LaunchedEffect(Unit) { GameOptions.ensureLoaded(context) }
+
     var notes by remember(track?.uri) { mutableStateOf(track?.let { NoteMap.cached(it.uri) }) }
     var analysisFinished by remember(track?.uri) { mutableStateOf(!playable || track?.let { NoteMap.cached(it.uri) } != null) }
     LaunchedEffect(track?.uri, playable) {
@@ -243,8 +245,10 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
         NoteMap.get(context, MinigamePreview.URI)
     }
     // The plan is only rebuilt when something it depends on changes (and is cheap: it never touches the audio).
-    val plan = remember(notes, track?.uri, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity) {
-        notes?.let { buildOrbitPlan(it, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, track?.uri.hashCode()) }
+    val plan = remember(notes, track?.uri, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, GameOptions.noHolds) {
+        notes?.let {
+            buildOrbitPlan(it, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, track?.uri.hashCode(), GameOptions.noHolds)
+        }
     }
 
     var phase by remember { mutableIntStateOf(0) } // 0 ready, 1 playing, 2 result
@@ -290,7 +294,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
         val p = plan ?: return
         if (p.times.isEmpty()) return
         result = null
-        run = OrbitRun(p, track?.title.orEmpty(), RunRules(settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity))
+        run = OrbitRun(p, track?.title.orEmpty(), RunRules(settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, GameOptions.noHolds))
         phase = 1
         paused = false
         intro = false

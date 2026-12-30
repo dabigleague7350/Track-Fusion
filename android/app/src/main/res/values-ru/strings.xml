@@ -146,7 +146,6 @@
     <string name="folders_added">Добавленные папки</string>
     <string name="folders_none">Папки не добавлены.</string>
     <string name="folders_add">Добавить папку</string>
-    <string name="folders_explanation"></string>
     <string name="folders_internal_storage">Внутренняя память</string>
     <string name="playlist_name_hint">Введите название плейлиста</string>
     <string name="playlist_add_tracks">Добавить треки</string>
@@ -173,10 +172,7 @@
     <string name="error_cannot_play">Не удалось воспроизвести %1$s</string>
     <string name="eq_preset_custom">Пользовательский</string>
     <string name="eq_post_gain">Усиление после эквалайзера</string>
-    <string name="eq_post_gain_explanation"></string>
-    <string name="settings_replaygain_explanation"></string>
     <string name="settings_crossfade_duration">Длительность кроссфейда: %1$d с</string>
-    <string name="settings_lyrics_explanation"></string>
     <string name="settings_musixmatch_key_hint">API-ключ Musixmatch (необязательно)</string>
     <string name="settings_musixmatch_key_clear">Удалить ключ</string>
     <string name="show_lyrics">Тексты</string>
@@ -186,7 +182,6 @@
     <string name="tags_add_field">+ Добавить поле</string>
     <string name="tags_add_field_filter">Фильтр полей</string>
     <string name="tags_remove_field">Удалить поле</string>
-    <string name="tags_hint"></string>
     <string name="tags_folder_access_title">Разрешить редактирование в этой папке</string>
     <string name="tags_folder_access_text">Эта папка была добавлена до появления поддержки редактирования тегов в Track Fusion, поэтому есть только разрешение на чтение. На следующем экране выберите ту же папку ещё раз и нажмите «Использовать эту папку», чтобы разрешить сохранение тегов в её файлах. Это требуется только один раз для каждой папки.</string>
     <string name="tags_folder_access_continue">Продолжить</string>
@@ -199,7 +194,6 @@
     <string name="cover_change">Изменить обложку</string>
     <string name="cover_changed">Обложка обновлена.</string>
     <string name="cover_error_image">Не удалось прочитать это изображение.</string>
-    <string name="wallpaper_global_explanation"></string>
     <string name="wallpaper_choose_video">Выбрать видео</string>
     <string name="wallpaper_clear">Очистить</string>
     <string name="wallpaper_per_song">Обои для песен</string>
@@ -218,7 +212,6 @@
 
     
     <string name="folders_phone_folders">Папки в медиатеке телефона</string>
-    <string name="folders_phone_folders_explanation"></string>
     <string name="folders_phone_folders_none">В медиатеке телефона пока не найдено песен.</string>
     <string name="folder_hide">Скрыть папку «%1$s»</string>
     <string name="folder_hidden">Папка «%1$s» скрыта. Её можно снова показать на вкладке «Папки».</string>
@@ -335,7 +328,6 @@
     <string name="lyrics_reset">Сбросить</string>
     <string name="visualizer">Визуализатор</string>
     <string name="settings_lyrics_lock_screen">Тексты на экране блокировки и в Android Auto</string>
-    <string name="settings_lyrics_lock_screen_explanation"></string>
     <string name="auto_nothing_playing">Ничего не играет</string>
     <string name="error_skipped">Не удалось воспроизвести «%1$s» — пропущено.</string>
     <string name="duplicates_find">Найти дубликаты</string>
@@ -357,7 +349,6 @@
     <string name="genre_some_done">Жанры определены для песен: %1$d из %2$d</string>
     <string name="genre_detected">Определено: %1$s</string>
     <string name="tags_fill_genre">Заполнить жанр по анализу</string>
-    <string name="visualizer_explanation"></string>
     <string name="visualizer_classic_bars">Классические полосы</string>
     <string name="visualizer_spectrum">Спектр</string>
     <string name="visualizer_neon_bars">Неоновые полосы</string>
@@ -369,7 +360,6 @@
     <string name="visualizer_geometric">Геометрический</string>
     <string name="visualizer_disc">Вращающаяся пластинка</string>
     <string name="custom_media">Собственный GIF или видео</string>
-    <string name="custom_media_explanation"></string>
     <string name="custom_media_global">Для всех песен</string>
     <string name="custom_media_choose">Выбрать GIF или видео</string>
     <string name="custom_media_add">Добавить выбранным песням</string>
@@ -383,7 +373,6 @@
     <string name="podcast_mark_played">Отметить как прослушанное</string>
     <string name="podcast_mark_unplayed">Отметить как непрослушанное</string>
     <string name="folder_podcast">Подкаст</string>
-    <string name="folders_podcast_explanation"></string>
     <string name="widgets_settings_row">Виджеты главного экрана</string>
     <string name="widgets_intro">Добавьте плеер на главный экран. Все стили бесплатны, а в каждом примере показана текущая песня.</string>
     <string name="widgets_background">Фон</string>
@@ -393,9 +382,6 @@
     <string name="widgets_background_hint"></string>
     <string name="widgets_add">Добавить</string>
     <string name="widgets_pin_unsupported">Главный экран не позволяет приложениям добавлять виджеты. Нажмите и удерживайте пустое место, выберите «Виджеты» и найдите Track Fusion.</string>
-
-    
-    <string name="settings_resume_long_explanation"></string>
     <string name="eq_preset_rock">Рок</string>
     <string name="eq_preset_pop">Поп</string>
     <string name="eq_preset_jazz">Джаз</string>
@@ -415,7 +401,6 @@
     <string name="update_up_to_date">Обновлено</string>
     <string name="update_failed">Не удалось проверить обновления</string>
     <string name="update_auto">Проверять обновления автоматически</string>
-    <string name="update_auto_explanation"></string>
     <string name="report_describe">Опишите проблему:</string>
     <string name="email_copied">Адрес электронной почты скопирован</string>
     <string name="no_browser">Нет приложения, которое может открыть эту ссылку.</string>
@@ -490,7 +475,6 @@
     <string name="radio_directory_note">Станции берутся из Radio Browser (radio-browser.info), каталога, поддерживаемого сообществом. Воспроизведение начнётся только после выбора станции.</string>
     <string name="stats_radio">Радио: %1$s</string>
     <string name="effects_surround">Объёмный звук 3D</string>
-    <string name="effects_surround_explanation"></string>
     <string name="effects_room">Комната</string>
     <string name="effects_hall">Зал</string>
     <string name="effects_stadium">Стадион</string>
@@ -506,18 +490,15 @@
     <string name="effects_plate">Пластина</string>
     <string name="effects_mix">Микс</string>
     <string name="effects_android_spatial">Пространственный звук Android</string>
-    <string name="effects_android_spatial_explanation"></string>
     <string name="effects_android_spatial_off_in_system">Пространственное аудио отключено в настройках телефона. Сначала включите его там (обычно в настройках звука или Bluetooth наушников).</string>
     <string name="effects_reset">Сбросить эффекты</string>
     <string name="headphones_correction">Коррекция наушников</string>
-    <string name="headphones_correction_explanation"></string>
     <string name="headphones_choose">Выберите наушники</string>
     <string name="headphones_search_hint">Поиск, например Sony WH-1000XM4</string>
     <string name="headphones_none_found">Подходящие наушники не найдены. Попробуйте сократить запрос, например оставить только марку.</string>
     <string name="headphones_more_results">Показаны первые 200 результатов. Введите больше букв названия, чтобы сузить поиск.</string>
     <string name="headphones_turn_off">Выключить</string>
     <string name="device_sound">Отдельный эквалайзер для каждого устройства</string>
-    <string name="device_sound_explanation"></string>
     <string name="device_sound_now">Воспроизводится через: %1$s</string>
     <string name="device_sound_eq_on">Эквалайзер включён</string>
     <string name="device_sound_eq_off">Эквалайзер выключен</string>
@@ -530,17 +511,13 @@
     <string name="tone_section">Басы и громкость</string>
     <string name="tone_bass">Басы</string>
     <string name="tone_loudness">Тонкомпенсация</string>
-    <string name="tone_loudness_explanation"></string>
     <string name="tone_limiter">Лимитер</string>
     <string name="tone_limiter_explanation" formatted="false">Плавно снижает громкие пики вместо треска при громкости выше 100%, усилении басов и эффектах.</string>
     <string name="karaoke">Караоке</string>
-    <string name="karaoke_explanation"></string>
     <string name="karaoke_voice">Убрать голос</string>
     <string name="karaoke_key">Тональность</string>
-    <string name="karaoke_key_explanation"></string>
     <string name="listening">Прослушивание</string>
     <string name="listening_mono">Моно</string>
-    <string name="listening_mono_explanation"></string>
     <string name="listening_balance">Баланс</string>
     <string name="listening_balance_left">Л %1$d%%</string>
     <string name="listening_balance_right">П %1$d%%</string>
@@ -548,37 +525,22 @@
     <string name="listening_skip_silence">Пропускать тишину</string>
     <string name="usb_dac">USB ЦАП</string>
     <string name="usb_bit_perfect">Побитовый вывод</string>
-    <string name="usb_bit_perfect_explanation"></string>
     <string name="usb_bit_perfect_no_device">Подключите USB-ЦАП с поддержкой побитового вывода.</string>
     <string name="usb_bit_perfect_blocked">Установите скорость 1× и тон караоке 0, чтобы использовать этот режим.</string>
     <string name="usb_bit_perfect_unsupported">Ваш ЦАП не поддерживает побитовое воспроизведение этого формата (%1$s кГц), поэтому песня будет воспроизводиться обычно.</string>
     <string name="usb_bit_perfect_active">Побитовый режим: %1$s кГц, 16 бит, без изменений.</string>
     <string name="skip_silence_podcasts">Подкасты</string>
-    <string name="skip_silence_podcasts_explanation"></string>
     <string name="skip_silence_songs">Песни</string>
-    <string name="skip_silence_songs_explanation"></string>
-    <string name="settings_appearance_summary"></string>
-    <string name="settings_playback_summary"></string>
-    <string name="settings_smart_summary"></string>
-    <string name="settings_visualizer_summary"></string>
-    <string name="settings_wallpaper_summary"></string>
-    <string name="settings_lyrics_summary"></string>
-    <string name="settings_library_summary"></string>
-    <string name="settings_tabs_summary"></string>
-    <string name="settings_about_summary"></string>
     <string name="tabbar_section">Панель вкладок</string>
-    <string name="tabbar_explanation"></string>
     <string name="tabbar_in_bar">На панели (до %1$d)</string>
     <string name="tabbar_in_more">В разделе «Ещё»</string>
     <string name="tabbar_drag">Перетащите, чтобы переместить</string>
     <string name="tabbar_add">Добавить на панель вкладок</string>
     <string name="tabbar_remove">Переместить в раздел «Ещё»</string>
     <string name="theme_pure_black">Чистый чёрный</string>
-    <string name="theme_pure_black_explanation"></string>
     <string name="theme_colours">Цвета</string>
     <string name="theme_colours_app">Синий Track Fusion</string>
     <string name="theme_colours_material_you">Цвета Material You</string>
-    <string name="theme_colours_material_you_explanation"></string>
     <string name="theme_colours_custom">Свой цвет (выберите ниже)</string>
     <string name="theme_colour_number">Цвет %1$d</string>
     <string name="theme_accent_transparent">Прозрачный</string>
@@ -600,7 +562,6 @@
     <string name="audiobook_no_bookmarks">Закладок пока нет. Нажмите кнопку закладки на экране «Сейчас играет», чтобы сохранить позицию.</string>
     <string name="audiobook_delete_bookmark">Удалить закладку</string>
     <string name="folder_audiobook">Аудиокнига</string>
-    <string name="folders_audiobook_explanation"></string>
     <string name="autofill_find">Найти недостающую информацию</string>
     <string name="autofill_searching">Идёт поиск…</string>
     <string name="autofill_filled">Заполнено пустых полей: %1$d (источник: %2$s). Проверьте их и нажмите «Сохранить».</string>
@@ -611,7 +572,6 @@
     <string name="autofill_use_cover">Использовать эту обложку</string>
     <string name="autofill_note">Отправляет название и исполнителя в Apple, затем в Deezer и MusicBrainz, если Apple ничего не нашла (каждый сервис можно отключить в Настройки &gt; Библиотека &gt; Музыкальные сервисы). Сначала очищает имена вроде «Исполнитель — Название (Lyrics)», затем исправляет название и исполнителя. Изменения можно проверить перед сохранением.</string>
     <string name="covers_find">Найти недостающие обложки</string>
-    <string name="covers_find_explanation"></string>
     <string name="covers_progress">Проверено альбомов и песен: %1$d из %2$d · найдено обложек: %3$d</string>
 
     
@@ -646,7 +606,6 @@
     <string name="editor_cut">Вырезать</string>
     <string name="editor_undo">Отменить</string>
     <string name="editor_volume">Громкость</string>
-    <string name="editor_volume_explanation"></string>
     <string name="editor_normalize">Нормализовать</string>
     <string name="editor_save">Сохранить…</string>
     <string name="editor_saving">Сохранение…</string>
@@ -661,7 +620,6 @@
     <string name="editor_no_lyrics">Текст песни не найден.</string>
     <string name="editor_back_5">Назад на 5 секунд</string>
     <string name="editor_shift_all">Все:</string>
-    <string name="editor_lyric_explanation"></string>
     <string name="editor_set_now">Установить на сейчас</string>
     <string name="editor_lyrics_save">Сохранить</string>
     <string name="editor_lyrics_saved">Сохранено. Track Fusion использует новую синхронизацию для этой песни.</string>
@@ -731,7 +689,6 @@
     <string name="chart_podcast_no_feed">У этого шоу нет общедоступной ленты, поэтому его нельзя добавить сюда.</string>
     <string name="podcast_top">Лучшие подкасты</string>
     <string name="settings_downloads">Загрузка по ссылке</string>
-    <string name="settings_downloads_summary"></string>
     <string name="settings_search_hint">Поиск в настройках</string>
     <string name="settings_search_clear">Очистить поиск</string>
     <string name="settings_search_none">Настройки по запросу «%1$s» не найдены. Попробуйте более простое слово.</string>
@@ -739,13 +696,11 @@
     <string name="settings_wallpaper_size_title">Размер изображения</string>
     <string name="downloads_smart_titles">Умное распознавание названия</string>
     <string name="downloads_smart_titles_summary">Очищает названия песен из ссылок</string>
-    <string name="downloads_smart_titles_example"></string>
     <string name="downloads_title_order">Что является именем исполнителя</string>
     <string name="downloads_order_automatic">Автоматически (рекомендуется)</string>
     <string name="downloads_order_artist_first">Сначала исполнитель: «Исполнитель — Название»</string>
     <string name="downloads_order_title_first">Сначала название: «Название — Исполнитель»</string>
     <string name="downloads_phrases">Фразы для удаления</string>
-    <string name="downloads_phrases_note"></string>
     <string name="downloads_phrase_add_hint">Добавить свою фразу</string>
     <string name="downloads_phrase_add">Добавить</string>
     <string name="downloads_phrase_exists">Уже в списке</string>
@@ -755,7 +710,6 @@
     <string name="autofill_fixed_filled">Название и исполнитель исправлены, заполнено пустых полей: %1$d (источник: %2$s). Проверьте и нажмите «Сохранить».</string>
     <string name="autofill_fixed_not_found">Название и исполнитель очищены, но песня не найдена в Apple, Deezer или MusicBrainz. Проверьте их и нажмите «Сохранить».</string>
     <string name="cleanup_title">Очистить названия песен</string>
-    <string name="cleanup_note"></string>
     <string name="cleanup_none">Все названия песен уже приведены в порядок.</string>
     <string name="cleanup_progress">Исправление %1$d из %2$d…</string>
     <string name="cleanup_some_failed">Исправлено: %1$d; не удалось изменить: %2$d.</string>
@@ -766,12 +720,9 @@
     <string name="cleanup_field_artist">Исполнитель</string>
     <string name="cleanup_swap">Поменять местами название и исполнителя</string>
     <string name="length_skip">Не добавлять очень короткие и очень длинные файлы</string>
-    <string name="length_skip_explanation"></string>
     <string name="length_page_title">Исключено по длительности</string>
-    <string name="length_page_note"></string>
     <string name="length_add">Добавить</string>
     <string name="settings_extras">Аркада и инструменты</string>
-    <string name="settings_extras_summary"></string>
     <string name="extras_rare_girl">Секретное появление Vocal-synth</string>
     <string name="extras_beat_hud">Панель очков</string>
     <string name="extras_beat_judgement">Оценки попаданий (300, 100, 50, промах)</string>

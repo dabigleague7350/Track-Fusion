@@ -102,9 +102,8 @@ fun albumArtist(group: TrackGroup): String? {
     if (ranked.size == 1) return top.first
     val runnerUp = ranked[1]
     val totalTracks = group.tracks.size.coerceAtLeast(1)
-    if (ranked.size == 2) return "${top.first} & ${runnerUp.first}"
     val othersHelped = runnerUp.second >= 2 || (runnerUp.second.toFloat() / totalTracks) >= 0.34f
-    return if (othersHelped) "${top.first}, ${runnerUp.first} & others" else top.first
+    return if (othersHelped) "${top.first} and others" else top.first
 }
 
 /** How many different albums an artist's tracks come from. */

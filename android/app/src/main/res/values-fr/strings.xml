@@ -43,7 +43,6 @@
     <string name="folders_added">Dossiers ajoutés</string>
     <string name="folders_none">Aucun dossier ajouté.</string>
     <string name="folders_add">Ajouter un dossier</string>
-    <string name="folders_explanation"></string>
     <string name="folders_internal_storage">Stockage interne</string>
     <string name="remove">Retirer</string>
 
@@ -88,19 +87,16 @@
     <string name="eq_preset">Préréglage : %1$s</string>
     <string name="eq_preset_custom">Personnalisé</string>
     <string name="eq_post_gain">Gain final</string>
-    <string name="eq_post_gain_explanation"></string>
     <string name="eq_reset">Réinitialiser l\'égaliseur</string>
 
     
     <string name="settings_playback">Lecture</string>
     <string name="settings_replaygain">ReplayGain</string>
-    <string name="settings_replaygain_explanation"></string>
     <string name="settings_crossfade">Fondu enchaîné entre les pistes</string>
     <string name="settings_crossfade_duration">Durée du fondu : %1$d s</string>
 
     
     <string name="settings_lyrics">Paroles (Musixmatch)</string>
-    <string name="settings_lyrics_explanation"></string>
     <string name="settings_musixmatch_key_hint">Clé API Musixmatch (facultative)</string>
     <string name="settings_musixmatch_key_clear">Supprimer la clé</string>
     <string name="save">Enregistrer</string>
@@ -117,7 +113,6 @@
     <string name="tags_add_field">+ Ajouter un champ</string>
     <string name="tags_add_field_filter">Filtrer les champs</string>
     <string name="tags_remove_field">Retirer le champ</string>
-    <string name="tags_hint"></string>
     <string name="tags_folder_access_title">Autoriser la modification dans ce dossier</string>
     <string name="tags_folder_access_text">Ce dossier a été ajouté avant qu\'Track Fusion puisse modifier les balises, il n\'est donc autorisé qu\'en lecture. Dans l\'écran suivant, choisissez à nouveau le même dossier et appuyez sur « Utiliser ce dossier » pour autoriser l\'enregistrement des balises dans ses fichiers. Ce n\'est nécessaire qu\'une fois par dossier.</string>
     <string name="tags_folder_access_continue">Continuer</string>
@@ -134,7 +129,6 @@
 
     
     <string name="wallpaper_global">Fond d\'écran global</string>
-    <string name="wallpaper_global_explanation"></string>
     <string name="wallpaper_none">Aucun</string>
     <string name="wallpaper_choose_video">Choisir une vidéo</string>
     <string name="wallpaper_clear">Effacer</string>
@@ -156,7 +150,6 @@
     <string name="settings_wallpaper_size">Taille de la vidéo : %1$d %%</string>
     
     <string name="folders_phone_folders">Dossiers de la bibliothèque du téléphone</string>
-    <string name="folders_phone_folders_explanation"></string>
     <string name="folders_phone_folders_none">Aucun titre trouvé dans la bibliothèque du téléphone pour l\'instant.</string>
     <string name="folder_hide">Masquer le dossier « %1$s »</string>
     <string name="folder_hidden">Dossier « %1$s » masqué. Réaffichez-le dans l\'onglet Dossiers.</string>
@@ -338,7 +331,6 @@
     <string name="lyrics_reset">Réinitialiser</string>
     <string name="visualizer">Visualiseur</string>
     <string name="settings_lyrics_lock_screen">Paroles sur l\'écran de verrouillage et Android Auto</string>
-    <string name="settings_lyrics_lock_screen_explanation"></string>
     <string name="auto_nothing_playing">Aucune lecture</string>
     <string name="error_skipped">Impossible de lire « %1$s », titre ignoré.</string>
 
@@ -347,8 +339,6 @@
     <string name="duplicates_find">Trouver les doublons</string>
     <string name="duplicates_none">Aucun doublon. Chaque titre n\'est présent qu\'une fois.</string>
     <string name="duplicates_group">%1$s — %2$d copies</string>
-
-    <string name="settings_resume_long_explanation"></string>
 
     
     <string name="settings_language">Langue</string>
@@ -379,7 +369,6 @@
     <string name="update_up_to_date">À jour</string>
     <string name="update_failed">Impossible de vérifier les mises à jour</string>
     <string name="update_auto">Rechercher les mises à jour automatiquement</string>
-    <string name="update_auto_explanation"></string>
     <string name="report_describe">Décrivez le problème :</string>
     <string name="email_copied">Adresse e-mail copiée</string>
     <string name="no_browser">Aucune application ne peut ouvrir ce lien.</string>
@@ -413,7 +402,6 @@
 
     
     <string name="settings_visualizer">Visualiseur</string>
-    <string name="visualizer_explanation"></string>
     <string name="visualizer_classic_bars">Barres classiques</string>
     <string name="visualizer_spectrum">Spectre</string>
     <string name="visualizer_neon_bars">Barres néon</string>
@@ -425,7 +413,6 @@
     <string name="visualizer_geometric">Géométrique</string>
     <string name="visualizer_disc">Disque qui tourne</string>
     <string name="custom_media">Votre GIF ou vidéo</string>
-    <string name="custom_media_explanation"></string>
     <string name="custom_media_global">Pour tous les titres</string>
     <string name="custom_media_choose">Choisir un GIF ou une vidéo</string>
     <string name="custom_media_add">Ajouter pour des titres</string>
@@ -441,7 +428,6 @@
     <string name="podcast_mark_played">Marquer comme écouté</string>
     <string name="podcast_mark_unplayed">Marquer comme non écouté</string>
     <string name="folder_podcast">Podcast</string>
-    <string name="folders_podcast_explanation"></string>
     <plurals name="podcast_episode_count">
         <item quantity="one">%d épisode</item>
         <item quantity="many">%d épisodes</item>
@@ -561,7 +547,6 @@
     <string name="stats_radio">Radio : %1$s</string>
     <string name="effects">Effets</string>
     <string name="effects_surround">Surround 3D</string>
-    <string name="effects_surround_explanation"></string>
     <string name="effects_room">Pièce</string>
     <string name="effects_hall">Salle</string>
     <string name="effects_stadium">Stade</string>
@@ -575,18 +560,15 @@
     <string name="effects_plate">Plaque</string>
     <string name="effects_mix">Mélange</string>
     <string name="effects_android_spatial">Audio spatial d\'Android</string>
-    <string name="effects_android_spatial_explanation"></string>
     <string name="effects_android_spatial_off_in_system">L\'audio spatial est désactivé dans les paramètres du téléphone. Activez-le d\'abord (en général dans Son, ou dans les paramètres Bluetooth de votre casque).</string>
     <string name="effects_reset">Réinitialiser les effets</string>
     <string name="headphones_correction">Correction du casque</string>
-    <string name="headphones_correction_explanation"></string>
     <string name="headphones_choose">Choisir votre casque</string>
     <string name="headphones_search_hint">Rechercher, ex. Sony WH-1000XM4</string>
     <string name="headphones_none_found">Aucun casque trouvé. Essayez moins de mots, par exemple juste la marque.</string>
     <string name="headphones_more_results">Affichage des 200 premiers. Tapez plus du nom pour affiner.</string>
     <string name="headphones_turn_off">Désactiver</string>
     <string name="device_sound">Un égaliseur pour chaque appareil</string>
-    <string name="device_sound_explanation"></string>
     <string name="device_sound_now">Lecture sur : %1$s</string>
     <string name="device_sound_eq_on">Égaliseur activé</string>
     <string name="device_sound_eq_off">Égaliseur désactivé</string>
@@ -599,17 +581,13 @@
     <string name="tone_section">Basses et volume</string>
     <string name="tone_bass">Basses</string>
     <string name="tone_loudness">Loudness</string>
-    <string name="tone_loudness_explanation"></string>
     <string name="tone_limiter">Limiteur</string>
     <string name="tone_limiter_explanation" formatted="false">Atténue les pics forts en douceur au lieu de grésiller, pour un volume au-delà de 100 %, les basses et les effets.</string>
     <string name="karaoke">Karaoké</string>
-    <string name="karaoke_explanation"></string>
     <string name="karaoke_voice">Retirer</string>
     <string name="karaoke_key">Tonalité</string>
-    <string name="karaoke_key_explanation"></string>
     <string name="listening">Écoute</string>
     <string name="listening_mono">Mono</string>
-    <string name="listening_mono_explanation"></string>
     <string name="listening_balance">Balance</string>
     <string name="listening_balance_left">G %1$d%%</string>
     <string name="listening_balance_right">D %1$d%%</string>
@@ -617,37 +595,22 @@
     <string name="listening_skip_silence">Ignorer les silences</string>
     <string name="usb_dac">DAC USB</string>
     <string name="usb_bit_perfect">Sortie bit-perfect</string>
-    <string name="usb_bit_perfect_explanation"></string>
     <string name="usb_bit_perfect_no_device">Branchez un DAC USB compatible avec la sortie bit-perfect.</string>
     <string name="usb_bit_perfect_blocked">Réglez la vitesse sur 1× et la tonalité du karaoké sur 0 pour l\'utiliser.</string>
     <string name="usb_bit_perfect_unsupported">Votre DAC ne peut pas lire ce format (%1$s kHz) en bit-perfect : lecture normale.</string>
     <string name="usb_bit_perfect_active">Bit-perfect : %1$s kHz, 16 bits, intact.</string>
     <string name="skip_silence_podcasts">Podcasts</string>
-    <string name="skip_silence_podcasts_explanation"></string>
     <string name="skip_silence_songs">Morceaux</string>
-    <string name="skip_silence_songs_explanation"></string>
-    <string name="settings_appearance_summary"></string>
-    <string name="settings_playback_summary"></string>
-    <string name="settings_smart_summary"></string>
-    <string name="settings_visualizer_summary"></string>
-    <string name="settings_wallpaper_summary"></string>
-    <string name="settings_lyrics_summary"></string>
-    <string name="settings_library_summary"></string>
-    <string name="settings_tabs_summary"></string>
-    <string name="settings_about_summary"></string>
     <string name="tabbar_section">Barre d\'onglets</string>
-    <string name="tabbar_explanation"></string>
     <string name="tabbar_in_bar">Dans la barre (jusqu\'à %1$d)</string>
     <string name="tabbar_in_more">Dans Plus</string>
     <string name="tabbar_drag">Faire glisser pour déplacer</string>
     <string name="tabbar_add">Ajouter à la barre</string>
     <string name="tabbar_remove">Déplacer dans Plus</string>
     <string name="theme_pure_black">Noir pur</string>
-    <string name="theme_pure_black_explanation"></string>
     <string name="theme_colours">Couleurs</string>
     <string name="theme_colours_app">Bleu Track Fusion</string>
     <string name="theme_colours_material_you">Material You</string>
-    <string name="theme_colours_material_you_explanation"></string>
     <string name="theme_colours_custom">Votre couleur (choisissez ci-dessous)</string>
     <string name="theme_colour_number">Couleur %1$d</string>
     <string name="tab_audiobooks">Livres audio</string>
@@ -667,7 +630,6 @@
     <string name="audiobook_no_bookmarks">Aucun signet. Touchez le bouton signet dans la lecture en cours pour garder un passage.</string>
     <string name="audiobook_delete_bookmark">Supprimer le signet</string>
     <string name="folder_audiobook">Livre audio</string>
-    <string name="folders_audiobook_explanation"></string>
     <string name="autofill_find">Trouver les infos manquantes</string>
     <string name="autofill_searching">Recherche…</string>
     <string name="autofill_filled">%1$d champs vides remplis depuis %2$s. Vérifiez-les, puis touchez Enregistrer.</string>
@@ -678,7 +640,6 @@
     <string name="autofill_use_cover">Utiliser cette pochette</string>
     <string name="autofill_note">Envoie le titre et l\'artiste à Apple, et à Deezer si Apple ne trouve rien. Les noms comme « Artiste - Titre (Lyrics) » sont d\'abord nettoyés, et le titre et l\'artiste corrigés. Sinon, seuls les champs vides sont remplis.</string>
     <string name="covers_find">Trouver les pochettes manquantes</string>
-    <string name="covers_find_explanation"></string>
     <string name="covers_progress">%1$d albums et morceaux vérifiés sur %2$d · %3$d pochettes trouvées</string>
     <string name="free_books_find">Trouver des livres audio gratuits</string>
     <string name="free_books_search_hint">Titre ou auteur</string>
@@ -711,7 +672,6 @@
     <string name="editor_cut">Couper</string>
     <string name="editor_undo">Annuler</string>
     <string name="editor_volume">Volume</string>
-    <string name="editor_volume_explanation"></string>
     <string name="editor_normalize">Normaliser</string>
     <string name="editor_save">Enregistrer…</string>
     <string name="editor_saving">Enregistrement…</string>
@@ -726,7 +686,6 @@
     <string name="editor_no_lyrics">Aucune parole trouvée pour ce morceau.</string>
     <string name="editor_back_5">Reculer de 5 secondes</string>
     <string name="editor_shift_all">Tout :</string>
-    <string name="editor_lyric_explanation"></string>
     <string name="editor_set_now">Maintenant</string>
     <string name="editor_lyrics_save">Enregistrer</string>
     <string name="editor_lyrics_saved">Enregistré. Track Fusion utilise le nouveau minutage pour ce morceau.</string>
@@ -795,7 +754,6 @@
     <string name="chart_podcast_no_feed">Cette émission n\'a pas de flux public ; elle ne peut pas être ajoutée ici.</string>
     <string name="podcast_top">Top podcasts</string>
     <string name="settings_downloads">Télécharger depuis un lien</string>
-    <string name="settings_downloads_summary"></string>
     <string name="settings_search_hint">Rechercher dans les réglages</string>
     <string name="settings_search_clear">Effacer la recherche</string>
     <string name="settings_search_none">Aucun réglage ne correspond à « %1$s ». Essayez un mot plus simple.</string>
@@ -803,13 +761,11 @@
     <string name="settings_wallpaper_size_title">Taille de la vidéo</string>
     <string name="downloads_smart_titles">Détection intelligente des titres</string>
     <string name="downloads_smart_titles_summary">Nettoie les noms des titres venant de liens</string>
-    <string name="downloads_smart_titles_example"></string>
     <string name="downloads_title_order">Quelle partie est l\'artiste</string>
     <string name="downloads_order_automatic">Automatique (recommandé)</string>
     <string name="downloads_order_artist_first">L\'artiste d\'abord : « Artiste - Titre »</string>
     <string name="downloads_order_title_first">Le titre d\'abord : « Titre - Artiste »</string>
     <string name="downloads_phrases">Expressions à retirer</string>
-    <string name="downloads_phrases_note"></string>
     <string name="downloads_phrase_add_hint">Ajouter votre expression</string>
     <string name="downloads_phrase_add">Ajouter</string>
     <string name="downloads_phrase_exists">Déjà dans la liste</string>
@@ -824,7 +780,6 @@
     <string name="autofill_fixed_filled">Titre et artiste corrigés, et %1$d champs vides remplis depuis %2$s. Vérifiez-les, puis touchez Enregistrer.</string>
     <string name="autofill_fixed_not_found">Titre et artiste nettoyés, mais ce morceau est introuvable sur Apple et Deezer. Vérifiez-les, puis touchez Enregistrer.</string>
     <string name="cleanup_title">Nettoyer les noms des titres</string>
-    <string name="cleanup_note"></string>
     <string name="cleanup_none">Tous les noms de vos titres sont propres.</string>
     <string name="cleanup_progress">Correction de %1$d sur %2$d…</string>
     <string name="cleanup_some_failed">%1$d corrigés ; %2$d impossibles à modifier.</string>
@@ -855,9 +810,7 @@
         <item quantity="other">%d titres de dossiers ajoutés sont restés tels quels : ouvrez-en un une fois dans Modifier les balises pour autoriser les modifications.</item>
     </plurals>
     <string name="length_skip">Exclure les fichiers très courts et très longs</string>
-    <string name="length_skip_explanation"></string>
     <string name="length_page_title">Exclus pour leur durée</string>
-    <string name="length_page_note"></string>
     <string name="length_add">Ajouter</string>
     <plurals name="length_left_out">
         <item quantity="one">%d fichier exclu pour sa durée</item>
@@ -914,7 +867,6 @@
     <string name="theme_accent_transparent">Transparent</string>
     <string name="theme_accent_opaque">Opaque</string>
     <string name="settings_extras">Arcade et outils</string>
-    <string name="settings_extras_summary"></string>
     <string name="extras_rare_girl">Apparition secrète d’une invitée vocal-synth</string>
     <string name="extras_beat_hud">Barre de score</string>
     <string name="extras_beat_judgement">Étiquettes de précision (300, 100, 50, raté)</string>

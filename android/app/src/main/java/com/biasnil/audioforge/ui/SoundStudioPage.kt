@@ -633,6 +633,11 @@ fun SoundStudioPage(
                             .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
+                        Text(
+                            "Live visuals react to the playing track. Choose a style, change its palette, or tap the canvas to send out glassy ripples.",
+                            color = Color.White.copy(alpha = 0.76f),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                         // Crisp high-contrast dark mode selector pills (never dark-on-dark!)
                         Row(
                             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),

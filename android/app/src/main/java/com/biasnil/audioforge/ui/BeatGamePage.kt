@@ -55,9 +55,14 @@ fun BeatGamePage(onBack: () -> Unit, onOpenTiles: () -> Unit, onCloseAll: () -> 
         analysisFinished = true
         NoteMap.get(appContext, MinigamePreview.URI)
     }
-    val status = remember(notes, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity) {
+    val status = remember(notes, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, GameOptions.noHolds) {
         notes?.let { found ->
-            val picked = GameBalance.chart(NoteMap.pickForFlow(found, settings.beatTuneFocus, settings.beatDensity), settings.beatDifficulty, settings.beatDensity)
+            val picked = GameBalance.chart(
+                NoteMap.pickForFlow(found, settings.beatTuneFocus, settings.beatDensity),
+                settings.beatDifficulty,
+                settings.beatDensity,
+                GameOptions.noHolds,
+            )
             val tempo = found.bpm?.let { " \u00B7 %.0f BPM".format(it) } ?: ""
             val holdCount = picked.holdMs.count { it > 0 }
             "${picked.timesMs.size} bubbles \u00B7 $holdCount holds$tempo"

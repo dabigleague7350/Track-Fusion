@@ -34,8 +34,8 @@ fun WallpaperEditor(uri: Uri, onDone: (Uri?) -> Unit) {
     var total by remember(uri) { mutableFloatStateOf((VideoTrimmer.durationMs(file) ?: 1_000L).coerceAtLeast(1_000L).toFloat()) }
     var range by remember(uri) { mutableStateOf(0f..total) }
     val savedPrefs = remember(context) { context.getSharedPreferences(WALL_PREFS, 0) }
-    var volume by remember(uri) { mutableFloatStateOf(savedPrefs.getFloat("vol:$uri", 0f).coerceIn(0f, 1f)) }
-    var speed by remember(uri) { mutableFloatStateOf(savedPrefs.getFloat("speed:$uri", 1f).coerceIn(0.5f, 1.5f)) }
+    var volume by remember(uri) { mutableFloatStateOf(savedPrefs.getFloat("vol:$uri", 0.70f).coerceIn(0f, 1f)) }
+    var speed by remember(uri) { mutableFloatStateOf(savedPrefs.getFloat("speed:$uri", 1f).coerceIn(0.5f, 2f)) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var view by remember { mutableStateOf<VideoView?>(null) }
@@ -106,7 +106,7 @@ fun WallpaperEditor(uri: Uri, onDone: (Uri?) -> Unit) {
                 Text("Video sound: ${(volume * 100).toInt()}%")
                 Slider(volume, { AeroSounds.playSlider(it); volume = it })
                 Text("Speed: ${"%.2f".format(speed)}×")
-                Slider(speed, { AeroSounds.playSlider(it - 0.5f); speed = it }, valueRange = 0.5f..1.5f)
+                Slider(speed, { AeroSounds.playSlider(it - 0.5f); speed = it }, valueRange = 0.5f..2f)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Button(
                     enabled = !busy,

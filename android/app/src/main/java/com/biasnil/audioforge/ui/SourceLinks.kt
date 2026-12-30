@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,11 +58,16 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
     var searchSeq by remember(title, artist) { mutableStateOf(0) }
     var tab by remember(title, artist) { mutableStateOf(0) } // 0 catalogues, 1 YouTube, 2 Bandcamp
     var withAlbum by remember(title, artist) { mutableStateOf(false) }
+    var searchTitle by remember(title, artist) { mutableStateOf(cleanTrackTitle(title)) }
+    var searchArtist by remember(title, artist) { mutableStateOf(artist) }
+    var searchAlbum by remember(title, artist) { mutableStateOf(album) }
     val context = androidx.compose.ui.platform.LocalContext.current
-    // Track numbers and "unknown artist" only spoil a search.
-    val base = listOf(artist.takeUnless { it.contains("unknown", true) }.orEmpty(), cleanTrackTitle(title))
-        .filter { it.isNotBlank() }.joinToString(" ")
-    val query = if (withAlbum) "$base $album" else base
+    // Search text is editable because game/film tracks commonly have alternate titles or multiple composers.
+    val base = listOf(
+        searchArtist.takeUnless { it.contains("unknown", true) }.orEmpty(),
+        cleanTrackTitle(searchTitle),
+    ).filter { it.isNotBlank() }.joinToString(" ")
+    val query = if (withAlbum && searchAlbum.isNotBlank()) "$base ${searchAlbum.trim()}" else base
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         if (showNote) Text(
@@ -85,21 +91,25 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                         val youtube = async { quietly { ShowcaseSearchRepository.searchYoutube(query, 8) } }
                         val camp = async { quietly { BandcampSearch.search(base, 8) } }
                         val catalogues = try {
-                            Result.success(container.metadata.searchSongs(title, artist, album))
+                            Result.success(container.metadata.searchSongs(searchTitle.trim(), searchArtist.trim(), if (withAlbum) searchAlbum.trim() else ""))
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
                             Result.failure(e)
                         }
-                        videos = youtube.await()
-                        bandcamp = camp.await()
+                        val foundVideos = youtube.await()
+                        val foundBandcamp = camp.await()
+                        // A slower previous request must never overwrite the latest edited query.
+                        if (searchSeq != mySeq) return@coroutineScope
+                        videos = foundVideos
+                        bandcamp = foundBandcamp
                         // Only report a failure when nothing at all came back.
-                        if (videos.isEmpty() && bandcamp.isEmpty()) catalogues.getOrThrow()
+                        if (foundVideos.isEmpty() && foundBandcamp.isEmpty()) catalogues.getOrThrow()
                         val found = catalogues.getOrDefault(emptyList())
                         tab = when {
                             found.isNotEmpty() -> 0
-                            videos.isNotEmpty() -> 1
-                            bandcamp.isNotEmpty() -> 2
+                            foundVideos.isNotEmpty() -> 1
+                            foundBandcamp.isNotEmpty() -> 2
                             else -> 0
                         }
                         results = found
@@ -107,28 +117,49 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    error = e.message ?: context.getString(R.string.source_search_failed)
+                    if (searchSeq == mySeq) error = e.message ?: context.getString(R.string.source_search_failed)
                 } finally {
-                    loading = false
+                    if (searchSeq == mySeq) loading = false
                 }
                 // Slower (MusicBrainz is rate limited), so it fills in after the results are up.
                 if (results != null && searchSeq == mySeq) {
-                    val foundListed = quietly { container.metadata.listedOn(title, artist) }
+                    val foundListed = quietly { container.metadata.listedOn(searchTitle.trim(), searchArtist.trim()) }
                     if (searchSeq == mySeq) listed = foundListed
                 }
             }
         }
 
+        OutlinedTextField(
+            value = searchTitle,
+            onValueChange = { searchTitle = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Song / track title") },
+            singleLine = true,
+        )
+        OutlinedTextField(
+            value = searchArtist,
+            onValueChange = { searchArtist = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Artist / composer(s)") },
+            singleLine = true,
+        )
         // Game and film music is often only findable with the album's name.
-        if (album.isNotBlank()) androidx.compose.material3.FilterChip(
+        androidx.compose.material3.FilterChip(
             selected = withAlbum,
             onClick = { withAlbum = !withAlbum },
-            label = { Text(stringResource(R.string.source_add_album), maxLines = 1) },
+            label = { Text(if (withAlbum) "Searching with album" else stringResource(R.string.source_add_album), maxLines = 1) },
         )
-        androidx.compose.runtime.LaunchedEffect(title, artist) { if (autoSearch && title.isNotBlank()) searchHere() }
+        if (withAlbum) OutlinedTextField(
+            value = searchAlbum,
+            onValueChange = { searchAlbum = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Album / soundtrack") },
+            singleLine = true,
+        )
+        androidx.compose.runtime.LaunchedEffect(title, artist) { if (autoSearch && searchTitle.isNotBlank()) searchHere() }
 
         androidx.compose.material3.FilledTonalButton(
-            enabled = title.isNotBlank() && !loading,
+            enabled = searchTitle.isNotBlank() && !loading,
             onClick = { searchHere() },
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -173,22 +204,38 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                     style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
             } else {
                 fun key(v: String) = v.lowercase().filter { it.isLetterOrDigit() }
-                val wanted = key(artist)
-                val sameArtist = matches.filter { m ->
-                    val found = key(m.artist)
-                    wanted.isNotEmpty() && found.isNotEmpty() && (found.contains(wanted) || wanted.contains(found))
+                val wantedTitle = key(cleanTrackTitle(searchTitle))
+                val wantedArtists = searchArtist
+                    .split(Regex("(?i)\\s*(?:,|;|&|\\band\\b|\\bfeat\\.?\\b|\\bft\\.?\\b)\\s*"))
+                    .map(::key)
+                    .filter { it.length >= 3 }
+                val titleMatches = matches.filter { match ->
+                    val foundTitle = key(match.title)
+                    wantedTitle.length >= 4 && foundTitle.length >= 4 &&
+                        (foundTitle == wantedTitle || foundTitle.contains(wantedTitle) || wantedTitle.contains(foundTitle))
                 }
-                val ordered = sameArtist.sortedByDescending { key(it.title) == key(title) } + (matches - sameArtist.toSet()).sortedBy { if (it.year > 0) it.year else Int.MAX_VALUE }
+                val sameArtist = titleMatches.filter { match ->
+                    val foundArtists = match.artist
+                        .split(Regex("(?i)\\s*(?:,|;|&|\\band\\b|\\bfeat\\.?\\b|\\bft\\.?\\b)\\s*"))
+                        .map(::key)
+                        .filter { it.length >= 3 }
+                    wantedArtists.any { wanted -> foundArtists.any { found -> found.contains(wanted) || wanted.contains(found) } }
+                }
+                // Hide unrelated catalogue noise. Keep title-matching covers/alternate releases when
+                // the credited artist differs, but never display a long list of different songs.
+                val candidates = (sameArtist.sortedByDescending { key(it.title) == wantedTitle } +
+                    (titleMatches - sameArtist.toSet()).sortedBy { if (it.year > 0) it.year else Int.MAX_VALUE }).take(12)
                 Text(
-                    if (sameArtist.isEmpty()) stringResource(R.string.source_result_summary_no_artist, matches.size, artist)
-                    else stringResource(R.string.source_result_summary, sameArtist.size, artist, matches.size - sameArtist.size),
+                    if (candidates.isEmpty()) "No close title matches. Try editing the title or adding the soundtrack album."
+                    else if (sameArtist.isEmpty()) stringResource(R.string.source_result_summary_no_artist, candidates.size, searchArtist)
+                    else stringResource(R.string.source_result_summary, sameArtist.size, searchArtist, candidates.size - sameArtist.size),
                     fontWeight = FontWeight.Bold,
                     color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Column(
                     Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
-                    ordered.forEach { match ->
+                    candidates.forEach { match ->
                         val encodedQuery = android.net.Uri.encode(listOf(match.artist, match.title).filter { it.isNotBlank() }.joinToString(" "))
                         val directUrl = match.resourceUrl?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
                             ?: when {
@@ -268,7 +315,7 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(8.dp))
                                             .background(androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-                                            .clickable { openSong(ctx, url) }
+                                            .clickable { InAppBrowser.open(url) }
                                             .padding(horizontal = 7.dp, vertical = 4.dp),
                                     )
                                 }
@@ -295,7 +342,6 @@ private suspend fun <T> quietly(block: suspend () -> List<T>): List<T> = try {
 private fun SimpleResults(items: List<Triple<String, String, String>>, none: String) {
     val colors = androidx.compose.material3.MaterialTheme.colorScheme
     val type = androidx.compose.material3.MaterialTheme.typography
-    val context = androidx.compose.ui.platform.LocalContext.current
     if (items.isEmpty()) {
         Text(none, color = colors.onSurfaceVariant, style = type.bodySmall)
         return
@@ -308,7 +354,7 @@ private fun SimpleResults(items: List<Triple<String, String, String>>, none: Str
             Column(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(15.dp))
-                    .clickable { openSong(context, url) }
+                    .clickable { InAppBrowser.open(url) }
                     .background(colors.surfaceVariant.copy(alpha = 0.58f))
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -317,16 +363,5 @@ private fun SimpleResults(items: List<Triple<String, String, String>>, none: Str
                 if (detail.isNotBlank()) Text(detail, color = colors.onSurfaceVariant, style = type.bodySmall)
             }
         }
-    }
-}
-
-/** Opens the service's own app if it is installed, else the browser; with neither, the in-app browser. */
-private fun openSong(context: android.content.Context, url: String) {
-    val view = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
-        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
-        context.startActivity(view)
-    } catch (e: android.content.ActivityNotFoundException) {
-        InAppBrowser.open(url)
     }
 }

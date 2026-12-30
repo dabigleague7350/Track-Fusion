@@ -75,9 +75,24 @@ class WallpaperRepository(private val context: Context, private val store: AppSt
         releaseIfUnused(old)
     }
 
-    fun addEntry(videoUri: Uri, trackUris: List<String>, syncToSong: Boolean = false) {
+    fun addEntry(
+        videoUri: Uri,
+        trackUris: List<String>,
+        syncToSong: Boolean = false,
+        startOffsetMs: Long = 0L,
+        songStartMs: Long = 0L,
+        songEndMs: Long = 0L,
+    ) {
         keepAccess(videoUri)
-        val entry = WallpaperEntry(UUID.randomUUID().toString(), videoUri.toString(), trackUris, syncToSong = syncToSong)
+        val entry = WallpaperEntry(
+            id = UUID.randomUUID().toString(),
+            videoUri = videoUri.toString(),
+            trackUris = trackUris,
+            syncToSong = syncToSong,
+            startOffsetMs = startOffsetMs.coerceAtLeast(0L),
+            songStartMs = songStartMs.coerceAtLeast(0L),
+            songEndMs = if (songEndMs > songStartMs) songEndMs else 0L,
+        )
         store.update { it.copy(wallpapers = it.wallpapers + entry) }
     }
 
@@ -89,8 +104,13 @@ class WallpaperRepository(private val context: Context, private val store: AppSt
     fun assignToSong(videoUri: Uri, trackUri: String) {
         keepAccess(videoUri)
         val before = store.settings.value.wallpapers
+        val previous = before.firstOrNull { trackUri in it.trackUris }
         val dropped = before.filter { trackUri in it.trackUris && it.trackUris.size == 1 }.map { it.videoUri }
-        val entry = WallpaperEntry(UUID.randomUUID().toString(), videoUri.toString(), listOf(trackUri))
+        // A replacement video keeps the user's timeline preference, but starts at its own zero point.
+        val entry = WallpaperEntry(
+            UUID.randomUUID().toString(), videoUri.toString(), listOf(trackUri),
+            syncToSong = previous?.syncToSong ?: false,
+        )
         store.update { settings ->
             val kept = settings.wallpapers.mapNotNull { old ->
                 if (trackUri !in old.trackUris) old

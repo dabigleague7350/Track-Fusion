@@ -3,6 +3,7 @@ package com.biasnil.audioforge.ui
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -75,13 +76,33 @@ internal fun DrawScope.aquaRare(t: Float) {
     }
 }
 
-/** A fox chases a rabbit; rarely, a saucer borrows a cow. */
+/** A fox chases a rabbit by day; at night the meadow trades wildlife cameos for fireflies. */
 internal fun DrawScope.ecoRare(t: Float) {
     val n = lapOf(t)
     val w = size.width
     val h = size.height
     val d = 1.dp.toPx()
-    var p = during(t, 0.72f, 0.25f)
+
+    // Night-only life: quiet amber fireflies rise between the trees instead of daytime animals/UFOs.
+    if (isNightPhase()) {
+        for (i in 0 until 11) {
+            val drift = (t * FULL * (0.018f + (i % 4) * 0.003f) + i * 0.137f) % 1f
+            val x = w * (0.06f + ((i * 37) % 87) / 100f) + sin(t * 5f + i * 1.7f) * 10f * d
+            val y = h * (0.48f + ((i * 19) % 35) / 100f) - drift * h * 0.12f
+            val pulse = (0.5f + 0.5f * sin(t * FULL * 0.8f + i * 2.1f)).coerceIn(0f, 1f)
+            val glow = Color(0xFFFFE7A0).copy(alpha = 0.10f + pulse * 0.20f)
+            drawCircle(
+                Brush.radialGradient(listOf(glow, Color.Transparent), center = Offset(x, y), radius = (8f + pulse * 5f) * d),
+                radius = (8f + pulse * 5f) * d,
+                center = Offset(x, y),
+            )
+            drawCircle(Color(0xFFFFF2BF).copy(alpha = 0.35f + pulse * 0.62f), (1.1f + pulse * 0.75f) * d, Offset(x, y))
+        }
+        return
+    }
+
+    // Fox and rabbit stay on the near meadow. Their shadows anchor them to the grass.
+    val p = during(t, 0.72f, 0.25f)
     if (p >= 0f) {
         val x = w * (-0.15f + 1.5f * p)
         val groundY = h * 0.885f
@@ -89,7 +110,6 @@ internal fun DrawScope.ecoRare(t: Float) {
         val rx = x + 76f * d
         val ry = groundY - hop * 16f * d - 6f * d
         val fur = Color(0xFFE8E0D4)
-        // Rabbit shadow + bounding body
         blob(Color(0x330B2214), rx, groundY + 4f * d, (9f - hop * 2.5f) * d, 2.5f * d)
         blob(fur, rx, ry, 9.5f * d, 6f * d)
         blob(Color.White, rx - 9f * d, ry - d, 3.2f * d, 3.2f * d)
@@ -97,7 +117,7 @@ internal fun DrawScope.ecoRare(t: Float) {
         drawLine(fur, Offset(rx + 6f * d, ry - 7f * d), Offset(rx + 2f * d, ry - 17f * d), 3f * d, StrokeCap.Round)
         drawLine(fur, Offset(rx + 9f * d, ry - 7f * d), Offset(rx + 7f * d, ry - 16f * d), 2.8f * d, StrokeCap.Round)
         blob(Color(0xFF1F1612), rx + 10f * d, ry - 5f * d, 1.1f * d, 1.1f * d)
-        // Fox shadow + curved bushy tail + articulated stride
+
         val fHop = abs(sin(t * FULL * 26f))
         val y = groundY - fHop * 10f * d - 8f * d
         val fox = Color(0xFFD96926)
@@ -122,24 +142,40 @@ internal fun DrawScope.ecoRare(t: Float) {
         tri(Color(0xFF331B0E), x + 13.5f * d, y - 12f * d, x + 14.5f * d, y - 17f * d, x + 17f * d, y - 12f * d)
         blob(Color(0xFF1F1612), x + 21.5f * d, y - 6f * d, 1.5f * d, 1.5f * d)
     }
-    // Place UFO & sheep high on the distant mid-hill ridge so it never overlaps the walking stag!
-    p = during(t, 0.52f, 0.30f)
-    if (n % 3 == 1 && p >= 0f) {
-        val cx = w * 0.76f
-        val ux = cx + if (p > 0.8f) (p - 0.8f) * w * 5f else if (p < 0.2f) (p - 0.2f) * w * 5f else 0f
-        val uy = h * 0.42f
-        val hillBase = h * 0.68f
-        val cy = hillBase - 14f * d - ((p - 0.25f) / 0.5f).coerceIn(0f, 1f) * (hillBase - uy - 24f * d)
-        if (p in 0.2f..0.8f) tri(Color(0x367FFFD4), ux, uy + 4f * d, ux - 28f * d, hillBase, ux + 28f * d, hillBase)
-        if (p < 0.75f) {
-            for (k in intArrayOf(-2, -1, 1, 2)) drawLine(Color(0xFF2B2B2B), Offset(cx + k * 4.5f * d, cy + 5f * d), Offset(cx + k * 4.5f * d, cy + 12f * d), 2.2f * d)
-            blob(Color.White, cx, cy, 11f * d, 7f * d)
-            blob(Color(0xFF2C2C2C), cx - 3.5f * d, cy - 1.5f * d, 4f * d, 3.5f * d)
-            blob(Color.White, cx + 12f * d, cy - 4.5f * d, 5f * d, 4f * d)
+
+    // A separate distant-hill cameo: the sheep and saucer never share the same x/y, so the
+    // tractor beam cannot run through the animal or the foreground stag.
+    val cameo = during(t, 0.52f, 0.30f)
+    if (n % 3 == 1 && cameo >= 0f) {
+        val sheepX = w * 0.28f
+        val sheepY = h * 0.724f
+        blob(Color(0x330B2214), sheepX, sheepY + 9f * d, 12f * d, 2.3f * d)
+        for (leg in -1..1) {
+            val lx = sheepX + leg * 5f * d
+            drawLine(Color(0xFF554B43), Offset(lx, sheepY + 2f * d), Offset(lx - 1f * d, sheepY + 10f * d), 1.8f * d, StrokeCap.Round)
         }
-        blob(Color(0xFF8BEFFF), ux, uy - 5.5f * d, 11f * d, 7f * d)
-        blob(Color(0xFFC8D6E8), ux, uy, 25f * d, 6f * d)
-        for (k in -2..2) blob(Color(0xFFFFE57F), ux + k * 9.5f * d, uy + d, 1.8f * d, 1.8f * d)
+        blob(Color(0xFFF4F0E8), sheepX, sheepY - 2f * d, 12f * d, 7f * d)
+        for (k in -2..2) blob(Color(0xFFFFFEFA), sheepX + k * 4.3f * d, sheepY - 6f * d, 4.2f * d, 4.3f * d)
+        blob(Color(0xFFB7A99A), sheepX + 12f * d, sheepY - 5f * d, 5.4f * d, 4.5f * d)
+        blob(Color(0xFF3B322B), sheepX + 14f * d, sheepY - 6f * d, 1.1f * d, 1.1f * d)
+
+        val flyX = w * (1.08f - cameo * 1.35f)
+        val flyY = h * (0.30f + sin(cameo * PI.toFloat()) * 0.035f)
+        val beamEnd = h * 0.61f
+        if (cameo in 0.16f..0.82f) {
+            val beam = Path().apply {
+                moveTo(flyX - 9f * d, flyY + 4f * d)
+                lineTo(flyX - 31f * d, beamEnd)
+                lineTo(flyX + 31f * d, beamEnd)
+                lineTo(flyX + 9f * d, flyY + 4f * d)
+                close()
+            }
+            drawPath(beam, Brush.verticalGradient(listOf(Color(0x487BFFE7), Color(0x127BFFE7), Color.Transparent), startY = flyY, endY = beamEnd))
+        }
+        blob(Color(0xFF8BEFFF), flyX, flyY - 5.5f * d, 11f * d, 7f * d)
+        blob(Color(0xFFC8D6E8), flyX, flyY, 25f * d, 6f * d)
+        drawArc(Color.White.copy(alpha = 0.60f), 185f, 170f, false, Offset(flyX - 15f * d, flyY - 5.5f * d), Size(30f * d, 11f * d), style = Stroke(1.2f * d))
+        for (k in -2..2) blob(Color(0xFFFFE57F), flyX + k * 9.5f * d, flyY + d, 1.8f * d, 1.8f * d)
     }
 }
 

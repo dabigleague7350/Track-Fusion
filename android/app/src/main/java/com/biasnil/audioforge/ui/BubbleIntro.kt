@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -188,14 +189,27 @@ fun BubbleIntroOverlay() {
         // Far ones first, so the near, big ones are drawn on top.
         list.sortedBy { it.depth }
     }
-    // The cartoon bubble body, drawn at radius 1 and scaled to each bubble: a pale blue-glass middle,
-    // a bright rim and a clear centre, the way the show's bubbles look.
-    val body = remember {
+    // Match the intro glass to both the chosen visual theme and the current Day/Night phase.
+    // This is intentionally a soft tint, not a flat recolour: the bubbles remain translucent.
+    val phasePalette = dayBubblePalette()
+    val themeTint = when (AeroBubbles.skin) {
+        1 -> Color(0xFFDCCBFF) // Aurora
+        2 -> Color(0xFFC7DFFF) // Metro
+        3 -> Color(0xFF9DBBD8) // Dark Aero
+        4 -> Color(0xFFD9F7A5) // Technozen
+        5 -> Color(0xFFC9EFC0) // Eco
+        6 -> Color(0xFF9DEEFF) // Aqua
+        7 -> Color(0xFFE3E8EF) // Classic
+        else -> Color(0xFFBFEFFF) // Aero
+    }
+    val introTint = lerp(themeTint, phasePalette.tint, phasePalette.blend)
+    val introRim = lerp(phasePalette.rim, phasePalette.popGlow, 0.28f)
+    val body = remember(introTint, introRim) {
         Brush.radialGradient(
-            0f to Color(0xFFF2FDFF).copy(alpha = 0.05f),
-            0.55f to Color(0xFF9FE9FF).copy(alpha = 0.16f),
-            0.86f to Color(0xFFD6F7FF).copy(alpha = 0.34f),
-            1f to Color(0xFF6FC8EE).copy(alpha = 0.52f),
+            0f to Color.White.copy(alpha = 0.06f),
+            0.55f to introTint.copy(alpha = 0.18f),
+            0.86f to introTint.copy(alpha = 0.36f),
+            1f to introRim.copy(alpha = 0.52f),
             center = Offset.Zero,
             radius = 1f,
         )
@@ -252,7 +266,7 @@ fun BubbleIntroOverlay() {
             drawRect(
                 Brush.verticalGradient(
                     0f to Color.Transparent,
-                    1f to Color(0xFF2FA8DC).copy(alpha = 0.30f * haze),
+                    1f to phasePalette.popGlow.copy(alpha = 0.34f * haze),
                     startY = h * 0.60f,
                     endY = h,
                 ),
@@ -291,13 +305,13 @@ fun BubbleIntroOverlay() {
                 if (r < 20f * unit) {
                     drawCircle(body, radius = 1f, center = Offset.Zero, alpha = alpha)
                     drawCircle(
-                        Color.White.copy(alpha = 0.85f * alpha),
+                        introRim.copy(alpha = 0.88f * alpha),
                         radius = 1f - rimWidth / 2f,
                         center = Offset.Zero,
                         style = Stroke(rimWidth),
                     )
                 } else {
-                    drawTransitBubble(body, sheen, alpha, rim = rimWidth)
+                    drawTransitBubble(body, sheen, alpha, rim = rimWidth, rimColor = introRim)
                 }
             }
         }
@@ -313,7 +327,7 @@ fun BubbleIntroOverlay() {
                 style = Stroke(width = 10.dp.toPx() * fade + 1f),
             )
             drawCircle(
-                Color(0xFFBFF4FF).copy(alpha = 0.22f * fade),
+                phasePalette.popGlow.copy(alpha = 0.26f * fade),
                 radius = radius * 0.72f,
                 center = Offset(w / 2f, h * 0.9f),
             )
@@ -325,7 +339,7 @@ fun BubbleIntroOverlay() {
  * A cartoon bubble in unit size (radius 1; the canvas is already scaled): glassy blue body, thick
  * bright rim, the big oval window reflection of the show's bubbles, and a small glint on the far side.
  */
-private fun DrawScope.drawTransitBubble(body: Brush, sheen: Brush, alpha: Float, rim: Float) {
+private fun DrawScope.drawTransitBubble(body: Brush, sheen: Brush, alpha: Float, rim: Float, rimColor: Color) {
     drawCircle(body, radius = 1f, center = Offset.Zero, alpha = alpha)
     // The thick crescent window of the cartoon bubbles: a bold white arc across the upper left,
     // tapering at both ends, with a smaller glint on the far side.
@@ -347,14 +361,14 @@ private fun DrawScope.drawTransitBubble(body: Brush, sheen: Brush, alpha: Float,
     drawCircle(Color.White.copy(alpha = 0.55f * alpha), radius = 0.055f, center = Offset(0.20f, 0.52f))
     // The thick rim.
     drawCircle(
-        Color.White.copy(alpha = 0.92f * alpha),
+        rimColor.copy(alpha = 0.92f * alpha),
         radius = 1f - rim / 2f,
         center = Offset.Zero,
         style = Stroke(rim),
     )
     // Cool water gathered at the bottom of the glass.
     drawArc(
-        Color(0xFF9DEBFF).copy(alpha = 0.34f * alpha),
+        rimColor.copy(alpha = 0.38f * alpha),
         startAngle = 30f,
         sweepAngle = 60f,
         useCenter = false,

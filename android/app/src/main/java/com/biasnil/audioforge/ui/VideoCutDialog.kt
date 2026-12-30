@@ -29,6 +29,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -80,30 +81,38 @@ private fun clock(s: Long): String =
 fun VideoCutDialog(
     durationMs: Long,
     previewUri: String,
+    modifier: Modifier = Modifier,
+    visible: Boolean = true,
     busy: Boolean,
     error: String?,
     hint: String? = null,
     progress: Float? = null,
     initialFollowSong: Boolean = false,
     initialFitWhole: Boolean = false,
-    onOptionsChanged: (followSong: Boolean, fitWhole: Boolean) -> Unit = { _, _ -> },
+    initialVolume: Float = 0.70f,
+    initialSpeed: Float = 1f,
+    onOptionsChanged: (followSong: Boolean, fitWhole: Boolean, volume: Float, speed: Float) -> Unit = { _, _, _, _ -> },
     onUsePart: (startMs: Long, endMs: Long) -> Unit,
     onUseWhole: () -> Unit,
     onCancel: () -> Unit,
+    onResume: () -> Unit = {},
+    onDismissPreview: () -> Unit = {},
 ) {
     val total = max(1L, durationMs / 1000)
     val least = min(3L, total)
     var start by remember(previewUri) { mutableLongStateOf(if (total >= 120) 30L else 0L) }
     var end by remember(previewUri) { mutableLongStateOf(min(total, start + 30)) }
     var looping by remember(previewUri) { mutableStateOf(true) }
-    var muted by remember(previewUri) { mutableStateOf(true) }
-    var previewSpeed by remember(previewUri) { mutableFloatStateOf(1f) }
+    var previewVolume by remember(previewUri) { mutableFloatStateOf(initialVolume.coerceIn(0f, 1f)) }
+    var previewSpeed by remember(previewUri) { mutableFloatStateOf(initialSpeed.coerceIn(0.5f, 2f)) }
     var playing by remember(previewUri) { mutableStateOf(true) }
     var buffering by remember(previewUri) { mutableStateOf(true) }
     var currentSec by remember(previewUri) { mutableLongStateOf(0L) }
     var followSong by remember(previewUri) { mutableStateOf(initialFollowSong) }
     var fitWhole by remember(previewUri) { mutableStateOf(initialFitWhole) }
-    LaunchedEffect(followSong, fitWhole) { onOptionsChanged(followSong, fitWhole) }
+    LaunchedEffect(followSong, fitWhole, previewVolume, previewSpeed) {
+        onOptionsChanged(followSong, fitWhole, previewVolume, previewSpeed)
+    }
 
     val context = LocalContext.current
     val player = remember(previewUri) {
@@ -142,8 +151,12 @@ fun VideoCutDialog(
             player.release()
         }
     }
-    LaunchedEffect(player, muted) { player.volume = if (muted) 0f else 0.85f }
+    // This player belongs to the root-mounted host, not the Wallpapers tab. When minimized it
+    // continues silently so leaving the page does not kill the draft preview.
+    LaunchedEffect(player, previewVolume, visible) { player.volume = if (visible) previewVolume else 0f }
     LaunchedEffect(player, previewSpeed) { player.setPlaybackSpeed(previewSpeed) }
+    // A long clip opens at the selected trim-in point, not at the beginning of the source file.
+    LaunchedEffect(player, start) { player.seekTo(start * 1000L) }
     LaunchedEffect(player, looping, start, end) {
         while (true) {
             currentSec = (player.currentPosition / 1000L).coerceIn(0L, total)
@@ -168,7 +181,7 @@ fun VideoCutDialog(
     }
 
     val accent = MaterialTheme.colorScheme.primary
-    Dialog(
+    if (visible) Dialog(
         onDismissRequest = { if (!busy) onCancel() },
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
     ) {
@@ -221,26 +234,49 @@ fun VideoCutDialog(
                         }
                         Text("${clock(currentSec)} / ${clock(total)}", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
-                        listOf(0.5f, 1f, 1.5f).forEach { spd ->
+                        listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { spd ->
                             val sel = previewSpeed == spd
                             Text(
                                 "${if (spd == 1f) "1" else spd}×",
-                                color = if (sel) Color.White else Color.White.copy(alpha = 0.65f),
+                                color = if (followSong) Color.White.copy(alpha = 0.28f) else if (sel) Color.White else Color.White.copy(alpha = 0.65f),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier
                                     .padding(horizontal = 2.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (sel) accent else Color.Transparent)
-                                    .clickable { previewSpeed = spd }
+                                    .background(if (sel && !followSong) accent else Color.Transparent)
+                                    .clickable(enabled = !followSong && !busy) { previewSpeed = spd }
                                     .padding(horizontal = 6.dp, vertical = 3.dp),
                             )
                         }
-                        IconButton(onClick = { muted = !muted }, modifier = Modifier.size(34.dp)) {
-                            Icon(if (muted) AppIcons.Close else AppIcons.Speaker, contentDescription = "Toggle audio", tint = if (muted) Color.White.copy(alpha = 0.65f) else accent, modifier = Modifier.size(18.dp))
+                        IconButton(
+                            onClick = { previewVolume = if (previewVolume <= 0.01f) 0.70f else 0f },
+                            modifier = Modifier.size(34.dp),
+                        ) {
+                            Icon(
+                                if (previewVolume <= 0.01f) AppIcons.Close else AppIcons.Speaker,
+                                contentDescription = if (previewVolume <= 0.01f) "Enable wallpaper audio" else "Mute wallpaper audio",
+                                tint = if (previewVolume <= 0.01f) Color.White.copy(alpha = 0.65f) else accent,
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
                     }
                 }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Wallpaper audio", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                    Text("${(previewVolume * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = accent)
+                }
+                Text(
+                    if (followSong) "Speed is fixed at 1× while Follow song is on." else "Preview speed",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Slider(
+                    value = previewVolume,
+                    onValueChange = { previewVolume = it.coerceIn(0f, 1f) },
+                    valueRange = 0f..1f,
+                    enabled = !busy,
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton({ startAt(player.currentPosition / 1000) }, Modifier.weight(1f), enabled = !busy) { Text("Start here") }
                     OutlinedButton({ endAt(player.currentPosition / 1000) }, Modifier.weight(1f), enabled = !busy) { Text("End here") }
@@ -313,6 +349,73 @@ fun VideoCutDialog(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     if (total <= 600) TextButton(onUseWhole, enabled = !busy) { Text("Whole video") }
                     TextButton(onCancel, enabled = !busy) { Text("Minimize") }
+                }
+            }
+        }
+    } else {
+        // A real floating mini-preview, not just a reopen button: the same player and playback
+        // position stay mounted while the user browses the rest of the app.
+        Box(
+            modifier
+                .padding(10.dp)
+                .width(188.dp)
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.Black)
+                .border(1.dp, accent.copy(alpha = 0.78f), RoundedCornerShape(16.dp))
+                .clickable { onResume() },
+        ) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = {
+                    PlayerView(it).apply {
+                        useController = false
+                        resizeMode = if (fitWhole) AspectRatioFrameLayout.RESIZE_MODE_FIT else AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    }
+                },
+                update = {
+                    it.player = player
+                    it.resizeMode = if (fitWhole) AspectRatioFrameLayout.RESIZE_MODE_FIT else AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                },
+            )
+            if (buffering) {
+                CircularProgressIndicator(
+                    color = Color.White,
+                    modifier = Modifier.align(Alignment.Center).size(22.dp),
+                    strokeWidth = 2.dp,
+                )
+            }
+            Row(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(Color.Black.copy(alpha = 0.72f))
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(
+                    onClick = { if (playing) player.pause() else player.play() },
+                    modifier = Modifier.size(28.dp),
+                ) {
+                    Icon(
+                        if (playing) AppIcons.Pause else AppIcons.Play,
+                        contentDescription = if (playing) "Pause wallpaper preview" else "Play wallpaper preview",
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                Text(
+                    "${clock(currentSec)} / ${clock(total)}",
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onResume, modifier = Modifier.size(28.dp)) {
+                    Icon(AppIcons.Fullscreen, contentDescription = "Open wallpaper editor", tint = Color.White, modifier = Modifier.size(16.dp))
+                }
+                IconButton(onClick = onDismissPreview, modifier = Modifier.size(28.dp)) {
+                    Icon(AppIcons.Close, contentDescription = "Dismiss wallpaper preview", tint = Color.White, modifier = Modifier.size(16.dp))
                 }
             }
         }

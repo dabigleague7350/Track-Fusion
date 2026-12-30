@@ -495,7 +495,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
                 uiSounds = root.optBoolean("uiSounds", true),
                 uiSoundsMuteWhilePlaying = root.optBoolean("uiSoundsMuteWhilePlaying", true),
                 skyTint = root.optBoolean("skyTint", false),
-                timeOfDayMode = root.optInt("timeOfDayMode", 0).coerceIn(0, 10),
+                timeOfDayMode = root.optInt("timeOfDayMode", 0).coerceIn(0, 7),
                 slowedReverb = root.optBoolean("slowedReverb", true),
                 colourfulBackground = root.optBoolean("colourfulBackground", true),
                 mirrorLayout = root.optBoolean("mirrorLayout", false),
@@ -651,7 +651,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
             .put("uiSounds", settings.uiSounds)
             .put("uiSoundsMuteWhilePlaying", settings.uiSoundsMuteWhilePlaying)
             .put("skyTint", settings.skyTint)
-            .put("timeOfDayMode", settings.timeOfDayMode.coerceIn(0, 10))
+            .put("timeOfDayMode", settings.timeOfDayMode.coerceIn(0, 7))
             .put("slowedReverb", settings.slowedReverb)
             .put("colourfulBackground", settings.colourfulBackground)
             .put("mirrorLayout", settings.mirrorLayout)

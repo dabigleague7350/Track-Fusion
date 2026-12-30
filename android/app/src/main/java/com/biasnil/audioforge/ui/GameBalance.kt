@@ -6,7 +6,12 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /** The settings that shape a run's notes and score. A run keeps the ones it started with. */
-internal data class RunRules(val difficulty: Int, val focus: Int, val density: Int)
+internal data class RunRules(
+    val difficulty: Int,
+    val focus: Int,
+    val density: Int,
+    val noHolds: Boolean = false,
+)
 
 /**
  * What each difficulty asks for, in one place all the minigames read, so a level means the same thing in each:
@@ -37,19 +42,42 @@ internal object GameBalance {
 
     private fun at(difficulty: Int) = difficulty.coerceIn(0, 3)
 
-    /** The notes a level plays: keeps detected holds generously and injects consistent periodic holds when sparse. */
-    fun chart(picked: NoteMap.Picked, difficulty: Int, @Suppress("UNUSED_PARAMETER") density: Int = NoteMap.density): NoteMap.Picked {
+    /**
+     * The notes a level plays. Detected holds are retained and short ones are lengthened; a steady,
+     * difficulty-scaled cadence fills long gaps so every game gets a similarly readable hold pattern.
+     */
+    fun chart(
+        picked: NoteMap.Picked,
+        difficulty: Int,
+        @Suppress("UNUSED_PARAMETER") density: Int = NoteMap.density,
+        noHolds: Boolean = false,
+    ): NoteMap.Picked {
         val level = at(difficulty)
         val kept = picked.keep(NoteMap.spread(picked.timesMs, picked.strength, picked.holdMs, NOTE_SHARE[level], MIN_GAP_MS[level]))
         val times = kept.timesMs
         val holds = kept.holdMs.copyOf()
-        // Boost existing short holds to a satisfying playable length
-        for (i in holds.indices) {
-            if (holds[i] in 1..549) holds[i] = 650
+        if (noHolds) return NoteMap.Picked(times, kept.strength, IntArray(times.size), kept.band)
+
+        // Keep dense analyser output playable: even when every other detected event has a long tail,
+        // no more than one third of the chart should become a hold. Retain a time-even sample so the
+        // surviving holds still span the whole song rather than clustering in its loudest section.
+        val maxHolds = times.size / 3
+        val detected = holds.indices.filter { holds[it] > 0 }
+        if (detected.size > maxHolds) {
+            val keep = if (maxHolds <= 0) emptySet() else (0 until maxHolds)
+                .map { slot -> detected[(slot * detected.size) / maxHolds] }
+                .toSet()
+            for (i in holds.indices) if (holds[i] > 0 && i !in keep) holds[i] = 0
         }
-        // Guarantee consistent holds every ~6-8 notes whenever there is room before the next note
-        val stride = when (level) { 0 -> 7; 1 -> 6; 2 -> 6; else -> 5 }
-        val minGap = 760L
+        // Boost retained short holds to a satisfying playable length.
+        for (i in holds.indices) {
+            if (holds[i] in 1..479) holds[i] = 520
+        }
+        // A reliable hold cadence: about one every 6 / 5 / 4 / 4 notes, without crowding taps.
+        // Long holds stop before the next note, and neither side of an existing hold is extended.
+        val stride = when (level) { 0 -> 6; 1 -> 5; 2 -> 4; else -> 4 }
+        val minGap = 620L
+        var holdCount = holds.count { it > 0 }
         var sinceLast = stride
         for (i in 1 until times.size - 1) {
             if (holds[i] > 0) {
@@ -58,8 +86,9 @@ internal object GameBalance {
             }
             sinceLast++
             val gap = times[i + 1] - times[i]
-            if (sinceLast >= stride && gap >= minGap && holds[i - 1] == 0) {
-                holds[i] = minOf(gap - 180L, 1250L).toInt().coerceAtLeast(620)
+            if (holdCount < maxHolds && sinceLast >= stride && gap >= minGap && holds[i - 1] == 0 && holds[i + 1] == 0) {
+                holds[i] = minOf(gap - 150L, 1_050L).toInt().coerceAtLeast(470)
+                holdCount++
                 sinceLast = 0
             }
         }

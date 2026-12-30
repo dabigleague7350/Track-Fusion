@@ -1514,9 +1514,11 @@ private fun GenreRouletteDialog(
                 )
             }
 
+            // Keep the primary action on its own row: the old three-button row wrapped
+            // "Play mix" on compact screens and made the roulette feel cramped.
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = onDismiss) {
@@ -1525,20 +1527,21 @@ private fun GenreRouletteDialog(
                 OutlinedButton(
                     onClick = { spin() },
                     enabled = !spinning,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 9.dp),
                 ) {
                     Text("Spin", color = Color.White, maxLines = 1, softWrap = false)
                 }
-                Button(
-                    onClick = {
-                        val pick = chosen ?: return@Button
-                        onPlayMix(pick.key, pick.value)
-                    },
-                    enabled = !spinning && chosen != null,
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                ) {
-                    Text("Play mix", maxLines = 1, softWrap = false)
-                }
+            }
+            Button(
+                onClick = {
+                    val pick = chosen ?: return@Button
+                    onPlayMix(pick.key, pick.value)
+                },
+                enabled = !spinning && chosen != null,
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+            ) {
+                Text("Play mix", maxLines = 1, softWrap = false)
             }
         }
     }

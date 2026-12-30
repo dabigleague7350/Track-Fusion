@@ -773,6 +773,16 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
         val isDayCycle = settings.appearance == com.biasnil.audioforge.data.Appearance.DayCycle
         TimeOfDayState.dayCycleActive = isDayCycle
         TimeOfDayState.selectedMode = if (isDayCycle) settings.timeOfDayMode else 0
+        LaunchedEffect(isDayCycle, settings.timeOfDayMode) {
+            // Auto mode drives the full sky cycle; even fixed Light/Dark appearances keep bubble
+            // tints and subtle ambient lighting in step with the real local time.
+            if (!isDayCycle || settings.timeOfDayMode == 0) {
+                while (true) {
+                    delay(60_000L)
+                    TimeOfDayState.refreshClock()
+                }
+            }
+        }
         // Every look follows the user's Light / Dark / System appearance, including Aurora and Dark Aero.
         val light = !com.biasnil.audioforge.ui.theme.isDark(settings.appearance)
         val veil = glassVeil(light, settings.pureBlack)
@@ -842,7 +852,7 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
             accent = accent,
             strength = if (settings.neoLight) 0.90f else 0f,
             modifier = Modifier.fillMaxSize(),
-            quality = 2,
+            quality = 1,
         )
     }
 }
