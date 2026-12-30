@@ -70,7 +70,7 @@ fun GameHubPage(onBack: () -> Unit, onOpenGame: (Page) -> Unit) {
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp),
         ) {
-            TabHeader(stringResource(R.string.tab_games), onBack = onBack, icon = AppIcons.Gamepad)
+            TabHeader(stringResource(R.string.game_hub_title), onBack = onBack, icon = AppIcons.Gamepad)
             Spacer(Modifier.height(10.dp))
             Column(
                 Modifier

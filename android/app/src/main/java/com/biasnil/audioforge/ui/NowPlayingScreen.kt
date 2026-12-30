@@ -647,7 +647,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             playing = state.isPlaying,
                             frames = backdropFrames,
                             onFailed = { failedVideos = failedVideos + it },
-                            onShowingChanged = { videoShowing = it },
+                            onShowing = { videoShowing = it },
                             fit = fsFit,
                             onAspect = { videoAspect = it },
                             songPosition = positionState,
@@ -1173,7 +1173,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
 
         if (sleepPicker) SleepTimerDialog { sleepPicker = false }
 
-        if (gamePicker) MinigamesSheet(onDismiss = { gamePicker = false }, onOpenGame = onOpenPage)
+        if (gamePicker) GameHubSheet(onDismiss = { gamePicker = false }, onOpenGame = onOpenPage)
 
         if (showSourceLinks) {
             AlertDialog(

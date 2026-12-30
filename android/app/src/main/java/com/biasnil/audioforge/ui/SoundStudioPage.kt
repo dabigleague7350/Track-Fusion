@@ -184,17 +184,21 @@ object AmbientMixerEngine {
                     val pAmt = pad.coerceIn(0f, 1f).toDouble()
                     val bnAmt = binaural.coerceIn(0f, 1f).toDouble()
                     val chord = when (dayPhase) {
-                        1 -> Triple(196.0, 246.94, 293.66)
-                        2 -> Triple(220.0, 277.18, 329.63)
-                        3 -> Triple(261.63, 329.63, 392.0)
-                        4 -> Triple(246.94, 293.66, 369.99)
-                        5 -> Triple(174.61, 220.0, 261.63)
-                        6 -> Triple(164.81, 196.0, 246.94)
-                        else -> Triple(130.81, 155.56, 196.0)
+                        1 -> Triple(110.0, 130.81, 164.81)  // Midnight: deep Am drone
+                        2 -> Triple(146.83, 174.61, 220.0)  // Pre-Dawn: cool Dm mist
+                        3 -> Triple(196.0, 246.94, 293.66)  // Dawn: rising G major
+                        4 -> Triple(220.0, 277.18, 329.63)  // Morning: bright A major
+                        5 -> Triple(261.63, 329.63, 392.0)  // High Noon: luminous C major
+                        6 -> Triple(246.94, 293.66, 369.99) // Afternoon: warm Bm7 shimmer
+                        7 -> Triple(174.61, 220.0, 261.63)  // Golden Hour: amber F major
+                        8 -> Triple(164.81, 196.0, 246.94)  // Dusk: fiery Em twilight
+                        9 -> Triple(146.83, 185.0, 220.0)   // Twilight: velvet D9
+                        else -> Triple(130.81, 164.81, 196.0) // Moonlit Night: crystal C5
                     }
-                    // Gentle stereo binaural beat difference: 10 Hz alpha calm for focus, 4 Hz theta at night
-                    val binBase = if (dayPhase >= 6) 136.1 else 200.0
-                    val binBeat = if (dayPhase >= 6) 4.0 else 10.0
+                    // Gentle stereo binaural beat: 4 Hz theta at night phases, 10 Hz alpha by day
+                    val isNightChord = dayPhase in listOf(1, 2, 8, 9, 10)
+                    val binBase = if (isNightChord) 136.1 else 200.0
+                    val binBeat = if (isNightChord) 4.0 else 10.0
 
                     for (i in 0 until 1024) {
                         val n = nextRand()
@@ -308,7 +312,7 @@ fun SoundStudioPage(
     val settings by container.store.settings.collectAsStateWithLifecycle()
     val stats by container.songData.stats.collectAsStateWithLifecycle()
     val tracks by container.library.tracks.collectAsStateWithLifecycle()
-    val playback = container.playback
+    val playbackState by container.playback.state.collectAsStateWithLifecycle()
     val accent = MaterialTheme.colorScheme.primary
     val ink = readableInk()
     val dayPal = dayBubblePalette()
@@ -346,8 +350,9 @@ fun SoundStudioPage(
         AmbientMixerEngine.binaural = binaural
         AmbientMixerEngine.master = masterVol
     }
-    LaunchedEffect(settings.dayPhaseOverride) {
-        AmbientMixerEngine.dayPhase = effectiveDayPhase(settings.dayPhaseOverride)
+    val activeDayPhase = currentDayPhase()
+    LaunchedEffect(activeDayPhase) {
+        AmbientMixerEngine.dayPhase = activeDayPhase
     }
 
     // Sleep fade countdown
@@ -381,8 +386,8 @@ fun SoundStudioPage(
         onDispose { }
     }
 
-    val totalPlays = remember(stats) { stats.values.sumOf { it.plays } }
-    val lovedCount = remember(stats) { stats.values.count { it.loved } }
+    val totalPlays = remember(stats) { stats.values.sumOf { it.playCount } }
+    val lovedCount = remember(stats) { stats.values.count { it.favorite } }
     val totalTracks = tracks.size
     val distinctGenres = remember(tracks) { tracks.map { it.genre.trim() }.filter { it.isNotBlank() }.toSet().size }
     val milestones = remember(totalPlays, lovedCount, totalTracks, distinctGenres) {
@@ -478,8 +483,29 @@ fun SoundStudioPage(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column {
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text("Ambient Mixer", color = ink, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                                val skyNow = dayPhaseSpec(activeDayPhase)
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(Brush.horizontalGradient(listOf(skyNow.skyTop, skyNow.skyHorizon)))
+                                        .border(0.8.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(50))
+                                        .clickable {
+                                            val next = (activeDayPhase % DAY_PHASE_COUNT) + 1
+                                            TimeOfDayState.dayCycleActive = true
+                                            TimeOfDayState.selectedMode = next
+                                            AmbientMixerEngine.dayPhase = next
+                                            container.store.update { it.copy(appearance = com.biasnil.audioforge.data.Appearance.DayCycle, timeOfDayMode = next) }
+                                            AeroSounds.playDayShift(next)
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Box(Modifier.size(8.dp).clip(CircleShape).background(skyNow.sunColor))
+                                    Text(skyNow.name, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                }
                                 val count = AmbientMixerEngine.activeLayerCount()
                                 Text(
                                     if (mixerPlaying && sleepRemainingSec > 0) {
@@ -643,14 +669,14 @@ fun SoundStudioPage(
                                         val now = SystemClock.elapsedRealtime()
                                         bursts.removeAll { now - it.bornMs > 1200L }
                                         bursts.add(TapBurst(offset.x, offset.y, now, activeColors[bursts.size % activeColors.size]))
-                                        AeroSounds.playPop()
+                                        AeroSounds.playPop(rare = false)
                                     }
                                 },
                         ) {
                             Canvas(Modifier.fillMaxSize()) {
                                 val w = size.width
                                 val h = size.height
-                                val energy = if (playback.current != null && playback.state.value.isPlaying) {
+                                val energy = if (playbackState.current != null && playbackState.isPlaying) {
                                     (0.45f + 0.55f * abs(sin(animPhase * 2.1f))) * vizSensitivity
                                 } else {
                                     (0.28f + 0.20f * abs(sin(animPhase))) * vizSensitivity
@@ -747,7 +773,7 @@ fun SoundStudioPage(
                                 }
                             }
                             Text(
-                                text = playback.current?.title?.ifBlank { "Tap anywhere to ripple" } ?: "Tap anywhere to ripple",
+                                text = playbackState.current?.title?.ifBlank { "Tap anywhere to ripple" } ?: "Tap anywhere to ripple",
                                 color = Color.White.copy(alpha = 0.78f),
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,

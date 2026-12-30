@@ -2,6 +2,7 @@ package com.biasnil.audioforge.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -23,7 +24,7 @@ const val DAY_PHASE_COUNT = 10
  */
 object TimeOfDayState {
     var selectedMode: Int by mutableIntStateOf(0)
-    var dayCycleActive: Boolean by mutableIntStateOf(false)
+    var dayCycleActive: Boolean by mutableStateOf(false)
 }
 
 internal data class DayPhaseSpec(

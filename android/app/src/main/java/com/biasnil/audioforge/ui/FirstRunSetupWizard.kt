@@ -84,7 +84,7 @@ private class Opt(
 )
 
 private val SWITCH = listOf("Off", "On")
-private val DAY_PHASES = listOf("Auto", "Dawn", "Morning", "Midday", "Afternoon", "Sunset", "Evening", "Night")
+private val WIZARD_DAY_PHASES = listOf("Auto", "Midnight", "Pre-Dawn", "Dawn", "Morning", "High Noon", "Afternoon", "Golden Hour", "Dusk", "Twilight", "Moonlit Night")
 private val ACCENTS = listOf(0xFF2FD3E6, 0xFF3AA0FF, 0xFFB07CFF, 0xFFE8368F, 0xFFFF9A3D, 0xFF8DE04B).map { it.toInt() }
 private val LOOKS = listOf("Classic" to (0 to 0)) + THEME_PACKS.map { it.name to (it.look to it.extraLook) }
 
