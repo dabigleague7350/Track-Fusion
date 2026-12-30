@@ -122,23 +122,24 @@ internal fun DrawScope.ecoRare(t: Float) {
         tri(Color(0xFF331B0E), x + 13.5f * d, y - 12f * d, x + 14.5f * d, y - 17f * d, x + 17f * d, y - 12f * d)
         blob(Color(0xFF1F1612), x + 21.5f * d, y - 6f * d, 1.5f * d, 1.5f * d)
     }
-    p = during(t, 0.3f, 0.35f)
+    // Place UFO & sheep high on the distant mid-hill ridge so it never overlaps the walking stag!
+    p = during(t, 0.52f, 0.30f)
     if (n % 3 == 1 && p >= 0f) {
-        val cx = w * 0.62f
+        val cx = w * 0.76f
         val ux = cx + if (p > 0.8f) (p - 0.8f) * w * 5f else if (p < 0.2f) (p - 0.2f) * w * 5f else 0f
-        val uy = h * 0.6f
-        val cy = h * 0.85f - ((p - 0.25f) / 0.5f).coerceIn(0f, 1f) * h * 0.24f
-        if (p in 0.2f..0.8f) tri(Color(0x447FFFD4), ux, uy, ux - 36f * d, h * 0.875f, ux + 36f * d, h * 0.875f)
+        val uy = h * 0.42f
+        val hillBase = h * 0.68f
+        val cy = hillBase - 14f * d - ((p - 0.25f) / 0.5f).coerceIn(0f, 1f) * (hillBase - uy - 24f * d)
+        if (p in 0.2f..0.8f) tri(Color(0x367FFFD4), ux, uy + 4f * d, ux - 28f * d, hillBase, ux + 28f * d, hillBase)
         if (p < 0.75f) {
-            for (k in intArrayOf(-2, -1, 1, 2)) drawLine(Color(0xFF333333), Offset(cx + k * 6f * d, cy + 7f * d), Offset(cx + k * 6f * d, cy + 17f * d), 3f * d)
-            blob(Color.White, cx, cy, 16f * d, 10f * d)
-            blob(Color(0xFF222222), cx - 5f * d, cy - 2f * d, 6f * d, 5f * d)
-            blob(Color.White, cx + 18f * d, cy - 7f * d, 7f * d, 6f * d)
-            blob(Color(0xFFFFB6A8), cx + 22f * d, cy - 4f * d, 4f * d, 3f * d)
+            for (k in intArrayOf(-2, -1, 1, 2)) drawLine(Color(0xFF2B2B2B), Offset(cx + k * 4.5f * d, cy + 5f * d), Offset(cx + k * 4.5f * d, cy + 12f * d), 2.2f * d)
+            blob(Color.White, cx, cy, 11f * d, 7f * d)
+            blob(Color(0xFF2C2C2C), cx - 3.5f * d, cy - 1.5f * d, 4f * d, 3.5f * d)
+            blob(Color.White, cx + 12f * d, cy - 4.5f * d, 5f * d, 4f * d)
         }
-        blob(Color(0xFF7FE8FF), ux, uy - 7f * d, 12f * d, 8f * d)
-        blob(Color(0xFFB9C4D6), ux, uy, 28f * d, 7f * d)
-        for (k in -2..2) blob(Color(0xFFFFE16B), ux + k * 11f * d, uy + d, 2f * d, 2f * d)
+        blob(Color(0xFF8BEFFF), ux, uy - 5.5f * d, 11f * d, 7f * d)
+        blob(Color(0xFFC8D6E8), ux, uy, 25f * d, 6f * d)
+        for (k in -2..2) blob(Color(0xFFFFE57F), ux + k * 9.5f * d, uy + d, 1.8f * d, 1.8f * d)
     }
 }
 

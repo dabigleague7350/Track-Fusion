@@ -116,13 +116,12 @@ fun WidgetsPage(onBack: () -> Unit) {
                 Column {
                     WidgetStyle.entries.forEach { style ->
                         val name = stringResource(style.title)
-                        Row(Modifier.padding(top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.padding(top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(name, fontWeight = FontWeight.SemiBold)
+                                Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
                                 Text(
-                                    text = stringResource(R.string.widgets_size, style.columns, style.rows) + "  •  " +
-                                        stringResource(style.description),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    text = stringResource(R.string.widgets_size, style.columns, style.rows),
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }

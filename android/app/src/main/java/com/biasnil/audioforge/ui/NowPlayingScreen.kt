@@ -137,6 +137,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.FilterQuality
@@ -222,6 +223,9 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         val positionState = rememberPlaybackPositionMs()
         var showLyrics by rememberSaveable { mutableStateOf(false) }
         var showVisualizer by rememberSaveable { mutableStateOf(false) }
+        var fullScreenWallpaper by rememberSaveable { mutableStateOf(false) }
+        var fullScreenHud by remember { mutableStateOf(true) }
+        val npInk = if (npDark) Color.White else Color(0xFF0E1E32)
         var showSourceLinks by rememberSaveable { mutableStateOf(false) }
         var gamePicker by rememberSaveable { mutableStateOf(false) }
         var sleepPicker by rememberSaveable { mutableStateOf(false) }
@@ -599,26 +603,154 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
             )
             val daySync = settings.appearance == com.biasnil.audioforge.data.Appearance.DayCycle
             val baseBottom = when {
-                daySync && !npDark -> androidx.compose.ui.graphics.lerp(npDayPal.tint, Color(0xFF0E2036), 0.28f)
+                daySync && !npDark -> androidx.compose.ui.graphics.lerp(Color(0xFFF2F7FC), npDayPal.tint, 0.22f)
                 daySync -> androidx.compose.ui.graphics.lerp(Color(0xFF060E1E), npDayPal.line, 0.42f)
-                !npDark -> androidx.compose.ui.graphics.lerp(Color(0xFFEEF6FC), themeColor ?: Color(0xFF5CC8FF), 0.14f)
+                !npDark -> androidx.compose.ui.graphics.lerp(Color(0xFFF2F7FC), themeColor ?: Color(0xFF5CC8FF), 0.10f)
                 else -> Color.Black
             }
-            val topWash = if (daySync) npDayPal.rim.copy(alpha = if (npDark) 0.20f else 0.26f)
-                else if (!npDark) Color.White.copy(alpha = 0.34f)
+            val topWash = if (daySync) npDayPal.rim.copy(alpha = if (npDark) 0.20f else 0.34f)
+                else if (!npDark) Color.White.copy(alpha = 0.58f)
                 else Color.Transparent
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
                         0.0f to topWash,
-                        0.42f to Color.Transparent,
-                        0.72f to baseBottom.copy(alpha = if (npDark) 0.72f else 0.56f),
-                        1f to baseBottom.copy(alpha = if (npDark) 0.94f else 0.88f),
+                        0.38f to (if (npDark) Color.Transparent else Color.White.copy(alpha = 0.42f)),
+                        0.70f to baseBottom.copy(alpha = if (npDark) 0.74f else 0.78f),
+                        1f to baseBottom.copy(alpha = if (npDark) 0.94f else 0.93f),
                     ),
                 ),
             )
 
-            if (lyricsMode && landscape) {
+            if (fullScreenWallpaper) {
+                val fsFit = remember(videoUri) { videoUri != null && readWallpaperFit(context, videoUri) }
+                val activeLyricLine = when (val st = lyrics) {
+                    is LyricsState.Synced -> {
+                        val pos = positionState.value
+                        st.lines.lastOrNull { it.timeMs <= pos }?.text.orEmpty()
+                    }
+                    is LyricsState.Plain -> st.lines.firstOrNull { it.isNotBlank() }.orEmpty()
+                    else -> ""
+                }
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { fullScreenHud = !fullScreenHud },
+                ) {
+                    if (videoUri != null) {
+                        WallpaperStage(
+                            videoUri = videoUri,
+                            playing = state.isPlaying,
+                            frames = backdropFrames,
+                            onFailed = { failedVideos = failedVideos + it },
+                            onShowingChanged = { videoShowing = it },
+                            fit = fsFit,
+                            onAspect = { videoAspect = it },
+                            songPosition = positionState,
+                            syncToSong = activeWallpaper?.syncToSong == true,
+                            videoOffsetMs = activeWallpaper?.startOffsetMs ?: 0L,
+                            songStartMs = activeWallpaper?.songStartMs ?: 0L,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else if (cover != null) {
+                        Image(
+                            bitmap = cover!!.asImageBitmap(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    // Optional floating synced lyric line over translucent dark pill
+                    if (activeLyricLine.isNotBlank()) {
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding()
+                                .padding(horizontal = 24.dp, vertical = if (fullScreenHud) 84.dp else 28.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(Color.Black.copy(alpha = 0.48f))
+                                .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(22.dp))
+                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                        ) {
+                            Text(
+                                text = activeLyricLine,
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (fullScreenHud) {
+                        Row(
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconButton(
+                                onClick = { fullScreenWallpaper = false; AeroSounds.play(AeroSounds.Kind.Tap) },
+                                modifier = Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)),
+                            ) {
+                                Icon(AppIcons.Close, contentDescription = "Exit full screen", tint = Color.White)
+                            }
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                text = track.title,
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color.Black.copy(alpha = 0.45f))
+                                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                            )
+                            Spacer(Modifier.weight(1f))
+                            IconButton(
+                                onClick = { showLyrics = !showLyrics; AeroSounds.play(AeroSounds.Kind.Tap) },
+                                modifier = Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)),
+                            ) {
+                                Icon(AppIcons.Lyrics, contentDescription = "Lyrics", tint = if (showLyrics) MaterialTheme.colorScheme.primary else Color.White)
+                            }
+                        }
+                        Row(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding()
+                                .padding(bottom = 18.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.Black.copy(alpha = 0.52f))
+                                .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            IconButton(onClick = { playback.previous() }) {
+                                Icon(AppIcons.SkipPrevious, contentDescription = stringResource(R.string.previous), tint = Color.White)
+                            }
+                            IconButton(
+                                onClick = { AeroSounds.playPlayState(!state.isPlaying); playback.togglePlayPause() },
+                                modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                            ) {
+                                Icon(if (state.isPlaying) AppIcons.Pause else AppIcons.Play, contentDescription = null, tint = Color.White)
+                            }
+                            IconButton(onClick = { playback.next() }) {
+                                Icon(AppIcons.SkipNext, contentDescription = stringResource(R.string.next), tint = Color.White)
+                            }
+                        }
+                    }
+                }
+            } else if (lyricsMode && landscape) {
                 // Turned on its side with the lyrics open: the player (cover, title, transport, mode) on the left,
                 // the lyrics big on the right in a calm dark panel of their own, so they stay easy to read.
                 Row(
@@ -946,10 +1078,8 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                 }
                 }
                 if (landscape) {
-                    // Picture on the left; on the right the portrait player, piece for piece: close, place in the queue,
-                    // Up next, the song's name, shuffle to repeat, the transport on the waveform, extras and dock.
-                    stage(Modifier.align(Alignment.CenterStart).statusBarsPadding().fillMaxHeight().fillMaxWidth(0.42f))
-                    // Never under 80 dp: that is what keeps the transport buttons on the waveform.
+                    // Picture clipped strictly to its left column so slide/tilt transitions never overlap controls.
+                    stage(Modifier.align(Alignment.CenterStart).statusBarsPadding().fillMaxHeight().fillMaxWidth(0.42f).clipToBounds())
                     val waveLand = (maxHeight - 336.dp).coerceIn(84.dp, 140.dp)
                     FitHeight(
                         Modifier
@@ -960,17 +1090,21 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             .padding(horizontal = 16.dp, vertical = 4.dp),
                     ) {
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            // The header shares its height with the title, to leave the waveform more room.
                             Box(Modifier.fillMaxWidth()) {
                                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(counter ?: "", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.clip(RoundedCornerShape(50)).clickable(enabled = counter != null) { AeroSounds.playCounter(queue.currentIndex + 1, queue.totalCount) }.padding(horizontal = 10.dp, vertical = 2.dp))
-                                    deckTitle(Modifier.padding(horizontal = 40.dp))
+                                    Text(counter ?: "", style = MaterialTheme.typography.labelLarge, color = npInk.copy(alpha = 0.82f), modifier = Modifier.clip(RoundedCornerShape(50)).clickable(enabled = counter != null) { AeroSounds.playCounter(queue.currentIndex + 1, queue.totalCount) }.padding(horizontal = 10.dp, vertical = 2.dp))
+                                    deckTitle(Modifier.padding(horizontal = 72.dp))
                                 }
                                 IconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).size(36.dp)) {
-                                    Icon(AppIcons.ChevronRight, contentDescription = stringResource(R.string.back), tint = Color.White, modifier = Modifier.size(24.dp).rotate(90f))
+                                    Icon(AppIcons.ChevronRight, contentDescription = stringResource(R.string.back), tint = npInk, modifier = Modifier.size(24.dp).rotate(90f))
                                 }
-                                IconButton(onClick = { onOpenPage(Page.UpNext) }, modifier = Modifier.align(Alignment.TopEnd).size(36.dp)) {
-                                    Icon(AppIcons.ListBullet, contentDescription = stringResource(R.string.up_next), tint = Color.White)
+                                Row(Modifier.align(Alignment.TopEnd)) {
+                                    IconButton(onClick = { fullScreenWallpaper = true; fullScreenHud = true; AeroSounds.play(AeroSounds.Kind.Tap) }, modifier = Modifier.size(36.dp)) {
+                                        Icon(AppIcons.Fullscreen, contentDescription = "Full screen", tint = npInk)
+                                    }
+                                    IconButton(onClick = { onOpenPage(Page.UpNext) }, modifier = Modifier.size(36.dp)) {
+                                        Icon(AppIcons.ListBullet, contentDescription = stringResource(R.string.up_next), tint = npInk)
+                                    }
                                 }
                             }
                             transport(waveLand) { modeStrip() }
@@ -991,27 +1125,31 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             .navigationBarsPadding()
                             .statusBarsPadding(),
                     ) {
-                        // Header: close, place in the queue, Up next.
+                        // Header: close, place in the queue, Fullscreen & Up next.
                         Row(
-                            Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 6.dp),
+                            Modifier.fillMaxWidth().height(38.dp).padding(horizontal = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
-                                Icon(AppIcons.ChevronRight, contentDescription = stringResource(R.string.back), tint = Color.White, modifier = Modifier.size(24.dp).rotate(90f))
+                                Icon(AppIcons.ChevronRight, contentDescription = stringResource(R.string.back), tint = npInk, modifier = Modifier.size(24.dp).rotate(90f))
                             }
                             Text(
                                 counter ?: "",
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = Color.White.copy(alpha = 0.85f),
+                                color = npInk.copy(alpha = 0.82f),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             )
+                            IconButton(onClick = { fullScreenWallpaper = true; fullScreenHud = true; AeroSounds.play(AeroSounds.Kind.Tap) }, modifier = Modifier.size(36.dp)) {
+                                Icon(AppIcons.Fullscreen, contentDescription = "Full screen", tint = npInk)
+                            }
                             IconButton(onClick = { onOpenPage(Page.UpNext) }, modifier = Modifier.size(36.dp)) {
-                                Icon(AppIcons.ListBullet, contentDescription = stringResource(R.string.up_next), tint = Color.White)
+                                Icon(AppIcons.ListBullet, contentDescription = stringResource(R.string.up_next), tint = npInk)
                             }
                         }
                         BoxWithConstraints(
                             Modifier.fillMaxWidth().weight(1f).heightIn(min = 80.dp)
+                                .clipToBounds()
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -1238,9 +1376,11 @@ private fun TitleButton(
     maxLines: Int = 1,
     compact: Boolean = false,
 ) {
+    val pillDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val pill = if (onClick == null) Modifier else Modifier
         .clip(RoundedCornerShape(50))
-        .background(Color.Black.copy(alpha = 0.34f))
+        .background(if (pillDark) Color.Black.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.72f))
+        .border(0.75.dp, if (pillDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.90f), RoundedCornerShape(50))
         .clickable(onClick = onClick)
     Row(
         pill.padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 3.dp else 4.dp),
@@ -1250,7 +1390,7 @@ private fun TitleButton(
             text = text,
             style = style,
             fontWeight = weight,
-            color = Color.White,
+            color = if (pillDark) Color.White else Color(0xFF0E1E32),
             maxLines = maxLines,
             softWrap = maxLines > 1,
             overflow = TextOverflow.Ellipsis,
@@ -1330,7 +1470,7 @@ private fun ProgressBar(
                     onDrag = { dragPositionMs = it },
                     onSeek = seek,
                     activeColor = MaterialTheme.colorScheme.primary,
-                    inactiveColor = Color.White.copy(alpha = 0.45f),
+                    inactiveColor = (if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else Color(0xFF102238)).copy(alpha = 0.38f),
                     barAreaHeight = waveHeight,
                     showPlayhead = overlay == null,
                     skipPulse = skipPulse,
@@ -1351,7 +1491,7 @@ private fun ProgressBar(
                 },
                 valueRange = 0f..duration,
                 colors = SliderDefaults.colors(
-                    thumbColor = Color.White,
+                    thumbColor = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else MaterialTheme.colorScheme.primary,
                     activeTrackColor = MaterialTheme.colorScheme.primary,
                     inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f),
                 ),
@@ -1387,7 +1527,7 @@ private fun TimeRow(state: PlaybackState, seekUi: SeekUi, position: State<Long>)
     val shown = seekUi.shown(position.value)
     val npDay = dayBubblePalette()
     val npDarkTime = com.biasnil.audioforge.ui.theme.isDark(LocalAppContainer.current.store.settings.collectAsStateWithLifecycle().value.appearance)
-    val pillBg = if (npDarkTime) Color.Black.copy(alpha = 0.52f) else androidx.compose.ui.graphics.lerp(Color.Black, npDay.line, 0.45f).copy(alpha = 0.42f)
+    val pillBg = if (npDarkTime) Color.Black.copy(alpha = 0.52f) else Color.White.copy(alpha = 0.78f)
     val pill = Modifier.clip(RoundedCornerShape(50)).background(pillBg).padding(horizontal = 12.dp, vertical = 2.dp)
     Row(
         Modifier
@@ -1395,13 +1535,14 @@ private fun TimeRow(state: PlaybackState, seekUi: SeekUi, position: State<Long>)
             .padding(horizontal = 18.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(formatTime(shown), modifier = pill, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Color.White)
+        val timeInk = if (npDarkTime) Color.White else Color(0xFF0E1E32)
+        Text(formatTime(shown), modifier = pill, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = timeInk)
         Text(
             "-" + formatTime((state.durationMs - shown).coerceAtLeast(0)),
             modifier = pill,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.ExtraBold,
-            color = Color.White,
+            color = timeInk,
         )
     }
 }
@@ -1677,7 +1818,7 @@ private fun ModeStrip(
     onHold: () -> Unit = {},
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    val muted = Color.White.copy(alpha = 0.85f)
+    val muted = (if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else Color(0xFF102238)).copy(alpha = 0.82f)
     // Every button here is the same 48 dp target with an icon and no caption, so the heart lines up with the rest.
     @Composable
     fun ModeIcon(icon: ImageVector, description: String, tint: Color, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
@@ -1765,7 +1906,7 @@ private fun BottomNav(
     onGame: () -> Unit = {},
     onFind: () -> Unit = {},
 ) {
-    val content = Color.White.copy(alpha = 0.92f)
+    val content = (if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else Color(0xFF102238)).copy(alpha = 0.90f)
     @Composable
     fun Item(modifier: Modifier, icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
         val tint = if (enabled) content else content.copy(alpha = 0.35f)
@@ -1892,14 +2033,15 @@ private fun Extras(
     openSettings: (String) -> Unit = {},
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    val normal = Color.White
+    val exDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val normal = if (exDark) Color.White else Color(0xFF0E1E32)
     val visible = keys.filter { key -> key in NowPlayingExtras.all && (key != NowPlayingExtras.SPEED || !live) }
-    // One tidy glass panel holds everything: speed on the left, the round buttons evenly spaced on the right.
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(30.dp))
-            .background(if (com.biasnil.audioforge.ui.theme.isDark(LocalAppContainer.current.store.settings.collectAsStateWithLifecycle().value.appearance)) Color.Black.copy(alpha = 0.50f) else androidx.compose.ui.graphics.lerp(Color(0xFF102438), dayBubblePalette().line, 0.45f).copy(alpha = 0.42f))
+            .background(if (exDark) Color.Black.copy(alpha = 0.50f) else Color.White.copy(alpha = 0.72f))
+            .border(0.8.dp, if (exDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.92f), RoundedCornerShape(30.dp))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

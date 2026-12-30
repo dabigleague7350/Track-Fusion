@@ -57,8 +57,8 @@ class WidgetArt(
         private fun glassTint(argb: Int): Int {
             val hsv = FloatArray(3)
             Color.colorToHSV(argb, hsv)
-            if (hsv[1] > 0.15f) hsv[1] = hsv[1].coerceAtLeast(0.65f)
-            hsv[2] = 0.52f
+            if (hsv[1] > 0.12f) hsv[1] = hsv[1].coerceIn(0.48f, 0.78f)
+            hsv[2] = 0.42f
             return Color.HSVToColor(hsv)
         }
 

@@ -37,13 +37,33 @@ internal object GameBalance {
 
     private fun at(difficulty: Int) = difficulty.coerceIn(0, 3)
 
-    /** The notes a level plays. Held notes come first, but only up to a third of them: weaker ones past that are taps. */
+    /** The notes a level plays: keeps detected holds generously and injects consistent periodic holds when sparse. */
     fun chart(picked: NoteMap.Picked, difficulty: Int, @Suppress("UNUSED_PARAMETER") density: Int = NoteMap.density): NoteMap.Picked {
         val level = at(difficulty)
         val kept = picked.keep(NoteMap.spread(picked.timesMs, picked.strength, picked.holdMs, NOTE_SHARE[level], MIN_GAP_MS[level]))
+        val times = kept.timesMs
         val holds = kept.holdMs.copyOf()
-        holds.indices.filter { holds[it] > 0 }.sortedByDescending { kept.strength[it] }.drop(holds.size / 3).forEach { holds[it] = 0 }
-        return NoteMap.Picked(kept.timesMs, kept.strength, holds, kept.band)
+        // Boost existing short holds to a satisfying playable length
+        for (i in holds.indices) {
+            if (holds[i] in 1..549) holds[i] = 650
+        }
+        // Guarantee consistent holds every ~6-8 notes whenever there is room before the next note
+        val stride = when (level) { 0 -> 7; 1 -> 6; 2 -> 6; else -> 5 }
+        val minGap = 760L
+        var sinceLast = stride
+        for (i in 1 until times.size - 1) {
+            if (holds[i] > 0) {
+                sinceLast = 0
+                continue
+            }
+            sinceLast++
+            val gap = times[i + 1] - times[i]
+            if (sinceLast >= stride && gap >= minGap && holds[i - 1] == 0) {
+                holds[i] = minOf(gap - 180L, 1250L).toInt().coerceAtLeast(620)
+                sinceLast = 0
+            }
+        }
+        return NoteMap.Picked(times, kept.strength, holds, kept.band)
     }
 
     /**

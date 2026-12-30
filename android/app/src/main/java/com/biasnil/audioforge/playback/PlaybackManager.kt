@@ -836,10 +836,9 @@ class PlaybackManager(
      */
     private fun prepareHandOff(cursor: Long, length: Long) {
         if (gaplessQueued) return
-        val settings = store.settings.value
         val end = minOf(active.endMs, length)
         val remaining = (end - cursor) / effectiveRate(active)
-        val fade = settings.crossfadeSeconds * 1000f
+        val fade = 0f // Crossfade removed; always queue clean gapless hand-off promptly.
         // Don't decide anything until the end is near.
         if (remaining > maxOf(fade * 2.5f, 12_000f)) return
         if (!queue.peekNext()) return

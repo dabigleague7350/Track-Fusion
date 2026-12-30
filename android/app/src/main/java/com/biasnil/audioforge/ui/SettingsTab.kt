@@ -559,59 +559,95 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
         )
         if (settings.appearance == Appearance.DayCycle) {
             val phase = currentDayPhase()
-            val names = listOf("Auto", "Dawn", "Morning", "Midday", "Afternoon", "Sunset", "Evening", "Night")
-            val pal = dayBubblePalette(phase)
+            val spec = dayPhaseSpec(phase)
             val isManual = settings.timeOfDayMode > 0
-            val phaseLabel = if (isManual) names[settings.timeOfDayMode.coerceIn(1, 7)] else "Auto · ${names[phase.coerceIn(1, 7)]}"
-            val horizon = when (phase) {
-                1 -> listOf(androidx.compose.ui.graphics.Color(0xFF4F4680), androidx.compose.ui.graphics.Color(0xFFFFA996))
-                2 -> listOf(androidx.compose.ui.graphics.Color(0xFF2B8ED9), androidx.compose.ui.graphics.Color(0xFFFFE1A8))
-                3 -> listOf(androidx.compose.ui.graphics.Color(0xFF159CE0), androidx.compose.ui.graphics.Color(0xFF96ECFF))
-                4 -> listOf(androidx.compose.ui.graphics.Color(0xFF3E78BA), androidx.compose.ui.graphics.Color(0xFFFFC178))
-                5 -> listOf(androidx.compose.ui.graphics.Color(0xFF5D2D6E), androidx.compose.ui.graphics.Color(0xFFFF7A6B))
-                6 -> listOf(androidx.compose.ui.graphics.Color(0xFF1E295E), androidx.compose.ui.graphics.Color(0xFF6B77D8))
-                else -> listOf(androidx.compose.ui.graphics.Color(0xFF0A142E), androidx.compose.ui.graphics.Color(0xFF2B4B8E))
-            }
-            androidx.compose.foundation.layout.Row(
+            val phaseLabel = if (isManual) spec.name else "Auto · ${spec.name}"
+            val cardShape = RoundedCornerShape(20.dp)
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(horizon))
-                    .border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.42f), androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                    .clickable {
-                        val nextPhase = (phase % 7) + 1
-                        AeroSounds.playDayShift(nextPhase)
-                        TimeOfDayState.selectedMode = nextPhase
-                        store.update { it.copy(timeOfDayMode = nextPhase) }
-                    }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Box(
-                    Modifier
-                        .size(28.dp)
-                        .clip(androidx.compose.foundation.shape.CircleShape)
-                        .background(if (phase >= 6) androidx.compose.ui.graphics.Color(0xFFE6EEFF) else pal.popGlow),
-                )
-                Column(Modifier.weight(1f)) {
-                    Text(phaseLabel, color = androidx.compose.ui.graphics.Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                    Text(
-                        if (isManual) "Tap to preview next · Reset below" else "Tap to preview sky phases live",
-                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.80f),
-                        style = MaterialTheme.typography.labelSmall,
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .clip(cardShape)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(spec.skyTop, spec.skyMid, spec.skyHorizon),
+                        ),
                     )
+                    .border(1.dp, Color.White.copy(alpha = 0.44f), cardShape)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(Color.White, spec.sunColor, spec.rayColor),
+                                ),
+                            )
+                            .border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape)
+                            .clickable {
+                                val nextPhase = (phase % DAY_PHASE_COUNT) + 1
+                                AeroSounds.playDayShift(nextPhase)
+                                TimeOfDayState.selectedMode = nextPhase
+                                store.update { it.copy(timeOfDayMode = nextPhase) }
+                            },
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(phaseLabel, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(
+                            spec.hoursLabel,
+                            color = Color.White.copy(alpha = 0.78f),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                    if (isManual) {
+                        TextButton(
+                            onClick = {
+                                AeroSounds.playDayShift(0)
+                                TimeOfDayState.selectedMode = 0
+                                store.update { it.copy(timeOfDayMode = 0) }
+                            },
+                        ) {
+                            Text("Auto", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
-                if (isManual) {
-                    androidx.compose.material3.TextButton(
-                        onClick = {
-                            AeroSounds.playDayShift(0)
-                            TimeOfDayState.selectedMode = 0
-                            store.update { it.copy(timeOfDayMode = 0) }
-                        },
-                    ) {
-                        Text("Auto", color = androidx.compose.ui.graphics.Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DAY_PHASES.forEach { item ->
+                        val picked = phase == item.id
+                        Box(
+                            modifier = Modifier
+                                .size(if (picked) 32.dp else 24.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(item.skyTop, item.skyHorizon),
+                                    ),
+                                )
+                                .border(
+                                    width = if (picked) 2.5.dp else 1.dp,
+                                    color = if (picked) Color.White else Color.White.copy(alpha = 0.45f),
+                                    shape = CircleShape,
+                                )
+                                .clickable {
+                                    AeroSounds.playDayShift(item.id)
+                                    TimeOfDayState.selectedMode = item.id
+                                    store.update { it.copy(timeOfDayMode = item.id) }
+                                },
+                        )
                     }
                 }
             }
@@ -624,7 +660,6 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
         SettingsSwitchRow(
             label = "Mirror layout",
             checked = settings.mirrorLayout,
-            info = "Flip the whole interface left to right: tabs, lists, the player, sliders and the reading direction of every screen. It is independent of the language, so Arabic can read left to right or mirrored, whichever you prefer.",
             onCheckedChange = { on -> store.update { it.copy(mirrorLayout = on) } },
         )
     }
@@ -655,35 +690,12 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
     }
 
     SettingsPanel("Effects") {
-        // Ray tracing: a lit-scene pass over the look, not a look of its own.
         SettingAnchor("appearance.neo_light") {
             SettingsSwitchRow(
-                label = "3D Glass Objects",
+                label = "3D Glass",
                 checked = settings.neoLight,
                 onCheckedChange = { on -> store.update { it.copy(neoLight = on) } },
             )
-        }
-        if (settings.neoLight) {
-            SettingAnchor("appearance.neo_light_quality") {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Object quality", style = MaterialTheme.typography.bodyMedium)
-                    SettingsSegments(
-                        options = listOf("Low", "Medium", "High", "Ultra"),
-                        selected = settings.rayQuality,
-                        onSelect = { i -> store.update { it.copy(rayQuality = i) } },
-                    )
-                }
-            }
-            SettingAnchor("appearance.neo_light_strength") {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                    Text("Light strength: ${settings.neoLightPercent}%", style = MaterialTheme.typography.bodyMedium)
-                    Slider(
-                        value = settings.neoLightPercent.toFloat(),
-                        onValueChange = { value -> store.update { it.copy(neoLightPercent = value.roundToInt().coerceIn(0, 100)) } },
-                        valueRange = 0f..100f,
-                    )
-                }
-            }
         }
         SettingsRowDivider()
         val bubblesAvailable = lookIndex != 0 && !metro
@@ -697,7 +709,7 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
                         onSelect = { i -> store.update { it.copy(bubbleLook = i) } },
                     )
                     Text(
-                        text = "Popped: ${AeroBubbles.total}, golden: ${AeroBubbles.goldenCount} (1 in 100)",
+                        text = "Popped ${AeroBubbles.total} · ★ ${AeroBubbles.goldenCount}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -767,7 +779,6 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
         SettingsSwitchRow(
             label = "Hide numbers in song names",
             checked = settings.stripTrackNumbers,
-            info = "\"01 - Intro\" and \"02. Intro\" are shown as \"Intro\". Names like \"7 Rings\" are kept.",
             onCheckedChange = { on -> store.update { it.copy(stripTrackNumbers = on) } },
         )
     }
@@ -775,7 +786,6 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
         SettingsSwitchRow(
             label = "Track numbers in albums",
             checked = settings.showTrackNumbers,
-            info = "Album pages show each song's number in front (an equalizer icon for the song that is playing).",
             onCheckedChange = { on -> store.update { it.copy(showTrackNumbers = on) } },
         )
     }
@@ -880,14 +890,13 @@ private fun PlaybackSettings() {
     SettingAnchor("playback.replaygain") {
         SettingsSwitchRow(
             label = stringResource(R.string.settings_replaygain),
-            info = stringResource(R.string.settings_replaygain_explanation),
             checked = settings.replayGainEnabled,
             onCheckedChange = { on -> store.update { it.copy(replayGainEnabled = on) } },
         )
     }
     SettingAnchor("playback.autodj") {
         SettingsSwitchRow(
-            label = "Auto-DJ (keeps the queue filled with similar songs)",
+            label = "Auto-DJ",
             checked = settings.autoDj,
             onCheckedChange = { on -> store.update { it.copy(autoDj = on) } },
         )
@@ -903,7 +912,6 @@ private fun PlaybackSettings() {
     SettingAnchor("playback.resume_long") {
         SettingsSwitchRow(
             label = stringResource(R.string.settings_resume_long),
-            info = stringResource(R.string.settings_resume_long_explanation),
             checked = settings.rememberLongTrackPosition,
             onCheckedChange = { on -> store.update { it.copy(rememberLongTrackPosition = on) } },
         )
@@ -915,7 +923,6 @@ private fun PlaybackSettings() {
         SettingsSwitchRow(
             label = "Slowed + reverb",
             checked = settings.slowedReverb,
-            info = "When the speed bar goes below 1x, the song slows down like a tape (the pitch drops too) and a reverb fades in, wetter the slower you go. Back at 1x it goes away. Needs no setup.",
             onCheckedChange = { on -> store.update { it.copy(slowedReverb = on) } },
         )
     }
@@ -924,7 +931,6 @@ private fun PlaybackSettings() {
         SettingsSwitchRow(
             label = "Keep the screen on",
             checked = settings.keepScreenOn,
-            info = "The screen does not turn off while Now Playing is open (lyrics, visualizer).",
             onCheckedChange = { on -> store.update { it.copy(keepScreenOn = on) } },
         )
     }
@@ -1112,7 +1118,6 @@ private fun LyricsSettings() {
     SettingAnchor("lyrics.lock_screen") {
         SettingsSwitchRow(
             label = stringResource(R.string.settings_lyrics_lock_screen),
-            info = stringResource(R.string.settings_lyrics_lock_screen_explanation),
             checked = settings.lyricsOnNowPlaying,
             onCheckedChange = { on -> store.update { it.copy(lyricsOnNowPlaying = on) } },
         )
@@ -1122,7 +1127,6 @@ private fun LyricsSettings() {
     SettingAnchor("lyrics.clean_mode") {
         SettingsSwitchRow(
             label = "Lyrics in Clear mode",
-            info = "Show the line being sung at the bottom of Clear mode and of the minigames. Word-timed lyrics light up word by word.",
             checked = settings.cleanLyrics,
             onCheckedChange = { on -> store.update { it.copy(cleanLyrics = on) } },
         )
@@ -1199,9 +1203,7 @@ internal fun SettingsSwitchRow(
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.55f))
-            if (note != null) {
-                Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            // Descriptions/notes hidden for a clean interface.
         }
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }

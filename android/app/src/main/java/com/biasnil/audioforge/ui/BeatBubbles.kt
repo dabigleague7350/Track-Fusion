@@ -1355,35 +1355,88 @@ private fun DrawScope.drawBeatField(
  * the hold is (a longer arc is a longer hold); while it is held the arc fills clockwise and the core pulses.
  */
 internal fun DrawScope.drawHoldMark(c: Offset, r: Float, held: Boolean, progress: Float, lengthMs: Int, colour: Color, gold: Color, now: Long) {
-    val track = r * 1.30f
-    val wide = 5.dp.toPx()
+    val track = r * 1.28f
+    val wide = 7.dp.toPx()
     val topLeft = Offset(c.x - track, c.y - track)
     val box = androidx.compose.ui.geometry.Size(track * 2f, track * 2f)
-    // An amber body with a thick rim, so a hold is never taken for a plain bubble.
-    val amber = Color(0xFFFFB300)
-    drawCircle(amber.copy(alpha = if (held) 0.60f else 0.40f), radius = r, center = c)
-    drawCircle(amber, radius = r, center = c, style = Stroke(4.dp.toPx()))
-    // The track round it is dashed: the dashes say "keep your finger here".
-    val dashed = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12.dp.toPx(), 7.dp.toPx()))
-    drawCircle(Color.White.copy(alpha = 0.35f), radius = track, center = c, style = Stroke(wide * 0.6f, pathEffect = dashed))
-    // The hold sign: two bold bars under the number.
-    val barW = r * 0.15f
-    val barH = r * 0.38f
-    val barTop = c.y + r * 0.34f
-    for (dx in floatArrayOf(-r * 0.17f, r * 0.17f)) {
+    val pulse = 0.5f + 0.5f * kotlin.math.sin(now / 120f)
+    val amber = Color(0xFFFFB703)
+    val warmGold = Color(0xFFFFE57F)
+    // Outer ambient glow halo so hold buttons stand out immediately on busy backgrounds
+    drawCircle(
+        Brush.radialGradient(
+            listOf((if (held) warmGold else amber).copy(alpha = if (held) 0.52f else 0.28f), Color.Transparent),
+            center = c,
+            radius = track * (1.28f + if (held) 0.14f * pulse else 0f),
+        ),
+        radius = track * (1.28f + if (held) 0.14f * pulse else 0f),
+        center = c,
+    )
+    // Glossy amber-to-gold dome fill
+    drawCircle(
+        Brush.radialGradient(
+            listOf(Color.White.copy(alpha = 0.85f), warmGold.copy(alpha = if (held) 0.85f else 0.55f), amber.copy(alpha = if (held) 0.92f else 0.68f)),
+            center = c - Offset(r * 0.28f, r * 0.30f),
+            radius = r * 1.35f,
+        ),
+        radius = r,
+        center = c,
+    )
+    // Crisp glass specular arc near the top
+    drawOval(
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent)),
+        topLeft = Offset(c.x - r * 0.58f, c.y - r * 0.78f),
+        size = androidx.compose.ui.geometry.Size(r * 1.16f, r * 0.52f),
+    )
+    drawCircle(Color.White.copy(alpha = 0.92f), radius = r, center = c, style = Stroke(2.5.dp.toPx()))
+    // Smooth dark translucent outer ring backing + progress sweep arc
+    drawCircle(Color(0x660B1320), radius = track, center = c, style = Stroke(wide + 2.dp.toPx()))
+    drawCircle(Color.White.copy(alpha = 0.28f), radius = track, center = c, style = Stroke(1.5.dp.toPx()))
+    if (held) {
+        val sweep = (360f * progress).coerceIn(4f, 360f)
+        drawArc(
+            brush = Brush.sweepGradient(listOf(warmGold, gold, Color.White, warmGold), center = c),
+            startAngle = -90f,
+            sweepAngle = sweep,
+            useCenter = false,
+            topLeft = topLeft,
+            size = box,
+            style = Stroke(wide, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+        )
+        // Bright glowing head dot moving along the hold progress arc
+        val rad = Math.toRadians((-90f + sweep).toDouble())
+        val tip = Offset(c.x + kotlin.math.cos(rad).toFloat() * track, c.y + kotlin.math.sin(rad).toFloat() * track)
+        drawCircle(Color.White, radius = wide * 0.65f, center = tip)
+        drawCircle(Color.White.copy(alpha = 0.26f + 0.18f * pulse), radius = r * 0.76f, center = c, style = Stroke(3.dp.toPx()))
+    } else {
+        val preview = (lengthMs / 1600f).coerceIn(0.32f, 0.92f)
+        drawArc(
+            color = warmGold.copy(alpha = 0.92f),
+            startAngle = -90f,
+            sweepAngle = 360f * preview,
+            useCenter = false,
+            topLeft = topLeft,
+            size = box,
+            style = Stroke(wide * 0.78f, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+        )
+    }
+    // Crisp hold badge icon (rounded double vertical pill) sitting neatly inside lower half
+    val barW = r * 0.14f
+    val barH = r * 0.30f
+    val barTop = c.y + r * 0.36f
+    for (dx in floatArrayOf(-r * 0.16f, r * 0.16f)) {
         drawRoundRect(
-            color = Color.White.copy(alpha = 0.95f),
+            color = Color(0xFF3A2400).copy(alpha = 0.75f),
+            topLeft = Offset(c.x + dx - barW / 2f + 1f, barTop + 1f),
+            size = androidx.compose.ui.geometry.Size(barW, barH),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(barW / 2f),
+        )
+        drawRoundRect(
+            color = Color.White,
             topLeft = Offset(c.x + dx - barW / 2f, barTop),
             size = androidx.compose.ui.geometry.Size(barW, barH),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(barW / 2f),
         )
-    }
-    if (held) {
-        drawArc(gold.copy(alpha = 0.95f), -90f, 360f * progress, false, topLeft, box, style = Stroke(wide, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-        drawCircle(Color.White.copy(alpha = 0.30f + 0.20f * kotlin.math.sin(now / 90f)), radius = r * 0.5f, center = c)
-    } else {
-        val share = (lengthMs / 2600f).coerceIn(0.18f, 1f)
-        drawArc(amber.copy(alpha = 0.95f), -90f, 360f * share, false, topLeft, box, style = Stroke(wide, cap = androidx.compose.ui.graphics.StrokeCap.Round))
     }
 }
 

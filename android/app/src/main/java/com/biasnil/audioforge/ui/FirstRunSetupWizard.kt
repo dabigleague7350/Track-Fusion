@@ -1,4 +1,10 @@
 package com.biasnil.audioforge.ui
+import androidx.compose.animation.core.LinearEasing
+import kotlin.math.cos
+import kotlin.math.sin
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
@@ -148,7 +154,7 @@ private val PAGES: List<Pair<String, List<Opt>>> = listOf(
 
 /**
  * Redesigned startup wizard: sleek animated hero entry, live accent & language preview,
- * 7-phase Time of Day selection, zero crossfade, full SFX feedback, and zero descriptions.
+ * 10-phase Time of Day selection, zero crossfade, full SFX feedback, and zero descriptions.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -170,6 +176,25 @@ internal fun FirstRunSetupWizard(
     }
     val draft = withPicks(initial)
     val accent = Color(draft.accentColor)
+    val dayPhase = currentDayPhase()
+    val daySpec = dayPhaseSpec(dayPhase)
+    val bubblePal = dayBubblePalette(dayPhase)
+    // Match the chosen background theme's signature tint so intro bubbles & sky always agree.
+    val themeTint = when {
+        draft.ecoLook -> Color(0xFF72D648)
+        draft.aquaLook -> Color(0xFF2CD3D9)
+        draft.frutigerAero && draft.extraLook == 1 -> Color(0xFF4FD6C8) // Aurora
+        draft.frutigerAero && draft.extraLook == 2 -> Color(0xFFE8368F) // Metro
+        draft.frutigerAero && draft.extraLook == 3 -> Color(0xFF38D6FF) // Dark Aero
+        draft.frutigerAero && draft.extraLook == 4 -> Color(0xFF9DE639) // Technozen
+        draft.frutigerAero && draft.extraLook == 6 -> Color(0xFFB07CFF) // Cosmos
+        draft.frutigerAero && draft.extraLook == 7 -> Color(0xFFFF3D9A) // Synthwave
+        draft.frutigerAero -> Color(0xFF5FD9F0)                         // Aero
+        else -> accent
+    }
+    val bubbleBody = lerp(lerp(themeTint, accent, 0.32f), bubblePal.tint, bubblePal.blend.coerceIn(0.45f, 0.78f))
+    val bubbleRim = lerp(lerp(themeTint, accent, 0.25f), bubblePal.rim, bubblePal.blend.coerceIn(0.48f, 0.80f))
+    val bubbleLine = lerp(daySpec.skyTop, bubblePal.line, 0.55f)
     val last = PAGES.size + 2 // 0 hero, 1 language, 2..5 steps, 6 done
 
     val localizedPair = remember(language, baseContext, baseConfig) {
@@ -189,6 +214,12 @@ internal fun FirstRunSetupWizard(
         animationSpec = infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "heroGlow",
     )
+    val drift by pulse.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.2831855f,
+        animationSpec = infiniteRepeatable(tween(18000, easing = LinearEasing), RepeatMode.Restart),
+        label = "introBubbleDrift",
+    )
 
     LaunchedEffect(Unit) {
         AeroSounds.play(AeroSounds.Kind.PageOpen)
@@ -198,27 +229,119 @@ internal fun FirstRunSetupWizard(
         LocalContext provides localizedPair.first,
         LocalConfiguration provides localizedPair.second,
     ) {
+        // Deepened atmospheric sky gradient synced to Day/Night phase + chosen theme tint (keeps white text crisp).
+        val bgTop = lerp(daySpec.skyTop, Color(0xFF061121), if (daySpec.isNight) 0.22f else 0.42f)
+        val bgMid = lerp(lerp(daySpec.skyMid, themeTint, 0.18f), Color(0xFF081B31), if (daySpec.isNight) 0.26f else 0.48f)
+        val bgHor = lerp(lerp(daySpec.skyHorizon, accent, 0.14f), Color(0xFF0A1D33), if (daySpec.isNight) 0.34f else 0.56f)
+        val bgBot = lerp(daySpec.mistColor, Color(0xFF050C18), 0.55f)
         Box(
             Modifier
                 .fillMaxSize()
                 .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xFF040B16), Color(0xFF081B31), Color(0xFF0D2A42), Color(0xFF060E1B)),
-                    ),
+                    Brush.verticalGradient(listOf(bgTop, bgMid, bgHor, bgBot)),
                 ),
         ) {
-            // Subtle ambient radial halo following chosen accent colour.
+            // Volumetric sun/moon halo + floating intro bubbles synced with Day/Night, theme, and accent.
             Canvas(Modifier.fillMaxSize()) {
-                val r = size.width * 0.65f * glow
+                val w = size.width
+                val h = size.height
+                val haloCenter = Offset(w * daySpec.sunX, h * daySpec.sunY)
+                val sunR = w * 0.72f * glow
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(accent.copy(alpha = 0.28f), accent.copy(alpha = 0.08f), Color.Transparent),
-                        center = Offset(size.width * 0.5f, size.height * (if (page == 0) 0.28f else 0.12f)),
-                        radius = r,
+                        colors = listOf(
+                            daySpec.sunColor.copy(alpha = 0.28f),
+                            daySpec.rayColor.copy(alpha = 0.12f),
+                            Color.Transparent,
+                        ),
+                        center = haloCenter,
+                        radius = sunR,
                     ),
-                    radius = r,
-                    center = Offset(size.width * 0.5f, size.height * (if (page == 0) 0.28f else 0.12f)),
+                    radius = sunR,
+                    center = haloCenter,
                 )
+                val orbGlowC = Offset(w * 0.5f, h * (if (page == 0) 0.28f else 0.12f))
+                val orbGlowR = w * 0.62f * glow
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(lerp(accent, bubbleRim, 0.42f).copy(alpha = 0.30f), bubbleBody.copy(alpha = 0.08f), Color.Transparent),
+                        center = orbGlowC,
+                        radius = orbGlowR,
+                    ),
+                    radius = orbGlowR,
+                    center = orbGlowC,
+                )
+                // 9 glossy glass bubbles synced to the active sky phase, theme tint & accent colour.
+                val seeds = listOf(
+                    Triple(0.14f, 0.18f, 0.085f),
+                    Triple(0.84f, 0.15f, 0.105f),
+                    Triple(0.76f, 0.42f, 0.068f),
+                    Triple(0.18f, 0.52f, 0.072f),
+                    Triple(0.88f, 0.72f, 0.095f),
+                    Triple(0.12f, 0.80f, 0.110f),
+                    Triple(0.52f, 0.88f, 0.060f),
+                    Triple(0.32f, 0.12f, 0.048f),
+                    Triple(0.66f, 0.68f, 0.052f),
+                )
+                seeds.forEachIndexed { i, (bx, by, br) ->
+                    val phaseOff = i * 0.83f
+                    val r = minOf(w, h) * br
+                    val cx = w * bx + sin(drift + phaseOff) * r * 0.38f
+                    val cy = h * by + cos(drift * (if (i % 2 == 0) 1f else 2f) + phaseOff) * r * 0.45f
+                    val c = Offset(cx, cy)
+                    // Ambient outer aura matching day/night rim
+                    drawCircle(
+                        Brush.radialGradient(
+                            listOf(bubbleRim.copy(alpha = 0.18f), Color.Transparent),
+                            center = c,
+                            radius = r * 1.55f,
+                        ),
+                        radius = r * 1.55f,
+                        center = c,
+                    )
+                    // Glass sphere body
+                    drawCircle(
+                        Brush.radialGradient(
+                            0f to bubbleBody.copy(alpha = 0.06f),
+                            0.65f to bubbleBody.copy(alpha = 0.16f),
+                            0.92f to lerp(Color.White, bubbleRim, 0.35f).copy(alpha = 0.42f),
+                            1f to bubbleRim.copy(alpha = 0.58f),
+                            center = c,
+                            radius = r,
+                        ),
+                        radius = r,
+                        center = c,
+                    )
+                    // Outer contour & crisp Fresnel rim
+                    drawCircle(bubbleLine.copy(alpha = 0.22f), radius = r + 1.dp.toPx(), center = c, style = Stroke(1.dp.toPx()))
+                    drawCircle(lerp(Color.White, bubbleRim, 0.45f).copy(alpha = 0.62f), radius = r, center = c, style = Stroke(1.2.dp.toPx()))
+                    // Internal caustic light opposite the sun/moon
+                    val causticPos = Offset(cx + (0.5f - daySpec.sunX) * r * 0.55f, cy + r * 0.34f)
+                    drawCircle(
+                        Brush.radialGradient(
+                            listOf(daySpec.sunColor.copy(alpha = 0.34f), Color.Transparent),
+                            center = causticPos,
+                            radius = r * 0.52f,
+                        ),
+                        radius = r * 0.52f,
+                        center = causticPos,
+                    )
+                    // Top-left glossy specular highlight arc
+                    drawArc(
+                        Color.White.copy(alpha = 0.85f),
+                        startAngle = 198f,
+                        sweepAngle = 56f,
+                        useCenter = false,
+                        topLeft = Offset(cx - r * 0.72f, cy - r * 0.72f),
+                        size = androidx.compose.ui.geometry.Size(r * 1.44f, r * 1.44f),
+                        style = Stroke((r * 0.09f).coerceAtLeast(1.2.dp.toPx()), cap = StrokeCap.Round),
+                    )
+                    drawCircle(
+                        Color.White.copy(alpha = 0.90f),
+                        radius = (r * 0.08f).coerceAtLeast(1.5.dp.toPx()),
+                        center = Offset(cx - r * 0.36f, cy - r * 0.42f),
+                    )
+                }
             }
 
             Column(
@@ -292,7 +415,7 @@ internal fun FirstRunSetupWizard(
                                                 scaleY = glow * 1.05f
                                             }
                                             .clip(CircleShape)
-                                            .border(1.5.dp, dayBubblePalette().rim.copy(alpha = 0.26f), CircleShape),
+                                            .border(1.6.dp, bubbleRim.copy(alpha = 0.46f), CircleShape),
                                     )
                                     Box(
                                         Modifier
@@ -302,7 +425,7 @@ internal fun FirstRunSetupWizard(
                                                 scaleY = 0.96f + (glow - 0.85f) * 0.35f
                                             }
                                             .clip(CircleShape)
-                                            .border(1.5.dp, Color.White.copy(alpha = 0.32f), CircleShape),
+                                            .border(1.5.dp, lerp(Color.White, bubbleBody, 0.45f).copy(alpha = 0.48f), CircleShape),
                                     )
                                     Box(
                                         Modifier
@@ -311,15 +434,16 @@ internal fun FirstRunSetupWizard(
                                             .background(
                                                 Brush.radialGradient(
                                                     listOf(
-                                                        androidx.compose.ui.graphics.lerp(accent, Color.White, 0.30f),
-                                                        accent.copy(alpha = 0.78f),
-                                                        Color(0xFF0A243F),
+                                                        lerp(daySpec.sunColor, Color.White, 0.35f),
+                                                        lerp(accent, bubbleRim, 0.42f).copy(alpha = 0.86f),
+                                                        lerp(daySpec.skyTop, themeTint, 0.25f),
                                                     ),
                                                 ),
                                             )
                                             .border(2.dp, Color.White.copy(alpha = 0.72f), CircleShape)
                                             .clickable {
-                                                val nextDay = (TimeOfDayState.selectedMode % 7) + 1
+                                                val nextDay = (TimeOfDayState.selectedMode % DAY_PHASE_COUNT) + 1
+                                                TimeOfDayState.dayCycleActive = true
                                                 TimeOfDayState.selectedMode = nextDay
                                                 AeroSounds.playDayShift(nextDay)
                                                 previewIdx = (previewIdx + 1) % ACCENTS.size
@@ -340,7 +464,7 @@ internal fun FirstRunSetupWizard(
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 Text(
-                                    "Tap orb to preview sky & colour",
+                                    dayPhaseSpec(currentDayPhase()).name,
                                     color = Color.White.copy(alpha = 0.68f),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
@@ -363,7 +487,8 @@ internal fun FirstRunSetupWizard(
                                                 .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(50))
                                                 .clickable {
                                                     if (lbl == "Day cycle") {
-                                                        val nextPhase = (TimeOfDayState.selectedMode % 7) + 1
+                                                        val nextPhase = (TimeOfDayState.selectedMode % DAY_PHASE_COUNT) + 1
+                                                        TimeOfDayState.dayCycleActive = true
                                                         TimeOfDayState.selectedMode = nextPhase
                                                         AeroSounds.playDayShift(nextPhase)
                                                         setOpt("Appearance", Appearance.DayCycle.ordinal)

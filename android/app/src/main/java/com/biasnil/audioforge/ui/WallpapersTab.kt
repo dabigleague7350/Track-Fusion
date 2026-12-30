@@ -161,8 +161,6 @@ fun WallpapersTab(onOpenPage: (Page) -> Unit) {
         // The level showcase: one look for every song of the album (a game level, a record) that is
         // playing, found and pinned as each song's own live wallpaper.
         LevelShowcase()
-        // The cut menu for a downloaded video lives here, not in a result row, so it survives song changes.
-        WallpaperDraftHost()
     }
 
     timingId?.let { id ->

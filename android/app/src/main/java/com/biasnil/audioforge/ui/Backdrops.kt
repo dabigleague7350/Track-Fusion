@@ -538,16 +538,68 @@ fun EcoBackground(
             if (i == 0) farCrest.moveTo(0f, ecoHill(0, 0f) * h) else farCrest.lineTo(u * w, ecoHill(0, u) * h)
         }
         
-        // Soft valley mist along the skyline horizon so building bases melt seamlessly into the far hill.
+        // Grounded distant horizon boulevard, lush park canopy & soft street lamps hiding building base edges.
+        val roadY = 0.642f * h
+        val roadH = 0.030f * h
         drawRect(
             Brush.verticalGradient(
                 0f to Color.Transparent,
-                0.56f to Color.Transparent,
-                0.65f to if (light) Color(0x5CE0F2EC) else Color(0x48102032),
-                0.73f to if (light) Color(0x3888CC78) else Color(0x30101D2A),
-                0.80f to Color.Transparent,
+                0.54f to Color.Transparent,
+                0.62f to if (light) Color(0x98DDF2E8) else Color(0x90122236),
+                0.66f to if (light) Color(0x886FB36A) else Color(0x820D1B2A),
+                0.76f to Color.Transparent,
             ),
         )
+        // Distant misty boulevard strip behind the rolling far hill
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(
+                    if (light) Color(0x66A8C4C2) else Color(0x661C2C3F),
+                    if (light) Color(0x807B9C98) else Color(0x80142233),
+                ),
+                startY = roadY,
+                endY = roadY + roadH,
+            ),
+            topLeft = Offset(0f, roadY),
+            size = Size(w, roadH),
+        )
+        // Delicate distant lane dashes & warm glowing evening lamps along the boulevard
+        val lampCount = 12
+        for (i in 0 until lampCount) {
+            val lx = ((i + 0.5f) / lampCount) * w
+            val dashX = (i.toFloat() / lampCount) * w + 8.dp.toPx()
+            drawLine(
+                Color.White.copy(alpha = if (light) 0.28f else 0.16f),
+                Offset(dashX, roadY + roadH * 0.5f),
+                Offset(dashX + 18.dp.toPx(), roadY + roadH * 0.5f),
+                1.2.dp.toPx(),
+            )
+            // Soft park tree clusters hiding building corners
+            val treeR = (9f + (i % 3) * 4f).dp.toPx()
+            drawCircle(
+                if (light) Color(0x994A9156) else Color(0x99163229),
+                treeR,
+                Offset(lx + 10.dp.toPx(), roadY - treeR * 0.15f),
+            )
+            // Warm glowing boulevard lamp posts
+            drawLine(
+                if (light) Color(0x886B7E80) else Color(0xAA4D6072),
+                Offset(lx, roadY + roadH * 0.3f),
+                Offset(lx, roadY - 12.dp.toPx()),
+                1.4.dp.toPx(),
+            )
+            val bulbCol = if (light) Color(0xAAFFF5C8) else Color(0xFFFFD885)
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(bulbCol, bulbCol.copy(alpha = 0f)),
+                    center = Offset(lx, roadY - 13.dp.toPx()),
+                    radius = if (light) 5.dp.toPx() else 11.dp.toPx(),
+                ),
+                radius = if (light) 5.dp.toPx() else 11.dp.toPx(),
+                center = Offset(lx, roadY - 13.dp.toPx()),
+            )
+            drawCircle(bulbCol, 1.8.dp.toPx(), Offset(lx, roadY - 13.dp.toPx()))
+        }
         if (tint != null) drawRect(tint.copy(alpha = 0.14f))
         if (!light && dimBackground) drawRect(Color(0xFF020F1C).copy(alpha = 0.22f))
     }
@@ -590,11 +642,17 @@ fun EcoBackground(
             val haze = listOf(1, 2).map { Brush.verticalGradient(listOf(Color.Transparent, Color(0x66DDF3FF), Color.Transparent), startY = (ecoHill(it, 0.5f) - 0.08f) * h, endY = (ecoHill(it, 0.5f) + 0.02f) * h) }
             val fgCrestStroke = Stroke(2.dp.toPx())
             val petals = listOf(Color.White, Color(0xFFFFE45E), Color(0xFFFF8FB8))
-            val flowers = List(42) { i ->
-                val u = (i * 0.618f) % 1f
+            val flowers = List(46) { i ->
+                val rng = kotlin.random.Random(2026 + i * 73)
+                val u = rng.nextFloat()
+                // Scatter across the entire rolling meadow (depth 0 = near crest, 1 = foreground)
+                val depth = rng.nextFloat() * rng.nextFloat() // more delicate blossoms toward background
+                val minY = ecoHill(2, u) + 0.02f
+                val maxY = 0.985f
+                val y = (minY + (maxY - minY) * (0.12f + 0.88f * (1f - depth))) * h
                 Triple(
-                    Offset(u * w, (ecoHill(2, u) + 0.015f + 0.075f * ((i * 0.377f) % 1f)) * h),
-                    (2 + i % 3).dp.toPx(),
+                    Offset(u * w, y),
+                    (1.8f + (1f - depth) * 2.8f + rng.nextFloat() * 0.8f).dp.toPx(),
                     petals[i % 3],
                 )
             }
@@ -637,21 +695,21 @@ fun EcoBackground(
                 }
             }
         }
-        // Soft puffy clouds drifting smoothly across the upper sky.
+        // Soft wide wispy clouds drifting smoothly across the upper sky.
         clouds.forEach { cloud ->
             val r = cloud.size.dp.toPx()
-            val span = w + r * 5.2f
-            val x = ((cloud.phase + t * 0.55f) % 1f) * span - r * 2.6f
+            val span = w + r * 8f
+            val x = ((cloud.phase + t * 0.42f) % 1f) * span - r * 4f
             val y = cloud.y * h
+            val softAlpha = cloud.alpha * 0.55f
             arrayOf(
-                Triple(x - r * 1.0f, y + r * 0.14f, r * 0.62f),
-                Triple(x - r * 0.35f, y - r * 0.12f, r * 0.80f),
-                Triple(x + r * 0.35f, y - r * 0.18f, r * 0.86f),
-                Triple(x + r * 1.0f, y + r * 0.08f, r * 0.66f),
+                Triple(x - r * 1.35f, y + r * 0.05f, r * 1.25f),
+                Triple(x, y - r * 0.08f, r * 1.75f),
+                Triple(x + r * 1.40f, y + r * 0.06f, r * 1.15f),
             ).forEach { (px, py, pr) ->
                 translate(px, py) {
-                    scale(pr, pr * 0.68f, pivot = Offset.Zero) {
-                        drawCircle(unitCloudBrush, radius = 1f, center = Offset.Zero, alpha = cloud.alpha)
+                    scale(pr, pr * 0.24f, pivot = Offset.Zero) {
+                        drawCircle(unitCloudBrush, radius = 1f, center = Offset.Zero, alpha = softAlpha)
                     }
                 }
             }

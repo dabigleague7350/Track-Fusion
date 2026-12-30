@@ -613,9 +613,21 @@ private fun DrawScope.drawHoldBar(cx: Float, yTail: Float, yHead: Float, r: Floa
     val top = minOf(yTail, yHead)
     val height = kotlin.math.abs(yHead - yTail)
     if (height < 2f) return
-    val half = r * 0.62f
-    drawRoundRect(colour.copy(alpha = alpha), topLeft = Offset(cx - half, top), size = Size(half * 2f, height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(half))
-    drawRoundRect(rim.copy(alpha = 0.75f), topLeft = Offset(cx - half, top), size = Size(half * 2f, height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(half), style = Stroke(2.dp.toPx()))
+    val half = r * 0.64f
+    val cr = androidx.compose.ui.geometry.CornerRadius(half)
+    drawRoundRect(
+        brush = Brush.horizontalGradient(
+            listOf(colour.copy(alpha = alpha * 0.65f), Color.White.copy(alpha = alpha * 0.78f), colour.copy(alpha = alpha * 0.90f)),
+            startX = cx - half,
+            endX = cx + half,
+        ),
+        topLeft = Offset(cx - half, top),
+        size = Size(half * 2f, height),
+        cornerRadius = cr,
+    )
+    drawRoundRect(rim.copy(alpha = 0.85f), topLeft = Offset(cx - half, top), size = Size(half * 2f, height), cornerRadius = cr, style = Stroke(2.dp.toPx()))
+    // Rounded tail cap glow
+    drawCircle(Color.White.copy(alpha = 0.82f), radius = half * 0.48f, center = Offset(cx, top + half * 0.65f))
 }
 
 /** A hit within this many ms of dead on also gets the bright "quick" cue. */

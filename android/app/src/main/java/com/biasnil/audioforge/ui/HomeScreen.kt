@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -231,7 +232,10 @@ fun HomeScreen(
                     }
                 }
             }
-            albumTiles("rediscover", "Rediscover albums", true, data.rediscover, 6, onOpenPage)
+            albumTiles("rediscover", "Rediscover albums", true, data.rediscover, 6, onOpenPage, onReshuffle = {
+                AeroSounds.play(AeroSounds.Kind.Tap)
+                seed = System.nanoTime()
+            })
             songTiles("never", "Never played", false, data.neverPlayed, 6, "Never played")
             albumTiles("random", "Random albums", false, data.random, 6, onOpenPage)
             albumTiles("mostAlbums", "Most played albums", true, data.mostPlayedAlbums, 8, onOpenPage)
@@ -265,9 +269,36 @@ private fun FullBleed(content: @Composable () -> Unit) {
 
 private fun LazyStaggeredGridScope.albumTiles(
     key: String, title: String, big: Boolean, albums: List<TrackGroup>, limit: Int, onOpenPage: (Page) -> Unit,
+    onReshuffle: (() -> Unit)? = null,
 ) {
     if (albums.isEmpty()) return
-    item(key = "$key:title", span = StaggeredGridItemSpan.FullLine) { FullBleed { SectionTitle(title, big) } }
+    item(key = "$key:title", span = StaggeredGridItemSpan.FullLine) {
+        FullBleed {
+            SectionTitle(title, big) {
+                if (onReshuffle != null) {
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.38f), RoundedCornerShape(50))
+                            .clickable(onClick = onReshuffle)
+                            .padding(horizontal = 11.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(AppIcons.Refresh, contentDescription = "Reshuffle albums", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
+                        Text(
+                            "Reshuffle",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
     val shown = albums.take(limit)
     items(shown.size, key = { "$key:" + shown[it].name }) { index ->
         val album = shown[index]
@@ -570,76 +601,107 @@ private fun ArtistRow(artists: List<TrackGroup>, onOpenPage: (Page) -> Unit) {
     }
 }
 
-/** Redesigned "Browse by genre": vibrant frosted tinted glass cards with track counts. */
+/** Redesigned "Browse by genre": wider glossy cards with genre-matched icons, unique hues, and 2-line titles. */
 @Composable
 private fun GenreChips(genres: List<TrackGroup>, onOpenPage: (Page) -> Unit) {
     val palette = listOf(
-        Color(0xFF3B82F6),
-        Color(0xFF8B5CF6),
-        Color(0xFFEC4899),
-        Color(0xFF10B981),
-        Color(0xFFF59E0B),
-        Color(0xFF06B6D4),
-        Color(0xFFEF4444),
-        Color(0xFF6366F1),
+        Color(0xFF2563EB) to Color(0xFF06B6D4),
+        Color(0xFF7C3AED) to Color(0xFFEC4899),
+        Color(0xFF059669) to Color(0xFF34D399),
+        Color(0xFFEA580C) to Color(0xFFFBBF24),
+        Color(0xFFDB2777) to Color(0xFFF472B6),
+        Color(0xFF0891B2) to Color(0xFF38BDF8),
+        Color(0xFF4F46E5) to Color(0xFFA78BFA),
+        Color(0xFFDC2626) to Color(0xFFFB7185),
     )
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(genres, key = { it.name }) { genre ->
-            val hue = palette[kotlin.math.abs(genre.name.hashCode()) % palette.size]
-            val shape = RoundedCornerShape(20.dp)
-            Column(
+        items(genres.size, key = { genres[it].name }) { idx ->
+            val genre = genres[idx]
+            val (c1, c2) = palette[idx % palette.size]
+            val lower = genre.name.lowercase()
+            val icon = when {
+                lower.contains("vgm") || lower.contains("game") || lower.contains("chip") || lower.contains("video") || lower.contains("soundtrack") || lower.contains("ost") -> AppIcons.Gamepad
+                lower.contains("ambient") || lower.contains("sleep") || lower.contains("chill") || lower.contains("lofi") || lower.contains("lo-fi") -> AppIcons.Moon
+                lower.contains("rock") || lower.contains("metal") || lower.contains("punk") || lower.contains("electro") || lower.contains("synth") -> AppIcons.Flame
+                lower.contains("orchestr") || lower.contains("classic") || lower.contains("piano") || lower.contains("symph") -> AppIcons.MusicNote
+                lower.contains("jazz") || lower.contains("blues") || lower.contains("soul") || lower.contains("funk") -> AppIcons.Waveform
+                lower.contains("pop") || lower.contains("dance") || lower.contains("house") || lower.contains("disco") -> AppIcons.Sparkle
+                lower.contains("rap") || lower.contains("hip") || lower.contains("vocal") || lower.contains("opera") -> AppIcons.Mic
+                else -> AppIcons.Album
+            }
+            val shape = RoundedCornerShape(22.dp)
+            Box(
                 modifier = Modifier
-                    .width(136.dp)
+                    .width(164.dp)
+                    .height(104.dp)
                     .clip(shape)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(hue.copy(alpha = 0.42f), glassColor().copy(alpha = 0.72f)),
-                        ),
-                    )
-                    .aeroGloss(20.dp)
-                    .border(1.dp, hue.copy(alpha = 0.48f), shape)
+                    .background(Brush.linearGradient(listOf(c1.copy(alpha = 0.88f), c2.copy(alpha = 0.72f))))
+                    .aeroGloss(22.dp)
+                    .border(1.dp, Color.White.copy(alpha = 0.42f), shape)
                     .clickable {
                         AeroSounds.play(AeroSounds.Kind.Tap)
                         onOpenPage(Page.GenreDetail(genre.name))
                     }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                    .padding(14.dp),
             ) {
-                Box(
-                    Modifier
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .background(hue.copy(alpha = 0.85f)),
-                    contentAlignment = Alignment.Center,
+                // Soft decorative watermark icon on the bottom-right
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.16f),
+                    modifier = Modifier.size(62.dp).align(Alignment.BottomEnd).offset(x = 12.dp, y = 12.dp),
+                )
+                Column(
+                    Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Icon(AppIcons.Genre, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.24f))
+                                .border(0.8.dp, Color.White.copy(alpha = 0.48f), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        }
+                        Text(
+                            text = "${genre.tracks.size}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.Black.copy(alpha = 0.24f))
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                    Text(
+                        text = genre.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        maxLines = 2,
+                        lineHeight = 16.sp,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Text(
-                    text = genre.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "${genre.tracks.size} songs",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
             }
         }
     }
 }
 
 @Composable
-private fun SectionTitle(text: String, big: Boolean = true) {
-    // One consistent heading for every Home section: a short accent bar, then the title. The old mix of
-    // headlineMedium and titleLarge headings made the feed's hierarchy jump from section to section.
+private fun SectionTitle(text: String, big: Boolean = true, trailing: @Composable (() -> Unit)? = null) {
+    // One consistent heading for every Home section: a short accent bar, title, and optional action pill.
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = if (big) 18.dp else 14.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -659,7 +721,12 @@ private fun SectionTitle(text: String, big: Boolean = true) {
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
+        if (trailing != null) {
+            Spacer(Modifier.width(8.dp))
+            trailing()
+        }
     }
 }
 
@@ -1294,90 +1361,173 @@ private fun GenreRouletteDialog(
                 color = Color.White,
             )
 
+            val chosenIdx = pickedIndex
+            val chosenColor = if (chosenIdx != null) palette[chosenIdx % palette.size] else accent
             Box(
-                Modifier.size(252.dp),
+                Modifier.size(262.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                // Wheel
+                // Soft ambient halo glow behind the wheel tinted to the selected slice
+                Box(
+                    Modifier
+                        .size(254.dp)
+                        .background(
+                            Brush.radialGradient(
+                                listOf(chosenColor.copy(alpha = 0.34f), Color.Transparent),
+                            ),
+                            CircleShape,
+                        )
+                )
+                // Metallic glossy wheel
                 Canvas(
                     Modifier
-                        .size(236.dp)
+                        .size(240.dp)
                         .graphicsLayer { rotationZ = rotation.value }
                 ) {
                     val radius = size.minDimension / 2f
                     val center = Offset(size.width / 2f, size.height / 2f)
-                    grouped.forEachIndexed { idx, entry ->
+                    // Outer dark shadow bevel
+                    drawCircle(Color(0x88040A14), radius = radius, center = center)
+                    val rimPad = 8.dp.toPx()
+                    val innerSize = androidx.compose.ui.geometry.Size(size.width - rimPad * 2f, size.height - rimPad * 2f)
+                    val innerTopLeft = Offset(rimPad, rimPad)
+                    val innerR = radius - rimPad
+                    grouped.forEachIndexed { idx, _ ->
                         val start = idx * sliceAngle - 90f
+                        val baseCol = palette[idx % palette.size]
                         drawArc(
-                            color = palette[idx % palette.size],
+                            brush = Brush.radialGradient(
+                                listOf(
+                                    androidx.compose.ui.graphics.lerp(baseCol, Color.White, 0.25f),
+                                    baseCol,
+                                    androidx.compose.ui.graphics.lerp(baseCol, Color.Black, 0.22f),
+                                ),
+                                center = center,
+                                radius = innerR,
+                            ),
                             startAngle = start,
                             sweepAngle = sliceAngle,
                             useCenter = true,
-                            topLeft = Offset.Zero,
-                            size = size,
+                            topLeft = innerTopLeft,
+                            size = innerSize,
                         )
                         drawArc(
                             color = Color.White.copy(alpha = 0.38f),
                             startAngle = start,
                             sweepAngle = sliceAngle,
                             useCenter = true,
-                            style = Stroke(width = 2.dp.toPx()),
+                            topLeft = innerTopLeft,
+                            size = innerSize,
+                            style = Stroke(width = 1.4.dp.toPx()),
                         )
-                        // Radial tick dot to keep labels legible without clutter
+                        // Subtle inner bead
                         val midRad = ((start + sliceAngle / 2f) * PI / 180.0)
                         val dot = Offset(
-                            center.x + (cos(midRad) * radius * 0.68f).toFloat(),
-                            center.y + (sin(midRad) * radius * 0.68f).toFloat(),
+                            center.x + (cos(midRad) * innerR * 0.66f).toFloat(),
+                            center.y + (sin(midRad) * innerR * 0.66f).toFloat(),
                         )
-                        drawCircle(Color.White.copy(alpha = 0.8f), radius = 3.dp.toPx(), center = dot)
+                        drawCircle(Color.White.copy(alpha = 0.28f), radius = 5.dp.toPx(), center = dot)
+                        drawCircle(Color.White.copy(alpha = 0.90f), radius = 2.6.dp.toPx(), center = dot)
                     }
-                    // Center hub
-                    drawCircle(Color(0xFF0B1320), radius = radius * 0.22f, center = center)
-                    drawCircle(Color.White, radius = radius * 0.22f, center = center, style = Stroke(3.dp.toPx()))
+                    // Glossy outer chrome ring with glowing divider pegs
+                    drawCircle(
+                        brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.9f), Color(0xFFB0C8DC), Color.White.copy(alpha = 0.85f))),
+                        radius = radius - 3.dp.toPx(),
+                        center = center,
+                        style = Stroke(width = 6.dp.toPx()),
+                    )
+                    grouped.indices.forEach { idx ->
+                        val pegRad = ((idx * sliceAngle - 90f) * PI / 180.0)
+                        val peg = Offset(
+                            center.x + (cos(pegRad) * (radius - 3.dp.toPx())).toFloat(),
+                            center.y + (sin(pegRad) * (radius - 3.dp.toPx())).toFloat(),
+                        )
+                        drawCircle(Color(0xFF0A1424), radius = 2.8.dp.toPx(), center = peg)
+                        drawCircle(Color.White.copy(alpha = 0.92f), radius = 1.6.dp.toPx(), center = peg)
+                    }
+                    // Jewelled center hub
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(Color(0xFF284260), Color(0xFF091220)),
+                            center = center - Offset(innerR * 0.06f, innerR * 0.08f),
+                            radius = innerR * 0.26f,
+                        ),
+                        radius = innerR * 0.22f,
+                        center = center,
+                    )
+                    drawCircle(Color.White.copy(alpha = 0.88f), radius = innerR * 0.22f, center = center, style = Stroke(2.5.dp.toPx()))
+                    drawCircle(
+                        brush = Brush.radialGradient(listOf(Color.White, chosenColor), center = center - Offset(3f, 3f), radius = innerR * 0.10f),
+                        radius = innerR * 0.09f,
+                        center = center,
+                    )
                 }
-                // Top pointer triangle
+                // Static top glass sheen overlay so highlights stay pinned while wheel spins
+                Canvas(Modifier.size(224.dp)) {
+                    drawOval(
+                        brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.Transparent)),
+                        topLeft = Offset(size.width * 0.14f, size.height * 0.05f),
+                        size = androidx.compose.ui.geometry.Size(size.width * 0.72f, size.height * 0.36f),
+                    )
+                }
+                // Pointer marker with soft drop shadow & metallic rim
                 Canvas(
                     Modifier
                         .align(Alignment.TopCenter)
-                        .size(width = 26.dp, height = 22.dp)
+                        .size(width = 28.dp, height = 26.dp)
                 ) {
                     val path = Path().apply {
-                        moveTo(size.width / 2f, size.height)
-                        lineTo(0f, 0f)
-                        lineTo(size.width, 0f)
+                        moveTo(size.width / 2f, size.height - 2.dp.toPx())
+                        lineTo(2.dp.toPx(), 2.dp.toPx())
+                        lineTo(size.width - 2.dp.toPx(), 2.dp.toPx())
                         close()
                     }
-                    drawPath(path, Color.White)
-                    drawPath(path, Color(0xFF0B1320), style = Stroke(1.5.dp.toPx()))
+                    drawPath(path, Color(0x88040A14), style = Stroke(4.dp.toPx()))
+                    drawPath(path, Brush.verticalGradient(listOf(Color.White, Color(0xFFD8ECFF))))
+                    drawPath(path, chosenColor, style = Stroke(2.dp.toPx()))
                 }
             }
 
-            // Legend pills (compact row of top slice colors)
+            // Chosen genre badge with matching swatch dot
             val chosen = pickedIndex?.let { grouped.getOrNull(it) }
-            Text(
-                text = when {
-                    spinning -> "Spinning..."
-                    chosen != null -> "${chosen.key} (${chosen.value.size})"
-                    else -> "Ready"
-                },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (chosen != null) palette[(pickedIndex ?: 0) % palette.size] else Color.White,
-            )
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(chosenColor.copy(alpha = 0.18f))
+                    .border(1.dp, chosenColor.copy(alpha = 0.55f), RoundedCornerShape(50))
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(chosenColor))
+                Text(
+                    text = when {
+                        spinning -> "Spinning…"
+                        chosen != null -> "${chosen.key} · ${chosen.value.size}"
+                        else -> "Ready"
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
 
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = onDismiss) {
-                    Text("Close", color = Color.White.copy(alpha = 0.8f))
+                    Text("Close", color = Color.White.copy(alpha = 0.82f), maxLines = 1, softWrap = false)
                 }
                 OutlinedButton(
                     onClick = { spin() },
                     enabled = !spinning,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 ) {
-                    Text("Spin again", color = Color.White)
+                    Text("Spin", color = Color.White, maxLines = 1, softWrap = false)
                 }
                 Button(
                     onClick = {
@@ -1385,8 +1535,9 @@ private fun GenreRouletteDialog(
                         onPlayMix(pick.key, pick.value)
                     },
                     enabled = !spinning && chosen != null,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 ) {
-                    Text("Play mix")
+                    Text("Play mix", maxLines = 1, softWrap = false)
                 }
             }
         }

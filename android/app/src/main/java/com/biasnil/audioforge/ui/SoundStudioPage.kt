@@ -15,6 +15,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -34,11 +36,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -61,8 +63,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,11 +77,12 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Lightweight, 100% native real-time ambient soundscape synthesizer backed by a single AudioTrack.
- * Zero ROMs, zero WebViews, zero downloads — works instantly alongside music playback.
+ * Lightweight, 100% native real-time ambient soundscape synthesizer backed by a single stereo AudioTrack.
+ * Includes rain, ocean surf, forest breeze, vinyl crackle, day-phase pad, and stereo binaural focus tone.
  */
 object AmbientMixerEngine {
     @Volatile var playing: Boolean = false
@@ -88,7 +93,9 @@ object AmbientMixerEngine {
     @Volatile var wind: Float = 0f
     @Volatile var vinyl: Float = 0f
     @Volatile var pad: Float = 0f
+    @Volatile var binaural: Float = 0f
     @Volatile var dayPhase: Int = 3
+    @Volatile var fadeMultiplier: Float = 1f
 
     private const val RATE = 22050
     private var worker: Thread? = null
@@ -101,6 +108,7 @@ object AmbientMixerEngine {
         if (wind > 0.02f) count++
         if (vinyl > 0.02f) count++
         if (pad > 0.02f) count++
+        if (binaural > 0.02f) count++
         return count
     }
 
@@ -108,12 +116,13 @@ object AmbientMixerEngine {
         if (running) return
         running = true
         playing = true
+        fadeMultiplier = 1f
         worker = Thread({
             val bufSize = AudioTrack.getMinBufferSize(
                 RATE,
-                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.CHANNEL_OUT_STEREO,
                 AudioFormat.ENCODING_PCM_16BIT,
-            ).coerceAtLeast(4096)
+            ).coerceAtLeast(8192)
             val track = try {
                 AudioTrack.Builder()
                     .setAudioAttributes(
@@ -126,7 +135,7 @@ object AmbientMixerEngine {
                         AudioFormat.Builder()
                             .setSampleRate(RATE)
                             .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
                             .build(),
                     )
                     .setBufferSizeInBytes(bufSize)
@@ -137,7 +146,7 @@ object AmbientMixerEngine {
                 playing = false
                 return@Thread
             }
-            val chunk = ShortArray(1024)
+            val chunk = ShortArray(2048)
             var rngState = 0x1337CAFE91B45L
             var b0 = 0.0
             var b1 = 0.0
@@ -147,6 +156,8 @@ object AmbientMixerEngine {
             var phase1 = 0.0
             var phase2 = 0.0
             var phase3 = 0.0
+            var binL = 0.0
+            var binR = 0.0
             var tSec = 0.0
             var dropEnv = 0.0
             var dropFreq = 1600.0
@@ -165,112 +176,128 @@ object AmbientMixerEngine {
             try {
                 track.play()
                 while (running) {
-                    val m = master.coerceIn(0f, 1f).toDouble()
+                    val m = (master * fadeMultiplier).coerceIn(0f, 1f).toDouble()
                     val rAmt = rain.coerceIn(0f, 1f).toDouble()
                     val oAmt = ocean.coerceIn(0f, 1f).toDouble()
                     val wAmt = wind.coerceIn(0f, 1f).toDouble()
                     val vAmt = vinyl.coerceIn(0f, 1f).toDouble()
                     val pAmt = pad.coerceIn(0f, 1f).toDouble()
+                    val bnAmt = binaural.coerceIn(0f, 1f).toDouble()
                     val chord = when (dayPhase) {
-                        1 -> Triple(196.0, 246.94, 293.66) // Dawn Gmaj
-                        2 -> Triple(220.0, 277.18, 329.63) // Morning Amaj
-                        3 -> Triple(261.63, 329.63, 392.0) // Midday Cmaj
-                        4 -> Triple(246.94, 293.66, 369.99) // Afternoon Bm7 feel
-                        5 -> Triple(174.61, 220.0, 261.63) // Sunset Fmaj
-                        6 -> Triple(164.81, 196.0, 246.94) // Evening Em
-                        else -> Triple(130.81, 196.0, 246.94) // Night Cmaj7 low
+                        1 -> Triple(196.0, 246.94, 293.66)
+                        2 -> Triple(220.0, 277.18, 329.63)
+                        3 -> Triple(261.63, 329.63, 392.0)
+                        4 -> Triple(246.94, 293.66, 369.99)
+                        5 -> Triple(174.61, 220.0, 261.63)
+                        6 -> Triple(164.81, 196.0, 246.94)
+                        else -> Triple(130.81, 155.56, 196.0)
                     }
-                    for (i in chunk.indices) {
-                        val w = nextRand()
-                        var sample = 0.0
+                    // Gentle stereo binaural beat difference: 10 Hz alpha calm for focus, 4 Hz theta at night
+                    val binBase = if (dayPhase >= 6) 136.1 else 200.0
+                    val binBeat = if (dayPhase >= 6) 4.0 else 10.0
+
+                    for (i in 0 until 1024) {
+                        val n = nextRand()
+                        b0 = 0.997 * b0 + n * 0.029
+                        b1 = 0.985 * b1 + n * 0.032
+                        b2 = 0.950 * b2 + n * 0.048
+                        val pink = (b0 + b1 + b2 + n * 0.12) * 0.45
+
+                        var sRain = 0.0
                         if (rAmt > 0.01) {
-                            b0 = 0.997 * b0 + w * 0.029
-                            b1 = 0.985 * b1 + w * 0.032
-                            b2 = 0.950 * b2 + w * 0.048
-                            if (dropEnv < 0.002 && abs(w) > 0.9965) {
-                                dropEnv = 0.25 + abs(w) * 0.25
-                                dropFreq = 1100.0 + (abs(w) * 1800.0)
+                            if (dropEnv < 0.002 && abs(nextRand()) > 0.9978) {
+                                dropEnv = 0.55 + abs(nextRand()) * 0.45
+                                dropFreq = 1100.0 + abs(nextRand()) * 1700.0
                                 dropPh = 0.0
                             }
-                            if (dropEnv > 0.001) {
-                                dropPh += 2.0 * PI * dropFreq * dt
-                                sample += sin(dropPh) * dropEnv * rAmt * 0.35
-                                dropEnv *= 0.994
-                            }
-                            sample += (b0 + b1 + b2 + w * 0.04) * rAmt * 0.58
+                            dropPh += 2.0 * PI * dropFreq * dt
+                            dropEnv *= 0.993
+                            sRain = (pink * 0.55 + sin(dropPh) * dropEnv * 0.20) * rAmt
                         }
+
+                        var sOcean = 0.0
                         if (oAmt > 0.01) {
-                            oceanLp += 0.035 * (w - oceanLp)
-                            val swell = 0.32 + 0.68 * (0.5 + 0.5 * sin(2.0 * PI * tSec * 0.11))
-                            sample += oceanLp * swell * oAmt * 1.45
+                            val swell = 0.42 + 0.58 * ((sin(tSec * 0.52) + 1.0) * 0.5)
+                            oceanLp = 0.94 * oceanLp + pink * 0.06
+                            sOcean = oceanLp * swell * 1.45 * oAmt
                         }
+
+                        var sWind = 0.0
                         if (wAmt > 0.01) {
-                            val gust = 0.012 + 0.025 * (0.5 + 0.5 * sin(2.0 * PI * tSec * 0.17))
-                            windLp += gust * (w - windLp)
-                            sample += windLp * (0.55 + 0.45 * sin(2.0 * PI * tSec * 0.07)) * wAmt * 1.6
+                            val gust = 0.48 + 0.52 * sin(tSec * 0.34 + 0.7) * sin(tSec * 0.17)
+                            windLp = 0.90 * windLp + n * 0.032
+                            sWind = windLp * gust * 1.85 * wAmt
                         }
+
+                        var sVinyl = 0.0
                         if (vAmt > 0.01) {
-                            val crackle = if (abs(w) > 0.9985) w * 0.85 else w * 0.018
-                            sample += crackle * vAmt * 0.55
+                            val pop = if (abs(nextRand()) > 0.9985) nextRand() * 0.95 else 0.0
+                            sVinyl = (pop + n * 0.015) * vAmt
                         }
+
+                        var sPad = 0.0
                         if (pAmt > 0.01) {
+                            val drift = 0.78 + 0.22 * sin(tSec * 0.41)
                             phase1 += 2.0 * PI * chord.first * dt
                             phase2 += 2.0 * PI * chord.second * dt
                             phase3 += 2.0 * PI * chord.third * dt
-                            val breath = 0.72 + 0.28 * sin(2.0 * PI * tSec * 0.14)
-                            sample += (sin(phase1) * 0.42 + sin(phase2) * 0.32 + sin(phase3) * 0.26) * breath * pAmt * 0.28
+                            sPad = (sin(phase1) * 0.42 + sin(phase2) * 0.33 + sin(phase3) * 0.25) * 0.19 * drift * pAmt
                         }
-                        val out = (sample * m * 0.78).coerceIn(-0.98, 0.98)
-                        chunk[i] = (out * Short.MAX_VALUE).toInt().toShort()
+
+                        var left = sRain + sOcean + sWind + sVinyl + sPad
+                        var right = sRain * 0.94 + sOcean * 1.04 + sWind * 0.92 + sVinyl + sPad
+
+                        if (bnAmt > 0.01) {
+                            binL += 2.0 * PI * binBase * dt
+                            binR += 2.0 * PI * (binBase + binBeat) * dt
+                            left += sin(binL) * 0.11 * bnAmt
+                            right += sin(binR) * 0.11 * bnAmt
+                        }
+
+                        left *= m
+                        right *= m
+                        chunk[i * 2] = (left.coerceIn(-0.98, 0.98) * 32000.0).toInt().toShort()
+                        chunk[i * 2 + 1] = (right.coerceIn(-0.98, 0.98) * 32000.0).toInt().toShort()
                         tSec += dt
                     }
                     track.write(chunk, 0, chunk.size)
                 }
-            } catch (_: Throwable) {
-                // AudioTrack interrupted during release.
             } finally {
-                runCatching { track.pause() }
-                runCatching { track.flush() }
+                runCatching { track.stop() }
                 runCatching { track.release() }
-                running = false
-                playing = false
             }
-        }, "tf-ambient-mixer")
-        worker?.priority = Thread.MIN_PRIORITY
-        worker?.start()
+        }, "AmbientMixer").apply { isDaemon = true; start() }
     }
 
     fun stop() {
         running = false
         playing = false
-        worker?.interrupt()
+        fadeMultiplier = 1f
         worker = null
     }
 }
 
-private data class AmbientPreset(
+private data class SoundPreset(
     val name: String,
     val rain: Float,
     val ocean: Float,
     val wind: Float,
     val vinyl: Float,
     val pad: Float,
+    val binaural: Float,
 )
 
-private val AMBIENT_PRESETS = listOf(
-    AmbientPreset("Focus", 0.55f, 0.0f, 0.18f, 0.25f, 0.22f),
-    AmbientPreset("Sleep", 0.38f, 0.62f, 0.22f, 0.0f, 0.18f),
-    AmbientPreset("Aero Calm", 0.22f, 0.28f, 0.35f, 0.0f, 0.62f),
-    AmbientPreset("Lo-Fi Vinyl", 0.15f, 0.0f, 0.0f, 0.72f, 0.38f),
-    AmbientPreset("Ocean Breeze", 0.0f, 0.78f, 0.45f, 0.0f, 0.15f),
+private val STUDIO_PRESETS = listOf(
+    SoundPreset("Focus", 0.22f, 0.28f, 0.35f, 0f, 0.62f, 0.35f),
+    SoundPreset("Sleep", 0.55f, 0.72f, 0.20f, 0f, 0.28f, 0.25f),
+    SoundPreset("Aero Calm", 0.12f, 0.45f, 0.55f, 0.10f, 0.78f, 0.20f),
+    SoundPreset("Lo-Fi Vinyl", 0.35f, 0f, 0.15f, 0.78f, 0.50f, 0f),
+    SoundPreset("Stormy Night", 0.88f, 0.38f, 0.66f, 0f, 0.14f, 0.18f),
+    SoundPreset("Dawn Meadow", 0.08f, 0.22f, 0.62f, 0f, 0.68f, 0.30f),
 )
 
-private data class StudioMilestone(
-    val title: String,
-    val metric: String,
-    val unlocked: Boolean,
-    val progress: Float,
-)
+private data class StudioMilestone(val title: String, val metric: String, val progress: Float, val unlocked: Boolean)
+private data class TapBurst(val x: Float, val y: Float, val bornMs: Long, val hue: Color)
 
 @Composable
 fun SoundStudioPage(
@@ -279,115 +306,164 @@ fun SoundStudioPage(
 ) {
     val container = LocalAppContainer.current
     val settings by container.store.settings.collectAsStateWithLifecycle()
-    val playback by container.playback.state.collectAsStateWithLifecycle()
     val stats by container.songData.stats.collectAsStateWithLifecycle()
-    val ink = readableInk()
+    val tracks by container.library.tracks.collectAsStateWithLifecycle()
+    val playback = container.playback
     val accent = MaterialTheme.colorScheme.primary
+    val ink = readableInk()
     val dayPal = dayBubblePalette()
 
-    var activeSection by remember { mutableIntStateOf(0) }
-    var vizMode by remember { mutableIntStateOf(0) }
-    var isMixing by remember { mutableStateOf(AmbientMixerEngine.playing) }
+    var section by remember { mutableIntStateOf(0) } // 0 Soundscape, 1 Visualizer Toy, 2 Tempo & Goals
+    var vizMode by remember { mutableIntStateOf(0) } // 0 Aurora Bars, 1 Liquid Orb, 2 Starfield Pulse, 3 Wave Ribbon
+    var vizPaletteIdx by remember { mutableIntStateOf(0) }
+    var vizSensitivity by remember { mutableFloatStateOf(0.75f) }
+    var mixerPlaying by remember { mutableStateOf(AmbientMixerEngine.playing) }
     var masterVol by remember { mutableFloatStateOf(AmbientMixerEngine.master) }
     var rain by remember { mutableFloatStateOf(AmbientMixerEngine.rain) }
     var ocean by remember { mutableFloatStateOf(AmbientMixerEngine.ocean) }
     var wind by remember { mutableFloatStateOf(AmbientMixerEngine.wind) }
     var vinyl by remember { mutableFloatStateOf(AmbientMixerEngine.vinyl) }
     var pad by remember { mutableFloatStateOf(AmbientMixerEngine.pad) }
+    var binaural by remember { mutableFloatStateOf(AmbientMixerEngine.binaural) }
+
+    // Sleep fade timer (0 = Off, else minutes)
+    var sleepMinutes by remember { mutableIntStateOf(0) }
+    var sleepEndMs by remember { mutableLongStateOf(0L) }
+    var sleepRemainingSec by remember { mutableIntStateOf(0) }
 
     val taps = remember { mutableStateListOf<Long>() }
+    val bursts = remember { mutableStateListOf<TapBurst>() }
     var bpm by remember { mutableIntStateOf(0) }
     val pulse = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(rain, ocean, wind, vinyl, pad, masterVol) {
+    LaunchedEffect(rain, ocean, wind, vinyl, pad, binaural, masterVol) {
         AmbientMixerEngine.rain = rain
         AmbientMixerEngine.ocean = ocean
         AmbientMixerEngine.wind = wind
         AmbientMixerEngine.vinyl = vinyl
         AmbientMixerEngine.pad = pad
+        AmbientMixerEngine.binaural = binaural
         AmbientMixerEngine.master = masterVol
-        AmbientMixerEngine.dayPhase = currentDayPhase()
+    }
+    LaunchedEffect(settings.dayPhaseOverride) {
+        AmbientMixerEngine.dayPhase = effectiveDayPhase(settings.dayPhaseOverride)
     }
 
-    val clock = rememberInfiniteTransition(label = "studioClock")
-    val animPhase by clock.animateFloat(
-        initialValue = 0f,
-        targetValue = (2.0 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
-        label = "studioPhase",
-    )
+    // Sleep fade countdown
+    LaunchedEffect(sleepMinutes, mixerPlaying) {
+        if (sleepMinutes <= 0 || !mixerPlaying) {
+            sleepEndMs = 0L
+            sleepRemainingSec = 0
+            AmbientMixerEngine.fadeMultiplier = 1f
+            return@LaunchedEffect
+        }
+        val totalMs = sleepMinutes * 60_000L
+        sleepEndMs = SystemClock.elapsedRealtime() + totalMs
+        while (true) {
+            val leftMs = sleepEndMs - SystemClock.elapsedRealtime()
+            if (leftMs <= 0L) {
+                AmbientMixerEngine.stop()
+                mixerPlaying = false
+                sleepMinutes = 0
+                sleepRemainingSec = 0
+                AeroSounds.playToggle(false)
+                break
+            }
+            sleepRemainingSec = (leftMs / 1000L).toInt()
+            // Gentle 20-second fade-out before stopping
+            AmbientMixerEngine.fadeMultiplier = (leftMs / 20_000f).coerceIn(0f, 1f)
+            delay(500L)
+        }
+    }
 
-    val cardShape = RoundedCornerShape(22.dp)
-    val glassBg = lerp(Color.White, dayPal.tint, dayPal.blend * 0.4f).copy(alpha = if (ink == Color.White) 0.10f else 0.34f)
-    val glassBorder = lerp(Color.White, dayPal.rim, 0.35f).copy(alpha = 0.28f)
+    DisposableEffect(Unit) {
+        onDispose { }
+    }
 
-    fun applyPreset(p: AmbientPreset) {
-        rain = p.rain; ocean = p.ocean; wind = p.wind; vinyl = p.vinyl; pad = p.pad
-        AmbientMixerEngine.rain = p.rain
-        AmbientMixerEngine.ocean = p.ocean
-        AmbientMixerEngine.wind = p.wind
-        AmbientMixerEngine.vinyl = p.vinyl
-        AmbientMixerEngine.pad = p.pad
-        AmbientMixerEngine.dayPhase = currentDayPhase()
-        if (!AmbientMixerEngine.playing) {
+    val totalPlays = remember(stats) { stats.values.sumOf { it.plays } }
+    val lovedCount = remember(stats) { stats.values.count { it.loved } }
+    val totalTracks = tracks.size
+    val distinctGenres = remember(tracks) { tracks.map { it.genre.trim() }.filter { it.isNotBlank() }.toSet().size }
+    val milestones = remember(totalPlays, lovedCount, totalTracks, distinctGenres) {
+        listOf(
+            StudioMilestone("First Spin", "$totalPlays / 1 plays", (totalPlays / 1f).coerceIn(0f, 1f), totalPlays >= 1),
+            StudioMilestone("Sound Explorer", "$distinctGenres / 5 genres", (distinctGenres / 5f).coerceIn(0f, 1f), distinctGenres >= 5),
+            StudioMilestone("Heart Collector", "$lovedCount / 10 loved", (lovedCount / 10f).coerceIn(0f, 1f), lovedCount >= 10),
+            StudioMilestone("Vinyl Devotee", "$totalPlays / 100 plays", (totalPlays / 100f).coerceIn(0f, 1f), totalPlays >= 100),
+            StudioMilestone("Library Curator", "$totalTracks / 250 tracks", (totalTracks / 250f).coerceIn(0f, 1f), totalTracks >= 250),
+        )
+    }
+
+    fun applyPreset(p: SoundPreset) {
+        rain = p.rain; ocean = p.ocean; wind = p.wind; vinyl = p.vinyl; pad = p.pad; binaural = p.binaural
+        if (!mixerPlaying) {
             AmbientMixerEngine.start()
-            isMixing = true
+            mixerPlaying = true
         }
         AeroSounds.playSuccess()
     }
 
     fun registerTap() {
-        val now = SystemClock.uptimeMillis()
+        val now = SystemClock.elapsedRealtime()
         if (taps.isNotEmpty() && now - taps.last() > 2600L) taps.clear()
         taps.add(now)
-        while (taps.size > 8) taps.removeAt(0)
+        if (taps.size > 10) taps.removeAt(0)
         if (taps.size >= 2) {
-            val intervals = (1 until taps.size).map { taps[it] - taps[it - 1] }
+            val intervals = taps.zipWithNext { a, b -> (b - a).coerceAtLeast(180L) }
             val avg = intervals.average()
-            if (avg > 180.0 && avg < 2400.0) bpm = (60_000.0 / avg).roundToInt().coerceIn(30, 260)
+            bpm = (60_000.0 / avg).roundToInt().coerceIn(30, 240)
         }
-        AeroSounds.playWheelTick((bpm / 220f).coerceIn(0f, 1f))
+        AeroSounds.play(AeroSounds.Kind.Tap)
         scope.launch {
             pulse.snapTo(1f)
-            pulse.animateTo(0f, tween(360))
+            pulse.animateTo(0f, tween(340))
         }
     }
 
-    val totalPlays = remember(stats) { stats.values.sumOf { it.playCount } }
-    val favCount = remember(stats) { stats.values.count { it.favorite } }
-    val milestones = remember(totalPlays, favCount, AeroBubbles.total, settings.beatBestScore, isMixing) {
+    val palettes = remember(accent, dayPal.popGlow, dayPal.rim) {
         listOf(
-            StudioMilestone("First Spin", "${totalPlays.coerceAtMost(1)}/1 play", totalPlays >= 1, (totalPlays / 1f).coerceIn(0f, 1f)),
-            StudioMilestone("Crate Digger", "$totalPlays/25 plays", totalPlays >= 25, (totalPlays / 25f).coerceIn(0f, 1f)),
-            StudioMilestone("Heart Collector", "$favCount/5 liked", favCount >= 5, (favCount / 5f).coerceIn(0f, 1f)),
-            StudioMilestone("Bubble Popper", "${AeroBubbles.total}/20 popped", AeroBubbles.total >= 20, (AeroBubbles.total / 20f).coerceIn(0f, 1f)),
-            StudioMilestone("Rhythm Ace", "${settings.beatBestScore}/5000 pts", settings.beatBestScore >= 5000, (settings.beatBestScore / 5000f).coerceIn(0f, 1f)),
-            StudioMilestone("Soundscaper", if (isMixing) "Active" else "Start mixer", isMixing, if (isMixing) 1f else 0f),
+            "Theme" to listOf(accent, dayPal.popGlow, dayPal.rim),
+            "Aurora" to listOf(Color(0xFF2DD4BF), Color(0xFF38BDF8), Color(0xFFA78BFA)),
+            "Sunset" to listOf(Color(0xFFFB7185), Color(0xFFFB923C), Color(0xFFFDE047)),
+            "Ocean" to listOf(Color(0xFF0EA5E9), Color(0xFF22D3EE), Color(0xFF67E8F9)),
         )
     }
+    val activeColors = palettes[vizPaletteIdx].second
 
-    Column(Modifier.fillMaxSize()) {
-        TabHeader("Sound Studio", onBack = onBack, icon = AppIcons.Waveform)
+    val inf = rememberInfiniteTransition(label = "studioViz")
+    val animPhase by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
+        label = "phase",
+    )
 
+    val cardShape = RoundedCornerShape(24.dp)
+    val glassBg = glassColor().copy(alpha = 0.62f)
+    val glassBorder = Color.White.copy(alpha = 0.30f)
+
+    Box(Modifier.fillMaxSize()) {
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Section switcher
+            TabHeader("Sound Studio", onBack = onBack, icon = AppIcons.Waveform)
+
             SettingsSegments(
                 options = listOf("Soundscape", "Visualizer", "Tempo & Goals"),
-                selected = activeSection,
-                onSelect = { activeSection = it },
+                selected = section,
+                onSelect = { section = it; AeroSounds.play(AeroSounds.Kind.Tap) },
             )
 
-            when (activeSection) {
+            when (section) {
                 0 -> {
-                    // Ambient Soundscape Mixer
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -397,50 +473,68 @@ fun SoundStudioPage(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column {
                                 Text("Ambient Mixer", color = ink, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                                val count = AmbientMixerEngine.activeLayerCount()
                                 Text(
-                                    if (isMixing) "${AmbientMixerEngine.activeLayerCount()} active layers" else "Paused",
+                                    if (mixerPlaying && sleepRemainingSec > 0) {
+                                        val mm = sleepRemainingSec / 60
+                                        val ss = sleepRemainingSec % 60
+                                        "$count active · Sleep %d:%02d".format(mm, ss)
+                                    } else "$count active layers",
                                     color = ink.copy(alpha = 0.72f),
                                     fontSize = 12.sp,
                                 )
                             }
                             Button(
                                 onClick = {
-                                    if (isMixing) {
+                                    if (mixerPlaying) {
                                         AmbientMixerEngine.stop()
-                                        isMixing = false
-                                        AeroSounds.playPlayState(false)
+                                        mixerPlaying = false
+                                        AeroSounds.playToggle(false)
                                     } else {
-                                        if (AmbientMixerEngine.activeLayerCount() == 0) {
-                                            applyPreset(AMBIENT_PRESETS.first())
-                                        } else {
+                                        if (AmbientMixerEngine.activeLayerCount() == 0) applyPreset(STUDIO_PRESETS[0])
+                                        else {
                                             AmbientMixerEngine.start()
-                                            isMixing = true
-                                            AeroSounds.playPlayState(true)
+                                            mixerPlaying = true
+                                            AeroSounds.playToggle(true)
                                         }
                                     }
                                 },
-                                shape = RoundedCornerShape(50),
-                                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                                colors = ButtonDefaults.buttonColors(containerColor = accent),
+                                shape = RoundedCornerShape(18.dp),
                             ) {
-                                Icon(if (isMixing) AppIcons.Pause else AppIcons.Play, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(
+                                    if (mixerPlaying) AppIcons.Pause else AppIcons.Play,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
                                 Spacer(Modifier.width(6.dp))
-                                Text(if (isMixing) "Stop" else "Play")
+                                Text(if (mixerPlaying) "Stop" else "Play")
                             }
                         }
 
+                        // Presets row
                         Row(
                             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            AMBIENT_PRESETS.forEach { preset ->
-                                FilterChip(
-                                    selected = false,
-                                    onClick = { applyPreset(preset) },
-                                    label = { Text(preset.name, maxLines = 1) },
-                                )
+                            STUDIO_PRESETS.forEach { preset ->
+                                Box(
+                                    Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(accent.copy(alpha = 0.16f))
+                                        .border(1.dp, accent.copy(alpha = 0.36f), RoundedCornerShape(50))
+                                        .clickable { applyPreset(preset) }
+                                        .padding(horizontal = 13.dp, vertical = 7.dp),
+                                ) {
+                                    Text(preset.name, color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                }
                             }
                         }
 
@@ -450,116 +544,269 @@ fun SoundStudioPage(
                         LayerSlider("Forest breeze", wind, ink) { wind = it }
                         LayerSlider("Vinyl crackle", vinyl, ink) { vinyl = it }
                         LayerSlider("Day-phase pad", pad, ink) { pad = it }
+                        LayerSlider("Binaural focus wave", binaural, ink) { binaural = it }
                     }
 
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(
-                            onClick = { onOpenPage(Page.BeatGame) },
-                            modifier = Modifier.weight(1f),
-                        ) { Text("Beat Bubbles") }
-                        OutlinedButton(
-                            onClick = { onOpenPage(Page.BeatTiles) },
-                            modifier = Modifier.weight(1f),
-                        ) { Text("Beat Cascade") }
-                    }
-                }
-
-                1 -> {
-                    // Native Interactive Visualizer Stage
+                    // Sleep Fade Timer card
                     Column(
                         Modifier
                             .fillMaxWidth()
                             .clip(cardShape)
-                            .background(Color(0xD80A1424))
-                            .border(1.dp, dayPal.rim.copy(alpha = 0.45f), cardShape)
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                            .background(glassBg)
+                            .border(1.dp, glassBorder, cardShape)
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        SettingsSegments(
-                            options = listOf("Aurora Bars", "Hydro Ring", "Wave Ribbon"),
-                            selected = vizMode,
-                            onSelect = { vizMode = it },
-                        )
-                        val liveBoost = if (playback.isPlaying) 1f else 0.35f
-                        Canvas(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(250.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(Color(0xFF071324), lerp(accent, dayPal.rim, 0.5f).copy(alpha = 0.25f), Color(0xFF050B16)),
-                                    ),
-                                )
-                                .clickable {
-                                    vizMode = (vizMode + 1) % 3
-                                    AeroSounds.play(AeroSounds.Kind.Tab)
-                                },
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            val w = size.width
-                            val h = size.height
-                            val c = Offset(w / 2f, h / 2f)
-                            when (vizMode) {
-                                0 -> {
-                                    val count = 28
-                                    val step = w / count
-                                    for (i in 0 until count) {
-                                        val norm = i.toFloat() / count
-                                        val wave = (0.5f + 0.5f * sin(animPhase * 2f + i * 0.42f)) *
-                                            (0.55f + 0.45f * cos(animPhase + i * 0.19f))
-                                        val barH = (h * 0.12f) + wave * h * 0.68f * liveBoost
-                                        val col = lerp(accent, dayPal.popGlow, norm)
-                                        drawRoundRect(
-                                            color = col.copy(alpha = 0.88f),
-                                            topLeft = Offset(i * step + step * 0.16f, h - barH - 12f),
-                                            size = Size(step * 0.68f, barH),
-                                            cornerRadius = CornerRadius(step * 0.34f, step * 0.34f),
-                                        )
-                                    }
-                                }
-                                1 -> {
-                                    val baseR = size.minDimension * 0.24f
-                                    drawCircle(dayPal.rim.copy(alpha = 0.24f), baseR * (1.12f + 0.12f * sin(animPhase) * liveBoost), c)
-                                    val spokes = 40
-                                    for (i in 0 until spokes) {
-                                        val ang = 2.0 * PI * i / spokes
-                                        val len = (10f + 42f * (0.5f + 0.5f * sin(animPhase * 2f + i * 0.45f)) * liveBoost)
-                                        val p0 = Offset(c.x + cos(ang).toFloat() * baseR, c.y + sin(ang).toFloat() * baseR)
-                                        val p1 = Offset(c.x + cos(ang).toFloat() * (baseR + len), c.y + sin(ang).toFloat() * (baseR + len))
-                                        drawLine(lerp(accent, dayPal.popGlow, i.toFloat() / spokes), p0, p1, strokeWidth = 5f)
-                                    }
-                                    drawCircle(Color.White.copy(alpha = 0.65f), baseR * 0.92f, c, style = Stroke(2.5f))
-                                }
-                                else -> {
-                                    for (layer in 0..2) {
-                                        val path = Path()
-                                        val amp = (28f + layer * 14f) * liveBoost
-                                        val midY = h * (0.44f + layer * 0.10f)
-                                        val freq = 0.014f + layer * 0.004f
-                                        for (x in 0..w.toInt() step 8) {
-                                            val y = midY + sin(x * freq + animPhase * (layer + 1) * 0.65f) * amp
-                                            if (x == 0) path.moveTo(x.toFloat(), y) else path.lineTo(x.toFloat(), y)
+                            Text("Sleep Fade Timer", color = ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                            Icon(AppIcons.Moon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            listOf(0 to "Off", 5 to "5m", 15 to "15m", 30 to "30m", 60 to "60m").forEach { (mins, label) ->
+                                val selected = sleepMinutes == mins
+                                Box(
+                                    Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(if (selected) accent else ink.copy(alpha = 0.08f))
+                                        .border(1.dp, if (selected) Color.White.copy(alpha = 0.45f) else ink.copy(alpha = 0.14f), RoundedCornerShape(50))
+                                        .clickable {
+                                            sleepMinutes = mins
+                                            AeroSounds.play(AeroSounds.Kind.Tap)
                                         }
-                                        drawPath(
-                                            path,
-                                            color = lerp(accent, dayPal.rim, layer / 2f).copy(alpha = 0.85f - layer * 0.18f),
-                                            style = Stroke(width = 6f - layer * 1.2f),
-                                        )
-                                    }
+                                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                                ) {
+                                    Text(
+                                        label,
+                                        color = if (selected) Color.White else ink,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                    )
                                 }
                             }
                         }
-                        Text(
-                            playback.current?.title?.ifBlank { "Ambient preview" } ?: "Tap canvas to switch mode",
-                            color = Color.White.copy(alpha = 0.88f),
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                        )
+                    }
+                }
+
+                1 -> {
+                    // Interactive Beat Visualizer / Audio Toy
+                    val darkCard = Color(0xEB0A1424)
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(cardShape)
+                            .background(darkCard)
+                            .border(1.dp, Color.White.copy(alpha = 0.22f), cardShape)
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        // Crisp high-contrast dark mode selector pills (never dark-on-dark!)
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        ) {
+                            listOf("Aurora Bars", "Liquid Orb", "Starfield", "Wave Ribbon").forEachIndexed { idx, label ->
+                                val selected = vizMode == idx
+                                Box(
+                                    Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(if (selected) activeColors[0] else Color.White.copy(alpha = 0.12f))
+                                        .border(1.dp, if (selected) Color.White.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
+                                        .clickable { vizMode = idx; AeroSounds.play(AeroSounds.Kind.Tap) }
+                                        .padding(horizontal = 13.dp, vertical = 7.dp),
+                                ) {
+                                    Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                }
+                            }
+                        }
+
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(300.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color(0xFF040914), lerp(Color(0xFF081426), activeColors[0], 0.26f), Color(0xFF050B16)),
+                                    ),
+                                )
+                                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(20.dp))
+                                .pointerInput(vizPaletteIdx) {
+                                    detectTapGestures { offset ->
+                                        val now = SystemClock.elapsedRealtime()
+                                        bursts.removeAll { now - it.bornMs > 1200L }
+                                        bursts.add(TapBurst(offset.x, offset.y, now, activeColors[bursts.size % activeColors.size]))
+                                        AeroSounds.playPop()
+                                    }
+                                },
+                        ) {
+                            Canvas(Modifier.fillMaxSize()) {
+                                val w = size.width
+                                val h = size.height
+                                val energy = if (playback.current != null && playback.state.value.isPlaying) {
+                                    (0.45f + 0.55f * abs(sin(animPhase * 2.1f))) * vizSensitivity
+                                } else {
+                                    (0.28f + 0.20f * abs(sin(animPhase))) * vizSensitivity
+                                }
+                                when (vizMode) {
+                                    0 -> {
+                                        val bars = 32
+                                        val gap = 5f
+                                        val bw = (w - gap * (bars - 1)) / bars
+                                        for (i in 0 until bars) {
+                                            val frac = i / bars.toFloat()
+                                            val wave = abs(sin(animPhase * 1.4f + i * 0.42f)) * 0.62f +
+                                                abs(cos(animPhase * 2.3f - i * 0.29f)) * 0.38f
+                                            val bh = (0.10f + wave * 0.80f * energy).coerceIn(0.06f, 0.92f) * h
+                                            val col = lerp(activeColors[0], activeColors[1], frac)
+                                            drawRoundRect(
+                                                brush = Brush.verticalGradient(listOf(activeColors[2], col, col.copy(alpha = 0.45f))),
+                                                topLeft = Offset(i * (bw + gap), h - bh),
+                                                size = Size(bw, bh),
+                                                cornerRadius = CornerRadius(bw / 2f, bw / 2f),
+                                            )
+                                        }
+                                    }
+                                    1 -> {
+                                        // Luminous breathing Liquid Orb with orbiting glass rings
+                                        val c = Offset(w / 2f, h / 2f)
+                                        val baseR = minOf(w, h) * 0.26f
+                                        val r = baseR * (0.92f + 0.22f * energy)
+                                        drawCircle(
+                                            Brush.radialGradient(listOf(activeColors[1].copy(alpha = 0.45f), Color.Transparent), c, r * 2.2f),
+                                            radius = r * 2.2f,
+                                            center = c,
+                                        )
+                                        val path = Path()
+                                        val steps = 48
+                                        for (i in 0..steps) {
+                                            val ang = (2.0 * PI * i / steps).toFloat()
+                                            val wobble = 1f + (0.08f + 0.08f * energy) * sin(ang * 4f + animPhase * 2f) +
+                                                0.05f * cos(ang * 3f - animPhase * 1.5f)
+                                            val px = c.x + cos(ang) * r * wobble
+                                            val py = c.y + sin(ang) * r * wobble
+                                            if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                                        }
+                                        path.close()
+                                        drawPath(path, Brush.radialGradient(listOf(Color.White.copy(alpha = 0.9f), activeColors[0], activeColors[2].copy(alpha = 0.55f)), c - Offset(r * 0.2f, r * 0.25f), r * 1.4f))
+                                        drawPath(path, Color.White.copy(alpha = 0.72f), style = Stroke(2.2.dp.toPx()))
+                                        for (k in 0..2) {
+                                            val rr = r * (1.26f + k * 0.24f)
+                                            drawCircle(activeColors[k % activeColors.size].copy(alpha = 0.32f - k * 0.08f), rr, c, style = Stroke(1.5.dp.toPx()))
+                                        }
+                                    }
+                                    2 -> {
+                                        // Starfield Pulse radiating from center
+                                        val c = Offset(w / 2f, h / 2f)
+                                        val maxR = kotlin.math.hypot(w, h) * 0.55f
+                                        for (i in 0 until 54) {
+                                            val ang = i * 2.39996f + animPhase * 0.12f
+                                            val travel = ((i * 0.137f + animPhase / (2f * PI.toFloat())) % 1f)
+                                            val dist = travel * maxR * (0.65f + 0.45f * energy)
+                                            val pos = Offset(c.x + cos(ang) * dist, c.y + sin(ang) * dist)
+                                            val rad = (1.5f + travel * 4.5f) * (0.6f + energy * 0.5f)
+                                            val col = activeColors[i % activeColors.size].copy(alpha = (1f - travel) * 0.92f)
+                                            drawCircle(col, rad, pos)
+                                            drawLine(col.copy(alpha = col.alpha * 0.45f), pos, Offset(c.x + cos(ang) * (dist - 18f * travel), c.y + sin(ang) * (dist - 18f * travel)), 1.5f, cap = StrokeCap.Round)
+                                        }
+                                    }
+                                    else -> {
+                                        val midY = h * 0.5f
+                                        for (layer in 0 until 4) {
+                                            val path = Path()
+                                            val amp = (28f + layer * 16f) * (0.55f + energy * 0.85f)
+                                            val freq = 0.011f + layer * 0.004f
+                                            for (x in 0..w.toInt() step 8) {
+                                                val y = midY + sin(x * freq + animPhase * (layer + 1) * 0.65f) * amp
+                                                if (x == 0) path.moveTo(x.toFloat(), y) else path.lineTo(x.toFloat(), y)
+                                            }
+                                            drawPath(
+                                                path,
+                                                color = activeColors[layer % activeColors.size].copy(alpha = 0.88f - layer * 0.16f),
+                                                style = Stroke(width = 6f - layer * 1.1f, cap = StrokeCap.Round),
+                                            )
+                                        }
+                                    }
+                                }
+                                // Interactive tap-to-burst ripples
+                                val now = SystemClock.elapsedRealtime()
+                                bursts.forEach { b ->
+                                    val p = ((now - b.bornMs) / 900f).coerceIn(0f, 1f)
+                                    if (p < 1f) {
+                                        val fade = 1f - p
+                                        drawCircle(b.hue.copy(alpha = 0.55f * fade), radius = 14f + 110f * p, center = Offset(b.x, b.y), style = Stroke(3.5f * fade + 0.8f))
+                                        drawCircle(Color.White.copy(alpha = 0.40f * fade), radius = 6f + 62f * p, center = Offset(b.x, b.y), style = Stroke(2f * fade))
+                                    }
+                                }
+                            }
+                            Text(
+                                text = playback.current?.title?.ifBlank { "Tap anywhere to ripple" } ?: "Tap anywhere to ripple",
+                                color = Color.White.copy(alpha = 0.78f),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 10.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color.Black.copy(alpha = 0.40f))
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                            )
+                        }
+
+                        // Palette chips
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Palette", color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            palettes.forEachIndexed { idx, (label, cols) ->
+                                val active = vizPaletteIdx == idx
+                                Row(
+                                    Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(if (active) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.06f))
+                                        .border(1.dp, if (active) cols[0] else Color.White.copy(alpha = 0.12f), RoundedCornerShape(50))
+                                        .clickable { vizPaletteIdx = idx; AeroSounds.play(AeroSounds.Kind.Tap) }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Box(Modifier.size(9.dp).clip(CircleShape).background(cols[0]))
+                                    Text(label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        // Sensitivity slider (readable white ink on dark card)
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Energy", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                                Text("${(vizSensitivity * 100).roundToInt()}%", color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp)
+                            }
+                            Slider(
+                                value = vizSensitivity,
+                                onValueChange = { vizSensitivity = it },
+                                valueRange = 0.35f..1.35f,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = activeColors[0],
+                                    activeTrackColor = activeColors[0],
+                                    inactiveTrackColor = Color.White.copy(alpha = 0.22f),
+                                ),
+                            )
+                        }
                     }
                 }
 
                 else -> {
-                    // Interactive Tap-Tempo BPM pad + Local Milestones
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -573,7 +820,7 @@ fun SoundStudioPage(
                         Text("Tap Tempo", color = ink, fontSize = 18.sp, fontWeight = FontWeight.Black)
                         Box(
                             Modifier
-                                .size(132.dp)
+                                .size(136.dp)
                                 .clip(CircleShape)
                                 .background(
                                     Brush.radialGradient(
@@ -603,13 +850,34 @@ fun SoundStudioPage(
                             }
                         }
                         if (bpm > 0) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    "½ ${(bpm / 2).coerceAtLeast(15)} BPM",
+                                    color = ink.copy(alpha = 0.8f),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(ink.copy(alpha = 0.08f))
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                )
+                                Text(
+                                    "2× ${bpm * 2} BPM",
+                                    color = ink.copy(alpha = 0.8f),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(ink.copy(alpha = 0.08f))
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                )
+                            }
                             OutlinedButton(onClick = { taps.clear(); bpm = 0; AeroSounds.play(AeroSounds.Kind.Tap) }) {
                                 Text("Reset BPM")
                             }
                         }
                     }
 
-                    // Native Achievements / Milestones
                     Column(
                         Modifier
                             .fillMaxWidth()

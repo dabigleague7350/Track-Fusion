@@ -687,6 +687,15 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
                 // Websites open here, over everything, instead of in another app.
                 if (InAppBrowser.url != null) Box(Modifier.fillMaxSize().zIndex(5f)) { InAppBrowserOverlay() }
 
+                // Root-mounted video wallpaper preview so it keeps working even after leaving Wallpapers.
+                WallpaperDraftHost(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(top = 56.dp)
+                        .zIndex(4f),
+                )
+
                 // At the top, like the iOS app's notice banner (clear of the tab bar and mini player).
                 SnackbarHost(
                     hostState = snackbarHostState,
@@ -761,7 +770,9 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
     val settings by container.store.settings.collectAsStateWithLifecycle()
     val playback by container.playback.state.collectAsStateWithLifecycle()
     Box(modifier) {
-        TimeOfDayState.selectedMode = if (settings.appearance == com.biasnil.audioforge.data.Appearance.DayCycle) settings.timeOfDayMode else 0
+        val isDayCycle = settings.appearance == com.biasnil.audioforge.data.Appearance.DayCycle
+        TimeOfDayState.dayCycleActive = isDayCycle
+        TimeOfDayState.selectedMode = if (isDayCycle) settings.timeOfDayMode else 0
         // Every look follows the user's Light / Dark / System appearance, including Aurora and Dark Aero.
         val light = !com.biasnil.audioforge.ui.theme.isDark(settings.appearance)
         val veil = glassVeil(light, settings.pureBlack)
@@ -829,9 +840,9 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
         NeoLightOverlay(
             light = light,
             accent = accent,
-            strength = if (settings.neoLight) settings.neoLightPercent / 100f else 0f,
+            strength = if (settings.neoLight) 0.90f else 0f,
             modifier = Modifier.fillMaxSize(),
-            quality = settings.rayQuality,
+            quality = 2,
         )
     }
 }

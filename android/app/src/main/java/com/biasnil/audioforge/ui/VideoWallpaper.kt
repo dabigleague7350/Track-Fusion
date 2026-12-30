@@ -34,6 +34,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -223,6 +224,13 @@ private fun WallpaperLayer(
             .build()
         ExoPlayer.Builder(context)
             .setLoadControl(loadControl)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                /* handleAudioFocus = */ false,
+            )
             .build().apply {
                 volume = 0f
                 repeatMode = Player.REPEAT_MODE_ONE
@@ -264,28 +272,28 @@ private fun WallpaperLayer(
         if (reportAspect && aspect > 0f) currentOnAspect(aspect)
     }
 
-    LaunchedEffect(videoUri, syncToSong) {
+    // Keep a strong reference to the SharedPreferences listener so Android cannot GC it.
+    val prefListener = remember(videoUri, syncToSong, player) {
         val edit = context.getSharedPreferences(WALL_PREFS, 0)
-        fun applyPrefs() {
+        android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            if (key == null || key == "vol:$videoUri" || key == "speed:$videoUri") {
+                val vol = prefs.getFloat("vol:$videoUri", 0f).coerceIn(0f, 1f)
+                player.volume = vol
+                val spd = if (syncToSong) 1f else prefs.getFloat("speed:$videoUri", 1f).coerceIn(0.25f, 2f)
+                player.setPlaybackSpeed(spd)
+            }
+        }.also {
+            // Apply immediately without disabling the audio track (so toggling volume works live!).
             val vol = edit.getFloat("vol:$videoUri", 0f).coerceIn(0f, 1f)
-            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, vol <= 0.01f)
-                .build()
             player.volume = vol
-            // While synced to the song timeline, lock video speed to 1x so frames cannot drift apart.
             val spd = if (syncToSong) 1f else edit.getFloat("speed:$videoUri", 1f).coerceIn(0.25f, 2f)
             player.setPlaybackSpeed(spd)
         }
-        applyPrefs()
-        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == "vol:$videoUri" || key == "speed:$videoUri") applyPrefs()
-        }
-        edit.registerOnSharedPreferenceChangeListener(listener)
-        try {
-            kotlinx.coroutines.awaitCancellation()
-        } finally {
-            edit.unregisterOnSharedPreferenceChangeListener(listener)
-        }
+    }
+    DisposableEffect(prefListener) {
+        val edit = context.getSharedPreferences(WALL_PREFS, 0)
+        edit.registerOnSharedPreferenceChangeListener(prefListener)
+        onDispose { edit.unregisterOnSharedPreferenceChangeListener(prefListener) }
     }
     LaunchedEffect(videoUri) {
         player.setMediaItem(MediaItem.fromUri(videoUri))
@@ -315,22 +323,23 @@ private fun WallpaperLayer(
                 val scrubbed = songDelta == Long.MAX_VALUE || songDelta < -180L || songDelta > 650L
                 val drift = kotlin.math.abs(player.currentPosition - target)
                 val nowMs = android.os.SystemClock.uptimeMillis()
-                val cooled = nowMs - lastSeekAt >= 350L || scrubbed
+                val cooled = nowMs - lastSeekAt >= 260L || scrubbed
                 val needSeek = when {
-                    scrubbed && (target != lastSeekTarget || drift > 150L) -> true
-                    !shouldPlay && songDelta != 0L && drift > 120L -> true
-                    shouldPlay && drift > 450L && cooled -> true
+                    lastSeekTarget == Long.MIN_VALUE && drift > 120L -> true
+                    scrubbed && (kotlin.math.abs(target - lastSeekTarget) > 120L || drift > 160L) -> true
+                    !shouldPlay && drift > 100L -> true
+                    shouldPlay && drift > 360L && cooled -> true
                     else -> false
                 }
                 if (needSeek) {
-                    player.setSeekParameters(if (scrubbed || !shouldPlay) SeekParameters.EXACT else SeekParameters.CLOSEST_SYNC)
+                    player.setSeekParameters(if (scrubbed || !shouldPlay || drift > 1_200L) SeekParameters.EXACT else SeekParameters.CLOSEST_SYNC)
                     player.seekTo(target)
                     lastSeekTarget = target
                     lastSeekAt = nowMs
                 }
                 lastSongPos = pos
             }
-            delay(if (shouldPlay) 220 else 320)
+            delay(if (shouldPlay) 180 else 280)
         }
     }
 

@@ -730,7 +730,7 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
         7 -> Color(0xFF6B7787)
         else -> Color(0xFF2A7FB5)
     }
-    // Sync every bubble's glass body, rim glow, and edge contour with the active 7-phase Day/Night sky.
+    // Sync every bubble's glass body, rim glow, and edge contour with the active 10-phase Day/Night sky.
     val dayPal = dayBubblePalette()
     val tint = lerp(baseTint, dayPal.tint, dayPal.blend)
     val rim = lerp(baseRim, dayPal.rim, dayPal.blend)
@@ -812,7 +812,7 @@ private fun DrawScope.skinMarks(skin: Int, c: Offset, r: Float, seconds: Float, 
             for (k in 0 until 2) {
                 val a = 30f + 40f * sin(t + k * 1.7f).toFloat()
                 drawArc(
-                    (if (k == 0) Color(0xFF7CF2C8) else Color(0xFFB79BFF)).copy(alpha = 0.34f),
+                    lerp(if (k == 0) Color(0xFF7CF2C8) else Color(0xFFB79BFF), rim, 0.42f).copy(alpha = 0.36f),
                     startAngle = a,
                     sweepAngle = 90f,
                     useCenter = false,
@@ -911,31 +911,31 @@ private fun DrawScope.skinMarks(skin: Int, c: Offset, r: Float, seconds: Float, 
 }
 
 internal fun DrawScope.drawPop(c: Offset, r: Float, p: Float, theme: Int = -1) {
-    val fade = 1f - p
-    drawCircle(Color.White.copy(alpha = 0.45f * fade), radius = r * (1f + 0.30f * p), center = c, style = Stroke(3.dp.toPx() * fade + 0.5f))
-    drawCircle(Color.White.copy(alpha = 0.28f * fade), radius = r * (0.7f + 0.9f * p), center = c, style = Stroke(2.dp.toPx() * fade + 0.5f))
+    val ease = 1f - (1f - p) * (1f - p)
+    val fade = (1f - p) * (1f - p * 0.35f)
     val popPal = dayBubblePalette()
-    drawCircle(popPal.popGlow.copy(alpha = 0.24f * fade), radius = r * (1f + 0.15f * p), center = c)
-    // The torn film: short streaks racing away from where the rim was.
-    for (k in 0 until 22) {
-        val angle = 2.0 * PI * k / 22 + (k % 3) * 0.07
-        val from = r * (0.95f + 0.25f * p)
-        val to = r * (1.02f + 0.55f * p + (k % 4) * 0.05f)
-        val dx = cos(angle).toFloat()
-        val dy = sin(angle).toFloat()
-        drawLine(
-            Color.White.copy(alpha = 0.70f * fade),
-            Offset(c.x + dx * from, c.y + dy * from),
-            Offset(c.x + dx * to, c.y + dy * to),
-            strokeWidth = 2.dp.toPx() * fade + 0.5f,
-        )
-    }
-    // Droplets.
-    for (k in 0 until 14) {
-        val angle = 2.0 * PI * k / 14 + (k % 2) * 0.12
-        val dist = r * (0.85f + 0.75f * p)
+    val tint = lerp(Color(0xFF9BE7FF), popPal.rim, 0.30f)
+    // Soft luminous mist bloom expanding smoothly without harsh spiky lines.
+    drawCircle(
+        Brush.radialGradient(
+            listOf(Color.White.copy(alpha = 0.24f * fade), tint.copy(alpha = 0.16f * fade), Color.Transparent),
+            center = c,
+            radius = r * (1.2f + 0.85f * ease),
+        ),
+        radius = r * (1.2f + 0.85f * ease),
+        center = c,
+    )
+    // Silky concentric glass ripples.
+    drawCircle(Color.White.copy(alpha = 0.52f * fade), radius = r * (0.96f + 0.55f * ease), center = c, style = Stroke(2.4.dp.toPx() * fade + 0.4f))
+    drawCircle(tint.copy(alpha = 0.36f * fade), radius = r * (0.72f + 1.05f * ease), center = c, style = Stroke(1.4.dp.toPx() * fade + 0.3f))
+    // Gentle organic water droplets with specular cores.
+    for (k in 0 until 10) {
+        val angle = 2.0 * PI * k / 10 + p * 0.35 + (k % 3) * 0.16
+        val dist = r * (0.82f + (0.68f + (k % 3) * 0.18f) * ease)
         val dot = Offset(c.x + cos(angle).toFloat() * dist, c.y + sin(angle).toFloat() * dist)
-        drawCircle(lerp(Color.White, popPal.rim, 0.45f).copy(alpha = 0.82f * fade), radius = (3f + (k % 3) * 2f).dp.toPx() * fade, center = dot)
+        val dr = (2.4f + (k % 3) * 1.4f).dp.toPx() * fade
+        drawCircle(tint.copy(alpha = 0.62f * fade), radius = dr * 1.25f, center = dot)
+        drawCircle(Color.White.copy(alpha = 0.88f * fade), radius = dr * 0.62f, center = dot)
     }
     // Each look pops into something of its own, not only water: fish and weed in the lagoon, leaves in
     // the hills, light sparks in Aurora, petals in Metro, glass shards in Dark Aero, cubes in Technozen.

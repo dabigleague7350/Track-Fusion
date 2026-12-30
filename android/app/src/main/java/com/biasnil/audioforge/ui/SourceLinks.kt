@@ -1,4 +1,8 @@
 package com.biasnil.audioforge.ui
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.platform.LocalContext
+
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,6 +43,7 @@ import kotlinx.coroutines.launch
  * Track Fusion's in-app song search: one button, with the matches listed right here. Nothing opens a
  * website or another app. Matches may include covers or alternate recordings.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifier, album: String = "", showNote: Boolean = true, autoSearch: Boolean = false) {
     val container = LocalAppContainer.current
@@ -203,9 +208,11 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                             Text(match.title, fontWeight = FontWeight.SemiBold,
                                 color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2)
-                            if (match !in sameArtist) Text(stringResource(R.string.source_different_artist),
-                                color = androidx.compose.material3.MaterialTheme.colorScheme.error,
-                                style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
+                            if (match !in sameArtist) Text(
+                                "Alternate release / cover",
+                                color = androidx.compose.material3.MaterialTheme.colorScheme.tertiary,
+                                style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                            )
                             Text(match.artist.ifEmpty { stringResource(R.string.source_unknown_artist) },
                                 color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
@@ -217,27 +224,43 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                             if (details.isNotBlank()) Text(details,
                                 color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
-                            Row(
+                            val ctx = androidx.compose.ui.platform.LocalContext.current
+                            val copyLine = listOfNotNull(
+                                match.title.takeIf { it.isNotBlank() },
+                                match.artist.takeIf { it.isNotBlank() },
+                                match.album.takeIf { it.isNotBlank() },
+                                match.genre.takeIf { it.isNotBlank() },
+                                match.year.takeIf { it > 0 }?.toString(),
+                            ).joinToString(" · ")
+                            androidx.compose.foundation.layout.FlowRow(
                                 modifier = Modifier.padding(top = 6.dp).fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
                                 Text(
-                                    match.source.ifBlank { "Open" },
+                                    "Copy info",
                                     color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                                     style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(androidx.compose.material3.MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
-                                        .clickable { InAppBrowser.open(directUrl) }
-                                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                                        .background(androidx.compose.material3.MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+                                        .clickable {
+                                            val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                            cm.setPrimaryClip(android.content.ClipData.newPlainText("Track info", copyLine))
+                                            AeroSounds.playSuccess()
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
                                 )
                                 listOf(
                                     "Apple" to "https://music.apple.com/search?term=$encodedQuery",
                                     "Deezer" to "https://www.deezer.com/search/$encodedQuery",
+                                    "VGMdb" to "https://vgmdb.net/search?q=$encodedQuery",
+                                    "Genius" to "https://genius.com/search?q=$encodedQuery",
+                                    "MusicBrainz" to "https://musicbrainz.org/search?type=recording&query=$encodedQuery",
                                     "Bandcamp" to "https://bandcamp.com/search?q=$encodedQuery",
                                     "YouTube" to "https://www.youtube.com/results?search_query=$encodedQuery",
-                                ).filter { (lbl, _) -> !match.source.contains(lbl, true) }.forEach { (lbl, url) ->
+                                ).forEach { (lbl, url) ->
                                     Text(
                                         lbl,
                                         color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
@@ -245,8 +268,8 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(8.dp))
                                             .background(androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-                                            .clickable { InAppBrowser.open(url) }
-                                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                                            .clickable { openSong(ctx, url) }
+                                            .padding(horizontal = 7.dp, vertical = 4.dp),
                                     )
                                 }
                             }

@@ -34,44 +34,74 @@ private fun wv(t: Float, cycles: Int, phase: Float): Float = sin(2.0 * PI * (t *
 
 /** Aurora by day: a bright sky of cyan, mint, violet and pink, silky bundles of lines and glass bubbles. */
 @Composable
-fun AuroraDayBackground(modifier: Modifier = Modifier, veil: Color = Color.White.copy(alpha = 0.08f), tint: Color? = null) {
+fun AuroraDayBackground(modifier: Modifier = Modifier, veil: Color = Color.White.copy(alpha = 0.06f), tint: Color? = null) {
     val clock = rememberDayClock()
     val path = androidx.compose.runtime.remember { Path() }
+    BackdropTouchTimer()
     Canvas(modifier.fillMaxSize()) {
         val t = clock.value
         val w = size.width
         val h = size.height
-        fun mix(c: Color): Color = if (tint != null) lerp(c, tint, 0.22f) else c
-        drawRect(Brush.verticalGradient(listOf(mix(Color(0xFF6FCBF7)), mix(Color(0xFFA6F0DA)), mix(Color(0xFFC6B4FF)), mix(Color(0xFFFFB9EC)))))
-        // Curtains of light.
-        for (i in 0 until 7) {
-            val cx = w * (i + 0.5f) / 7f + wv(t, 1, i * 0.13f) * w * 0.05f
-            val cw = w * 0.16f
-            val colour = if (i % 2 == 0) Color.White else mix(Color(0xFF7CFFC9))
-            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, colour.copy(alpha = 0.34f), Color.Transparent), startX = cx - cw / 2f, endX = cx + cw / 2f), topLeft = Offset(cx - cw / 2f, 0f), size = Size(cw, h * 0.75f))
+        fun mix(c: Color): Color = if (tint != null) lerp(c, tint, 0.24f) else c
+        drawRect(
+            Brush.verticalGradient(
+                listOf(mix(Color(0xFF8CD6FF)), mix(Color(0xFFCFF7F2)), mix(Color(0xFFE3DCFF)), mix(Color(0xFFFFDDF5))),
+            ),
+        )
+        // Soft sunlit aurora waves drifting organically across the sky (no hard vertical stripe bands).
+        for (i in 0 until 4) {
+            val cy = h * (0.20f + i * 0.17f) + wv(t, 1, i * 0.24f) * h * 0.03f
+            val glow = when (i % 3) {
+                0 -> mix(Color(0xFF66FFE0))
+                1 -> mix(Color(0xFF8AD8FF))
+                else -> mix(Color(0xFFD9A6FF))
+            }
+            path.reset()
+            path.moveTo(-w * 0.08f, cy)
+            path.cubicTo(
+                w * 0.26f, cy - h * 0.09f + wv(t, 1, i * 0.3f) * h * 0.04f,
+                w * 0.72f, cy + h * 0.08f - wv(t, 1, i * 0.2f) * h * 0.04f,
+                w * 1.08f, cy - h * 0.03f,
+            )
+            drawPath(path, glow.copy(alpha = 0.28f), style = Stroke(42.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(path, Color.White.copy(alpha = 0.34f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
         }
-        // Silk: three bundles of fine lines that cross the page.
-        for (b in 0 until 3) {
-            val colour = listOf(Color.White, Color(0xFFF4FFB0), Color.White)[b]
-            for (i in 0 until 12) {
-                val f = i / 11f - 0.5f
+        // Gossamer glass silk lines with smooth taper.
+        for (b in 0 until 2) {
+            val colour = if (b == 0) Color.White else mix(Color(0xFFFFF3C4))
+            for (i in 0 until 8) {
+                val f = i / 7f - 0.5f
                 path.reset()
                 for (s in 0..24) {
                     val u = s / 24f
-                    val y = h * (0.28f + 0.24f * b) + h * 0.07f * wv(t, 1, u * 0.9f + b * 0.3f) + f * h * 0.11f * wv(t, 1, u * 0.5f + b * 0.2f) - u * h * 0.08f
+                    val y = h * (0.36f + 0.26f * b) + h * 0.06f * wv(t, 1, u * 0.9f + b * 0.3f) + f * h * 0.09f * wv(t, 1, u * 0.5f + b * 0.2f)
                     if (s == 0) path.moveTo(u * w, y) else path.lineTo(u * w, y)
                 }
-                drawPath(path, colour.copy(alpha = (0.28f - kotlin.math.abs(f) * 0.28f).coerceAtLeast(0f)), style = Stroke(1.2.dp.toPx()))
+                drawPath(path, colour.copy(alpha = (0.30f - kotlin.math.abs(f) * 0.32f).coerceAtLeast(0f)), style = Stroke(1.3.dp.toPx()))
             }
         }
-        // Glass bubbles drifting.
-        for (k in 0 until 8) {
-            val r = (16 + (k * 29) % 46).dp.toPx()
-            val c = Offset(w * ((k * 0.37f + 0.08f) % 1f) + wv(t, 1, k * 0.21f) * r * 0.5f, h * ((k * 0.23f + 0.1f) % 0.95f) + wv(t, 2, k * 0.17f) * r * 0.4f)
-            drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.05f), Color(0xFF8FE9FF).copy(alpha = 0.30f), Color.White.copy(alpha = 0.75f)), center = c, radius = r), radius = r, center = c)
-            drawCircle(Color.White.copy(alpha = 0.9f), radius = r * 0.16f, center = Offset(c.x - r * 0.4f, c.y - r * 0.45f))
+        // Glossy floating glass bubbles with luminous specular highlights.
+        for (k in 0 until 7) {
+            val r = (18 + (k * 31) % 44).dp.toPx()
+            val c = Offset(
+                w * ((k * 0.37f + 0.09f) % 1f) + wv(t, 1, k * 0.21f) * r * 0.45f,
+                h * ((k * 0.25f + 0.12f) % 0.90f) + wv(t, 2, k * 0.17f) * r * 0.35f,
+            )
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color.White.copy(alpha = 0.06f), Color(0xFF9CEEFF).copy(alpha = 0.24f), Color.White.copy(alpha = 0.72f)),
+                    center = c,
+                    radius = r,
+                ),
+                radius = r,
+                center = c,
+            )
+            drawCircle(Color.White.copy(alpha = 0.92f), radius = r * 0.15f, center = Offset(c.x - r * 0.38f, c.y - r * 0.42f))
         }
+        daylight(light = true)
         drawRect(veil)
+        BackdropTouch.version
+        drawBackdropTouchEffect()
     }
 }
 
@@ -131,6 +161,9 @@ fun PearlAeroBackground(modifier: Modifier = Modifier, veil: Color = Color.White
                 face(mid, ur, lr, down, mix(if (k % 2 == 0) Color(0xFF2B7CE0) else Color(0xFF6C54D9)), mix(if (k % 2 == 0) Color(0xFF6EC8FF) else Color(0xFFC6A6FF)))
             }
         }
+        daylight(light = true)
         drawRect(veil)
+        BackdropTouch.version
+        drawBackdropTouchEffect()
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,11 +61,16 @@ fun AeroDock(
 
     val taskbar = win7 && !mix
     val shape = if (taskbar) RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp) else RoundedCornerShape(DockMetrics.dockCornerRadius)
-    // The bar has no background of its own: the sky, hills or cover show straight through it.
-    val glass: Brush = Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
     val glassy = aero || win7 || mix
-    val onBar = readableInk()
-    val accent = if (glassy) Color.White else scheme.primary
+    val barDark = scheme.background.luminance() < 0.5f
+    val glass: Brush = when {
+        barDark && glassy -> Brush.verticalGradient(listOf(Color(0x66102038), Color(0x88081224)))
+        !barDark && glassy -> Brush.verticalGradient(listOf(Color(0x88FFFFFF), Color(0x66DCEBF6)))
+        barDark -> Brush.verticalGradient(listOf(scheme.surfaceContainer.copy(alpha = 0.86f), scheme.surfaceContainerLow.copy(alpha = 0.92f)))
+        else -> Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.86f), Color(0xFFEAF3FA).copy(alpha = 0.90f)))
+    }
+    val onBar = if (barDark) Color.White.copy(alpha = 0.78f) else Color(0xFF142438).copy(alpha = 0.74f)
+    val accent = if (barDark) Color.White else scheme.primary
 
     val barModifier = if (taskbar) {
         Modifier.fillMaxWidth()
@@ -84,7 +90,7 @@ fun AeroDock(
         barModifier
             .clip(shape)
             .background(glass)
-            .border(0.6.dp, Color.White.copy(alpha = 0.20f), shape)
+            .border(0.9.dp, if (barDark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.72f), shape)
             .then(if (taskbar) Modifier.navigationBarsPadding() else Modifier)
     ) {
         Row(
@@ -126,10 +132,10 @@ fun AeroDock(
                             if (isSelected) {
                                 Modifier
                                     .background(
-                                        if (glassy) {
-                                            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color(0xFFA8EBFF).copy(alpha = 0.08f)))
+                                        if (barDark) {
+                                            Brush.verticalGradient(listOf(Color.White.copy(alpha = if (glassy) 0.28f else 0.18f), scheme.primary.copy(alpha = 0.18f)))
                                         } else {
-                                            Brush.verticalGradient(listOf(scheme.primary.copy(alpha = 0.30f), scheme.primary.copy(alpha = 0.12f)))
+                                            Brush.verticalGradient(listOf(scheme.primary.copy(alpha = 0.22f), scheme.primary.copy(alpha = 0.10f)))
                                         }
                                     )
                                     .border(0.7.dp, Color.White.copy(alpha = if (glassy) 0.28f else 0.0f), pill)
@@ -179,7 +185,7 @@ fun AeroDock(
                             Icon(
                                 icon,
                                 contentDescription = label,
-                                tint = if (isSelected) accent else onBar.copy(alpha = if (glassy) 0.85f else 0.75f),
+                                tint = if (isSelected) accent else onBar,
                                 modifier = Modifier.size(28.dp),
                             )
                         }
@@ -188,10 +194,10 @@ fun AeroDock(
                         text = label,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 11.5.sp,
-                            shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = if (glassy) 0.42f else 0.16f), Offset(0f, 1f), 3f),
+                            shadow = if (barDark) androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.40f), Offset(0f, 1f), 3f) else null,
                         ),
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isSelected) accent else onBar.copy(alpha = if (glassy) 0.80f else 0.70f),
+                        color = if (isSelected) accent else onBar,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
