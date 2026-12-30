@@ -11,6 +11,7 @@ import android.opengl.GLES20
 import android.os.Handler
 import android.os.Looper
 import android.view.TextureView
+import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -19,6 +20,12 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.util.concurrent.atomic.AtomicBoolean
+
+
+/** Process-wide guard: after a device rejects the GLES TextureView, use the Canvas fallback. */
+internal object RayTracingRendererFallback {
+    @Volatile var disabledForProcess: Boolean = false
+}
 
 /** Immutable inputs for one frame of the Android 10+ GLES 2.0 lighting pass. */
 internal data class RayGlFrame(
@@ -47,9 +54,16 @@ internal fun RayTracingGlOverlay(
     AndroidView(
         modifier = modifier,
         factory = { context ->
-            RayTracingTextureView(context, onRendererFailure).also { it.updateFrame(frame) }
+            try {
+                RayTracingTextureView(context, onRendererFailure).also { it.updateFrame(frame) }
+            } catch (_: UnsupportedOperationException) {
+                // Some Android builds reject optional TextureView operations at construction.
+                // Return a transparent placeholder and let NeoLight switch to its Canvas renderer.
+                onRendererFailure()
+                View(context)
+            }
         },
-        update = { it.updateFrame(frame) },
+        update = { view -> (view as? RayTracingTextureView)?.updateFrame(frame) },
     )
 }
 
@@ -63,8 +77,10 @@ private class RayTracingTextureView(
     private val failureSent = AtomicBoolean(false)
 
     init {
+        // TextureView must not receive a background drawable or setBackgroundColor():
+        // Android 10 throws UnsupportedOperationException from setBackgroundDrawable().
+        // setOpaque(false) is sufficient for EGL's alpha channel to composite transparently.
         setOpaque(false)
-        setBackgroundColor(android.graphics.Color.TRANSPARENT)
         surfaceTextureListener = this
         // Do not consume touches: the app's Compose backdrop gesture listener remains active.
         setOnTouchListener { _, _ -> false }

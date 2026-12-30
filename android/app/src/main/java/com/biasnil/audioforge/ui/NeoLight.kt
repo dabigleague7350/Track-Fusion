@@ -49,7 +49,9 @@ fun NeoLightOverlay(
     val touchX = BackdropTouch.x
     val touchY = BackdropTouch.y
     val touchAt = BackdropTouch.atMs
-    var glFailed by remember { mutableStateOf(false) }
+    // Once this process discovers an unsupported GLES/TextureView path, keep using the safe
+    // Canvas renderer for subsequent compositions instead of retrying the failing view.
+    var glFailed by remember { mutableStateOf(RayTracingRendererFallback.disabledForProcess) }
     val frame = remember(light, strength, animate, quality, phase, accent, touchRevision, touchX, touchY, touchAt) {
         RayGlFrame(
             light = light,
@@ -69,7 +71,10 @@ fun NeoLightOverlay(
             RayTracingGlOverlay(
                 frame = frame,
                 modifier = Modifier.fillMaxSize(),
-                onRendererFailure = { glFailed = true },
+                onRendererFailure = {
+                    RayTracingRendererFallback.disabledForProcess = true
+                    glFailed = true
+                },
             )
         } else {
             NeoLightCanvasFallback(
