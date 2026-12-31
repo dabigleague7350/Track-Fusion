@@ -546,7 +546,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                 val outer = hypot(w, h) * 0.5f + 60.dp.toPx()
                 // Reserve the status bar, controls and score strip. Notes begin drawing only after
                 // entering the playfield instead of passing translucently underneath the HUD.
-                val hudBottom = if (settings.beatShowHud) 184.dp.toPx() else 108.dp.toPx()
+                val hudBottom = if (settings.beatShowHud) 144.dp.toPx() else 84.dp.toPx()
                 val gold = Color(0xFFFFE27A)
                 val ringColour = lerp(accent, Color.White, 0.55f)
                 val sinceHit = now - live.lastAt
@@ -678,7 +678,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                             val p = Offset(c.x + cos(fa) * dist, c.y + sin(fa) * dist)
                             val r = baseR * (0.55f + 0.45f * (1f - q))
                             // Hide each whole note until it clears the HUD; its spoke is hidden with it.
-                            if (p.y - r >= hudBottom) {
+                            if (p.y + r >= hudBottom) {
                                 if (live.plan.bomb[i]) {
                                     val hot = if (nova) gold else Color(0xFFFF4D6D)
                                     drawLine(hot.copy(alpha = 0.25f), onRing, p, strokeWidth = 1.5.dp.toPx())

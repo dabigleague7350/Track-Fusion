@@ -435,6 +435,8 @@ fun SoundStudioPage(
         )
     }
     val activeColors = palettes[vizPaletteIdx].second
+    // Use the same live output spectrum as Now Playing; idle motion is only a preview when nothing plays.
+    val spectrumFrame = rememberVisualizerFrame(active = section == 1, idleMotion = true)
 
     val inf = rememberInfiniteTransition(label = "studioViz")
     val animPhase by inf.animateFloat(
@@ -634,7 +636,11 @@ fun SoundStudioPage(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            "Live visuals react to the playing track. Choose a style, change its palette, or tap the canvas to send out glassy ripples.",
+                            if (playbackState.isPlaying) {
+                                "Live spectrum from ${playbackState.current?.title?.ifBlank { "the playing track" } ?: "the playing track"}. Choose a style, change its palette, or tap the canvas to send out glassy ripples."
+                            } else {
+                                "Start a track for a live frequency response, or explore the idle preview. Choose a style, change its palette, or tap the canvas to create ripples."
+                            },
                             color = Color.White.copy(alpha = 0.76f),
                             style = MaterialTheme.typography.bodySmall,
                         )
@@ -681,10 +687,14 @@ fun SoundStudioPage(
                             Canvas(Modifier.fillMaxSize()) {
                                 val w = size.width
                                 val h = size.height
-                                val energy = if (playbackState.current != null && playbackState.isPlaying) {
-                                    (0.45f + 0.55f * abs(sin(animPhase * 2.1f))) * vizSensitivity
-                                } else {
-                                    (0.28f + 0.20f * abs(sin(animPhase))) * vizSensitivity
+                                val spectrum = spectrumFrame.value.levels
+                                val bandCount = spectrum.size.coerceAtLeast(1)
+                                val spectrumEnergy = if (spectrum.isNotEmpty()) spectrum.average().toFloat() else 0.18f
+                                val energy = (spectrumEnergy * (0.72f + 0.48f * vizSensitivity)).coerceIn(0.04f, 1.35f)
+                                fun bandLevel(position: Float): Float {
+                                    if (spectrum.isEmpty()) return 0.12f
+                                    val index = (position.coerceIn(0f, 1f) * (bandCount - 1)).toInt()
+                                    return spectrum[index].coerceIn(0f, 1f)
                                 }
                                 when (vizMode) {
                                     0 -> {
@@ -693,9 +703,9 @@ fun SoundStudioPage(
                                         val bw = (w - gap * (bars - 1)) / bars
                                         for (i in 0 until bars) {
                                             val frac = i / bars.toFloat()
-                                            val wave = abs(sin(animPhase * 1.4f + i * 0.42f)) * 0.62f +
-                                                abs(cos(animPhase * 2.3f - i * 0.29f)) * 0.38f
-                                            val bh = (0.10f + wave * 0.80f * energy).coerceIn(0.06f, 0.92f) * h
+                                            val wave = abs(sin(animPhase * 1.4f + i * 0.42f)) * 0.12f
+                                            val spectral = bandLevel(frac)
+                                            val bh = (0.06f + (spectral * 0.84f + wave) * vizSensitivity).coerceIn(0.05f, 0.94f) * h
                                             val col = lerp(activeColors[0], activeColors[1], frac)
                                             drawRoundRect(
                                                 brush = Brush.verticalGradient(listOf(activeColors[2], col, col.copy(alpha = 0.45f))),
@@ -719,8 +729,9 @@ fun SoundStudioPage(
                                         val steps = 48
                                         for (i in 0..steps) {
                                             val ang = (2.0 * PI * i / steps).toFloat()
-                                            val wobble = 1f + (0.08f + 0.08f * energy) * sin(ang * 4f + animPhase * 2f) +
-                                                0.05f * cos(ang * 3f - animPhase * 1.5f)
+                                            val spectral = bandLevel(i.toFloat() / steps)
+                                            val wobble = 1f + (0.035f + spectral * 0.18f * vizSensitivity) * sin(ang * 4f + animPhase * 2f) +
+                                                0.035f * cos(ang * 3f - animPhase * 1.5f)
                                             val px = c.x + cos(ang) * r * wobble
                                             val py = c.y + sin(ang) * r * wobble
                                             if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
@@ -743,8 +754,9 @@ fun SoundStudioPage(
                                             val dist = travel * maxR * (0.65f + 0.45f * energy)
                                             val pos = Offset(c.x + cos(ang) * dist, c.y + sin(ang) * dist)
                                             val rad = (1.5f + travel * 4.5f) * (0.6f + energy * 0.5f)
-                                            val col = activeColors[i % activeColors.size].copy(alpha = (1f - travel) * 0.92f)
-                                            drawCircle(col, rad, pos)
+                                            val spectral = bandLevel(i / 54f)
+                                            val col = activeColors[i % activeColors.size].copy(alpha = (1f - travel) * (0.38f + spectral * 0.58f))
+                                            drawCircle(col, rad * (0.72f + spectral * 0.55f), pos)
                                             drawLine(col.copy(alpha = col.alpha * 0.45f), pos, Offset(c.x + cos(ang) * (dist - 18f * travel), c.y + sin(ang) * (dist - 18f * travel)), 1.5f, cap = StrokeCap.Round)
                                         }
                                     }
@@ -755,7 +767,8 @@ fun SoundStudioPage(
                                             val amp = (28f + layer * 16f) * (0.55f + energy * 0.85f)
                                             val freq = 0.011f + layer * 0.004f
                                             for (x in 0..w.toInt() step 8) {
-                                                val y = midY + sin(x * freq + animPhase * (layer + 1) * 0.65f) * amp
+                                                val spectral = bandLevel(x / w)
+                                                val y = midY + sin(x * freq + animPhase * (layer + 1) * 0.65f) * amp * (0.22f + spectral * 1.05f)
                                                 if (x == 0) path.moveTo(x.toFloat(), y) else path.lineTo(x.toFloat(), y)
                                             }
                                             drawPath(
@@ -778,7 +791,7 @@ fun SoundStudioPage(
                                 }
                             }
                             Text(
-                                text = playbackState.current?.title?.ifBlank { "Tap anywhere to ripple" } ?: "Tap anywhere to ripple",
+                                text = playbackState.current?.title?.ifBlank { "Tap the visualizer to create a ripple" } ?: "Tap the visualizer to create a ripple",
                                 color = Color.White.copy(alpha = 0.78f),
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,

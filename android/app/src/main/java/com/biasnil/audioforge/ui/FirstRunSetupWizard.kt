@@ -84,9 +84,6 @@ private class Opt(
 )
 
 private val SWITCH = listOf("Off", "On")
-private val ACCENTS = listOf(0xFF2FD3E6, 0xFF3AA0FF, 0xFFB07CFF, 0xFFE8368F, 0xFFFF9A3D, 0xFF8DE04B).map { it.toInt() }
-private val LOOKS = listOf("Classic" to (0 to 0)) + THEME_PACKS.map { it.name to (it.look to it.extraLook) }
-
 private fun flag(title: String, read: AppSettings.() -> Boolean, write: AppSettings.(Boolean) -> AppSettings) =
     Opt(title, SWITCH, { if (read()) 1 else 0 }) { write(it == 1) }
 
@@ -112,17 +109,6 @@ private val PAGES: List<Pair<String, List<Opt>>> = listOf(
             TimeOfDayState.selectedMode = 0
             copy(appearance = Appearance.entries[it], timeOfDayMode = 0)
         },
-        Opt("Look", LOOKS.map { it.first }, {
-            val look = if (ecoLook) 3 else if (aquaLook) 2 else if (frutigerAero) 1 else 0
-            LOOKS.indexOfFirst { it.second.first == look && (look != 1 || it.second.second == extraLook) }
-        }) {
-            val (look, extra) = LOOKS[it].second
-            copy(frutigerAero = look == 1, aquaLook = look == 2, ecoLook = look == 3, extraLook = extra)
-        },
-        Opt("Accent", listOf("Teal", "Blue", "Purple", "Pink", "Orange", "Green"), {
-            if (colourStyle == ColourStyle.Custom) ACCENTS.indexOf(accentColor) else -1
-        }) { copy(colourStyle = ColourStyle.Custom, accentColor = ACCENTS[it]) },
-        flag("Pure black", { pureBlack }) { copy(pureBlack = it) },
         flag("Cover colours", { coverColours }) { copy(coverColours = it) },
         Opt("Bubbles", listOf("Off", "Calm", "Classic"), { bubbleLook }) { copy(bubbleLook = it) },
     ),
@@ -391,7 +377,6 @@ internal fun FirstRunSetupWizard(
                 ) { currentPage ->
                     when (currentPage) {
                         0 -> {
-                            var previewIdx by remember { mutableIntStateOf(0) }
                             val featureActions = listOf(
                                 Triple(AppIcons.Palette, "Themes", 2),
                                 Triple(AppIcons.Movie, "Wallpapers", 3),
@@ -445,8 +430,6 @@ internal fun FirstRunSetupWizard(
                                                 TimeOfDayState.dayCycleActive = true
                                                 TimeOfDayState.selectedMode = nextDay
                                                 AeroSounds.playDayShift(nextDay)
-                                                previewIdx = (previewIdx + 1) % ACCENTS.size
-                                                setOpt("Accent", previewIdx)
                                             },
                                         contentAlignment = Alignment.Center,
                                     ) {

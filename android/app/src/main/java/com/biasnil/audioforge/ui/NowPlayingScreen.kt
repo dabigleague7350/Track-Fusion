@@ -565,7 +565,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                         filterQuality = FilterQuality.Low,
                         modifier = Modifier
                             .fillMaxSize()
-                            .alpha(0.55f),
+                            .alpha(if (npDark) 0.50f else 0.22f),
                     )
                 }
             }
@@ -583,10 +583,15 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
             val mirrorShowing by remember(mirror) { derivedStateOf { mirror.value > 0.01f } }
             if (mirrorShowing) {
                 VideoBackdrop(backdropFrames, Modifier.fillMaxSize().graphicsLayer { alpha = mirror.value })
-                Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = 0.18f * mirror.value / 0.85f)) })
+                Box(Modifier.fillMaxSize().drawBehind {
+                    drawRect(Color.Black.copy(alpha = (if (npDark) 0.18f else 0.055f) * mirror.value / 0.85f))
+                })
             }
             val tint = animateColorAsState(
-                targetValue = (liveColour ?: themeColor)?.copy(alpha = if (liveColour != null) 0.42f else 0.35f) ?: Color.Transparent,
+                targetValue = (liveColour ?: themeColor)?.copy(
+                    alpha = if (npDark) { if (liveColour != null) 0.26f else 0.14f }
+                    else { if (liveColour != null) 0.10f else 0.055f },
+                ) ?: Color.Transparent,
                 animationSpec = tween(900),
                 label = "tint",
             )
@@ -599,12 +604,12 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
             )
             val daySync = settings.appearance == com.biasnil.audioforge.data.Appearance.DayCycle
             val baseBottom = when {
-                daySync && !npDark -> androidx.compose.ui.graphics.lerp(npDayPal.tint, Color(0xFF0E2036), 0.28f)
+                daySync && !npDark -> androidx.compose.ui.graphics.lerp(npDayPal.tint, Color(0xFFF4F8FD), 0.86f)
                 daySync -> androidx.compose.ui.graphics.lerp(Color(0xFF060E1E), npDayPal.line, 0.42f)
-                !npDark -> androidx.compose.ui.graphics.lerp(Color(0xFFEEF6FC), themeColor ?: Color(0xFF5CC8FF), 0.14f)
+                !npDark -> Color(0xFFF4F7FC)
                 else -> Color.Black
             }
-            val topWash = if (daySync) npDayPal.rim.copy(alpha = if (npDark) 0.20f else 0.26f)
+            val topWash = if (daySync && npDark) npDayPal.rim.copy(alpha = 0.14f)
                 else if (!npDark) Color.White.copy(alpha = 0.34f)
                 else Color.Transparent
             Box(
@@ -612,11 +617,21 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     Brush.verticalGradient(
                         0.0f to topWash,
                         0.42f to Color.Transparent,
-                        0.72f to baseBottom.copy(alpha = if (npDark) 0.72f else 0.56f),
-                        1f to baseBottom.copy(alpha = if (npDark) 0.94f else 0.88f),
+                        0.72f to baseBottom.copy(alpha = if (npDark) 0.72f else 0.86f),
+                        1f to baseBottom.copy(alpha = if (npDark) 0.94f else 0.96f),
                     ),
                 ),
             )
+            // A restrained bottom shadow restores depth below the transport/deck without darkening light-mode text.
+            Box(Modifier.fillMaxSize().drawBehind {
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.82f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = if (npDark) 0.38f else 0.18f),
+                    ),
+                )
+            })
 
             if (lyricsMode && landscape) {
                 // Turned on its side with the lyrics open: the player (cover, title, transport, mode) on the left,

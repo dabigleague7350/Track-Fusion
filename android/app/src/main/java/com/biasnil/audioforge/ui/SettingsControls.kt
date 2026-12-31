@@ -64,12 +64,13 @@ internal fun settingsSurface(): Modifier {
         .padding(horizontal = 12.dp, vertical = 5.dp)
         .clip(shape)
         .background(panelFill(scheme.surface))
+        .border(1.dp, scheme.onSurface.copy(alpha = 0.075f), shape)
 }
 
 /** A faint white wash on dark looks instead of a black slab; light looks keep their pale card. */
 private fun panelFill(surface: androidx.compose.ui.graphics.Color) =
-    if (surface.red + surface.green + surface.blue < 1.5f) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f)
-    else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.24f)
+    if (surface.red + surface.green + surface.blue < 1.5f) Color(0xFF172638).copy(alpha = 0.92f)
+    else Color(0xFFF4F8FD).copy(alpha = 0.92f)
 
 /** Related options on one card. */
 @Composable
@@ -153,7 +154,7 @@ internal fun SettingsSegments(
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .clip(pill)
-            .background(scheme.onSurface.copy(alpha = 0.10f))
+            .background(scheme.surfaceVariant.copy(alpha = 0.94f))
             .selectableGroup()
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -168,7 +169,7 @@ internal fun SettingsSegments(
                     .clip(pill)
                     .background(if (on) scheme.primary.copy(alpha = if (enabled) 1f else 0.30f) else Color.Transparent)
                     // The glass looks keep their shine and tap sound.
-                    .then(if (on) Modifier.aeroGloss(20.dp, strength = 0.8f) else Modifier)
+                    .then(if (on) Modifier.aeroGloss(20.dp, strength = 0.32f) else Modifier)
                     .selectable(selected = on, enabled = enabled, role = Role.RadioButton) {
                         if (glass) AeroSounds.play(AeroSounds.Kind.Tap)
                         onSelect(i)

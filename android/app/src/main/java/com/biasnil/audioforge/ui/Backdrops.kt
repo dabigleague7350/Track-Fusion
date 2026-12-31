@@ -19,9 +19,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.res.imageResource
 import com.biasnil.audioforge.R
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -101,23 +99,32 @@ fun AquaBackground(
     val animated = LocalBackdropAnimated.current
     val (clock, bubbleClock) = rememberSceneClocks("aqua")
 
-    // Blend the original, textured Aqua artwork with the newer live rays, marine life and tint.
-    val oldBackdrop = ImageBitmap.imageResource(R.drawable.bg_aqua)
+    // One complete underwater scene: the old picture and the new reef drawing used to double-paint.
+    val phaseSpec = dayPhaseSpec()
+    val phaseSky = TimeOfDayState.dayCycleActive
     Canvas(modifier.fillMaxSize().cachedLayer()) {
         val w = size.width
         val h = size.height
-        drawImage(oldBackdrop, dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()))
+        val skyTop = if (phaseSky) phaseSpec.skyTop else if (light) Color(0xFFB9EAF7) else Color(0xFF062B62)
+        val skyMid = if (phaseSky) phaseSpec.skyMid else if (light) Color(0xFF67CBEA) else Color(0xFF0878B9)
+        val horizon = if (phaseSky) phaseSpec.skyHorizon else if (light) Color(0xFFD4F8F5) else Color(0xFF0B5795)
+        drawRect(Brush.verticalGradient(listOf(skyTop, skyMid, horizon, Color(0xFF07518A))))
         drawRect(
             Brush.verticalGradient(
-                0f to Color(0xFF52D6EE).copy(alpha = 0.15f),
-                0.30f to Color(0xFF19A0D8).copy(alpha = 0.15f),
-                0.70f to Color(0xFF0B64B0).copy(alpha = 0.14f),
-                1f to Color(0xFF07407F).copy(alpha = 0.16f),
+                0f to Color(0xFF52D6EE).copy(alpha = 0.07f),
+                0.30f to Color(0xFF19A0D8).copy(alpha = 0.08f),
+                0.70f to Color(0xFF0B64B0).copy(alpha = 0.08f),
+                1f to Color(0xFF07407F).copy(alpha = 0.10f),
             ),
         )
         // One light source, where the artwork's rays already come from.
-        val sun = Offset(w * 0.76f, -h * 0.06f)
-        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.7f), Color(0x40C4F6FF), Color.Transparent), center = sun, radius = w * 0.9f), radius = w * 0.9f, center = sun)
+        val sun = Offset(w * phaseSpec.sunX, h * phaseSpec.sunY)
+        val sunRadius = w * if (phaseSpec.moonAmount > 0.5f) 0.52f else 0.72f
+        drawCircle(
+            Brush.radialGradient(listOf(phaseSpec.sunColor.copy(alpha = 0.28f), phaseSpec.rayColor.copy(alpha = 0.10f), Color.Transparent), center = sun, radius = sunRadius),
+            radius = sunRadius,
+            center = sun,
+        )
         // Open water fades over the artwork's painted blobs before the reef is drawn.
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF0A4A9A)), startY = h * 0.72f, endY = h * 0.81f), Offset(0f, h * 0.72f), Size(w, h * 0.28f))
         for (k in 0 until 26) {
@@ -173,7 +180,7 @@ fun AquaBackground(
             val w = size.width
             val h = size.height
             val shaftBrush = Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.20f), Color.Transparent),
+                listOf(phaseSpec.rayColor.copy(alpha = 0.16f), Color.Transparent),
                 startY = 0f,
                 endY = h * 0.92f,
             )
@@ -181,7 +188,7 @@ fun AquaBackground(
                 val t = clock.value
                 val tb = bubbleClock.value
                 // Shafts of sunlight from the surface, swaying very slowly.
-                val apex = Offset(w * 0.76f, -h * 0.12f)
+                val apex = Offset(w * phaseSpec.sunX, h * phaseSpec.sunY)
                 for (k in 0 until 7) {
                     val end = w * (-0.55f + k * 0.27f) + sin(2.0 * PI * (t + k * 0.17f)).toFloat() * w * 0.04f
                     for (soft in 1..3) {
@@ -441,9 +448,8 @@ fun EcoBackground(
     if (listenToTouch) BackdropTouchTimer()
     val turbines = remember {
         listOf(
-            Turbine(0.17f, 0f, 0.21f, 8f, 0.0f),
-            Turbine(0.52f, 0f, 0.26f, 10f, 0.3f),
-            Turbine(0.84f, 0f, 0.20f, 7f, 0.6f),
+            Turbine(0.23f, 0f, 0.18f, 7.4f, 0.12f),
+            Turbine(0.78f, 0f, 0.24f, 9.1f, 0.58f),
         )
     }
     val leaves = remember {
@@ -500,22 +506,17 @@ fun EcoBackground(
     val animated = LocalBackdropAnimated.current
     val (clock, bubbleClock) = rememberSceneClocks("eco")
 
-    // The original valley artwork supplies the painterly background; the live hills and theme
-    // tint are layered on top to retain the newer look's animation and colour-follow behavior.
-    val oldBackdrop = ImageBitmap.imageResource(R.drawable.bg_eco)
+    // One rolling valley, not the old valley image painted underneath a second hill set.
+    val phaseSpec = dayPhaseSpec()
+    val phaseSky = TimeOfDayState.dayCycleActive
     Canvas(modifier.fillMaxSize().cachedLayer()) {
         val w = size.width
         val h = size.height
-        drawImage(oldBackdrop, dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()))
-        drawRect(
-            Brush.verticalGradient(
-                0f to Color(0xFF1B93D6).copy(alpha = 0.14f),
-                0.45f to Color(0xFF6FD0E6).copy(alpha = 0.14f),
-                0.72f to Color(0xFFCFF2C9).copy(alpha = 0.12f),
-                1f to Color(0xFFF3F7B8).copy(alpha = 0.14f),
-            ),
-        )
-        val sun = Offset(w * 0.82f, h * 0.048f)
+        val skyTop = if (phaseSky) phaseSpec.skyTop else if (light) Color(0xFFB9E8F8) else Color(0xFF164A86)
+        val skyMid = if (phaseSky) phaseSpec.skyMid else if (light) Color(0xFFDAF5F2) else Color(0xFF6FB6D9)
+        val skyHorizon = if (phaseSky) phaseSpec.skyHorizon else if (light) Color(0xFFEAF4CB) else Color(0xFFB7D6C2)
+        drawRect(Brush.verticalGradient(listOf(skyTop, skyMid, skyHorizon)))
+        val sun = Offset(w * phaseSpec.sunX, h * phaseSpec.sunY)
         val hillColours = listOf(
             listOf(Color(0xFF8ED36F), Color(0xFF5DB85A)),
             listOf(Color(0xFF58B94B), Color(0xFF2F9347)),
@@ -532,75 +533,9 @@ fun EcoBackground(
         farHill.lineTo(w, h)
         farHill.close()
         drawPath(farHill, Brush.verticalGradient(hillColours[0], startY = (ecoHill(0, 0.5f) - 0.06f) * h, endY = h))
-        val farCrest = Path()
-        for (i in 0..steps) {
-            val u = i / steps.toFloat()
-            if (i == 0) farCrest.moveTo(0f, ecoHill(0, 0f) * h) else farCrest.lineTo(u * w, ecoHill(0, u) * h)
-        }
         
-        // Grounded distant horizon boulevard, lush park canopy & soft street lamps hiding building base edges.
-        val roadY = 0.642f * h
-        val roadH = 0.030f * h
-        drawRect(
-            Brush.verticalGradient(
-                0f to Color.Transparent,
-                0.54f to Color.Transparent,
-                0.62f to if (light) Color(0x98DDF2E8) else Color(0x90122236),
-                0.66f to if (light) Color(0x886FB36A) else Color(0x820D1B2A),
-                0.76f to Color.Transparent,
-            ),
-        )
-        // Distant misty boulevard strip behind the rolling far hill
-        drawRect(
-            brush = Brush.verticalGradient(
-                listOf(
-                    if (light) Color(0x66A8C4C2) else Color(0x661C2C3F),
-                    if (light) Color(0x807B9C98) else Color(0x80142233),
-                ),
-                startY = roadY,
-                endY = roadY + roadH,
-            ),
-            topLeft = Offset(0f, roadY),
-            size = Size(w, roadH),
-        )
-        // Delicate distant lane dashes & warm glowing evening lamps along the boulevard
-        val lampCount = 12
-        for (i in 0 until lampCount) {
-            val lx = ((i + 0.5f) / lampCount) * w
-            val dashX = (i.toFloat() / lampCount) * w + 8.dp.toPx()
-            drawLine(
-                Color.White.copy(alpha = if (light) 0.28f else 0.16f),
-                Offset(dashX, roadY + roadH * 0.5f),
-                Offset(dashX + 18.dp.toPx(), roadY + roadH * 0.5f),
-                1.2.dp.toPx(),
-            )
-            // Soft park tree clusters hiding building corners
-            val treeR = (9f + (i % 3) * 4f).dp.toPx()
-            drawCircle(
-                if (light) Color(0x994A9156) else Color(0x99163229),
-                treeR,
-                Offset(lx + 10.dp.toPx(), roadY - treeR * 0.15f),
-            )
-            // Warm glowing boulevard lamp posts
-            drawLine(
-                if (light) Color(0x886B7E80) else Color(0xAA4D6072),
-                Offset(lx, roadY + roadH * 0.3f),
-                Offset(lx, roadY - 12.dp.toPx()),
-                1.4.dp.toPx(),
-            )
-            val bulbCol = if (light) Color(0xAAFFF5C8) else Color(0xFFFFD885)
-            drawCircle(
-                Brush.radialGradient(
-                    listOf(bulbCol, bulbCol.copy(alpha = 0f)),
-                    center = Offset(lx, roadY - 13.dp.toPx()),
-                    radius = if (light) 5.dp.toPx() else 11.dp.toPx(),
-                ),
-                radius = if (light) 5.dp.toPx() else 11.dp.toPx(),
-                center = Offset(lx, roadY - 13.dp.toPx()),
-            )
-            drawCircle(bulbCol, 1.8.dp.toPx(), Offset(lx, roadY - 13.dp.toPx()))
-        }
-        if (tint != null) drawRect(tint.copy(alpha = 0.14f))
+        
+        if (tint != null) drawRect(tint.copy(alpha = 0.10f))
         if (!light && dimBackground) drawRect(Color(0xFF020F1C).copy(alpha = 0.22f))
     }
 
@@ -633,7 +568,11 @@ fun EcoBackground(
                 val brush = Brush.verticalGradient(fgHillColours[layer - 1], startY = (ecoHill(layer, 0.5f) - 0.06f) * h, endY = h)
                 Triple(hill, crest, brush)
             }
-            val rayBrush = Brush.radialGradient(listOf(Color(0x38FFF8C8), Color.Transparent), center = Offset(w * 0.82f, h * 0.048f), radius = h * 0.75f)
+            val rayBrush = Brush.radialGradient(
+                listOf(phaseSpec.rayColor.copy(alpha = 0.14f), Color.Transparent),
+                center = Offset(w * phaseSpec.sunX, h * phaseSpec.sunY),
+                radius = h * 0.68f,
+            )
             val haze = listOf(1, 2).map { Brush.verticalGradient(listOf(Color.Transparent, Color(0x66DDF3FF), Color.Transparent), startY = (ecoHill(it, 0.5f) - 0.08f) * h, endY = (ecoHill(it, 0.5f) + 0.02f) * h) }
             val fgCrestStroke = Stroke(2.dp.toPx())
             val petals = listOf(Color.White, Color(0xFFFFE45E), Color(0xFFFF8FB8))
@@ -654,15 +593,15 @@ fun EcoBackground(
             onDrawBehind {
                 val t = clock.value
                 val tb = bubbleClock.value
-        val sun = Offset(w * 0.82f, h * 0.048f)
-        // Soft radial sunlight bloom + subtle feathered beams (only in daytime; moon rules the night).
+        val sun = Offset(w * phaseSpec.sunX, h * phaseSpec.sunY)
+        // Soft phase-coloured sunlight or moonlight bloom + feathered beams.
         if (light) {
             val haloOuter = h * 0.52f
             drawCircle(
                 Brush.radialGradient(
-                    0f to Color(0xBBFFF9D6),
-                    0.18f to Color(0x55FFF3BA),
-                    0.50f to Color(0x1EFFF3BA),
+                    0f to phaseSpec.sunColor.copy(alpha = 0.36f),
+                    0.18f to phaseSpec.rayColor.copy(alpha = 0.16f),
+                    0.50f to phaseSpec.mistColor.copy(alpha = 0.05f),
                     1f to Color.Transparent,
                     center = sun,
                     radius = haloOuter,
@@ -676,8 +615,8 @@ fun EcoBackground(
                     val end = Offset(sun.x + cos(angle) * h * 0.58f, sun.y + sin(angle) * h * 0.58f)
                     drawLine(
                         brush = Brush.linearGradient(
-                            0f to Color(0x28FFF7CC),
-                            0.45f to Color(0x12FFF7CC),
+                            0f to phaseSpec.rayColor.copy(alpha = 0.09f),
+                            0.45f to phaseSpec.sunColor.copy(alpha = 0.04f),
                             1f to Color.Transparent,
                             start = sun,
                             end = end,

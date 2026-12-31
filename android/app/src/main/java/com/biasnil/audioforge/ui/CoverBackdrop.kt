@@ -95,13 +95,13 @@ private fun CoverShader(track: Track, dark: Boolean, page: Color) {
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     colorFilter = saturated,
-                    modifier = Modifier.fillMaxSize().alpha(if (dark) 0.90f else 0.94f),
+                    modifier = Modifier.fillMaxSize().alpha(if (dark) 0.90f else 0.78f),
                 )
                 // Rich atmospheric glass tint: removes the washed-out milky white cast on light album pages.
                 Box(
                     Modifier.fillMaxSize().background(
                         if (dark) Color.Black.copy(alpha = 0.28f)
-                        else Color(0xFF0A1424).copy(alpha = 0.14f)
+                        else Color(0xFF0A1424).copy(alpha = 0.07f)
                     )
                 )
                 // Subtle bottom depth so album covers stay vivid across the full screen.

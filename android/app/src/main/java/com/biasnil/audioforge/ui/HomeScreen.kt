@@ -232,10 +232,7 @@ fun HomeScreen(
                     }
                 }
             }
-            albumTiles("rediscover", "Rediscover albums", true, data.rediscover, 6, onOpenPage, onReshuffle = {
-                AeroSounds.play(AeroSounds.Kind.Tap)
-                seed = System.nanoTime()
-            })
+            albumTiles("rediscover", "Rediscover albums", true, data.rediscover, 6, onOpenPage)
             songTiles("never", "Never played", false, data.neverPlayed, 6, "Never played")
             albumTiles("random", "Random albums", false, data.random, 6, onOpenPage)
             albumTiles("mostAlbums", "Most played albums", true, data.mostPlayedAlbums, 8, onOpenPage)
@@ -269,34 +266,11 @@ private fun FullBleed(content: @Composable () -> Unit) {
 
 private fun LazyStaggeredGridScope.albumTiles(
     key: String, title: String, big: Boolean, albums: List<TrackGroup>, limit: Int, onOpenPage: (Page) -> Unit,
-    onReshuffle: (() -> Unit)? = null,
 ) {
     if (albums.isEmpty()) return
     item(key = "$key:title", span = StaggeredGridItemSpan.FullLine) {
         FullBleed {
-            SectionTitle(title, big) {
-                if (onReshuffle != null) {
-                    Row(
-                        Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
-                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.38f), RoundedCornerShape(50))
-                            .clickable(onClick = onReshuffle)
-                            .padding(horizontal = 11.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Icon(AppIcons.Refresh, contentDescription = "Reshuffle albums", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
-                        Text(
-                            "Reshuffle",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
+            SectionTitle(title, big)
         }
     }
     val shown = albums.take(limit)
@@ -601,7 +575,7 @@ private fun ArtistRow(artists: List<TrackGroup>, onOpenPage: (Page) -> Unit) {
     }
 }
 
-/** Redesigned "Browse by genre": wider glossy cards with genre-matched icons, unique hues, and 2-line titles. */
+/** Browse by genre: clean gradient cards with readable labels and no decorative icons. */
 @Composable
 private fun GenreChips(genres: List<TrackGroup>, onOpenPage: (Page) -> Unit) {
     val palette = listOf(
@@ -621,17 +595,6 @@ private fun GenreChips(genres: List<TrackGroup>, onOpenPage: (Page) -> Unit) {
         items(genres.size, key = { genres[it].name }) { idx ->
             val genre = genres[idx]
             val (c1, c2) = palette[idx % palette.size]
-            val lower = genre.name.lowercase()
-            val icon = when {
-                lower.contains("vgm") || lower.contains("game") || lower.contains("chip") || lower.contains("video") || lower.contains("soundtrack") || lower.contains("ost") -> AppIcons.Gamepad
-                lower.contains("ambient") || lower.contains("sleep") || lower.contains("chill") || lower.contains("lofi") || lower.contains("lo-fi") -> AppIcons.Moon
-                lower.contains("rock") || lower.contains("metal") || lower.contains("punk") || lower.contains("electro") || lower.contains("synth") -> AppIcons.Flame
-                lower.contains("orchestr") || lower.contains("classic") || lower.contains("piano") || lower.contains("symph") -> AppIcons.MusicNote
-                lower.contains("jazz") || lower.contains("blues") || lower.contains("soul") || lower.contains("funk") -> AppIcons.Waveform
-                lower.contains("pop") || lower.contains("dance") || lower.contains("house") || lower.contains("disco") -> AppIcons.Sparkle
-                lower.contains("rap") || lower.contains("hip") || lower.contains("vocal") || lower.contains("opera") -> AppIcons.Mic
-                else -> AppIcons.Album
-            }
             val shape = RoundedCornerShape(22.dp)
             Box(
                 modifier = Modifier
@@ -647,43 +610,20 @@ private fun GenreChips(genres: List<TrackGroup>, onOpenPage: (Page) -> Unit) {
                     }
                     .padding(14.dp),
             ) {
-                // Soft decorative watermark icon on the bottom-right
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.16f),
-                    modifier = Modifier.size(62.dp).align(Alignment.BottomEnd).offset(x = 12.dp, y = 12.dp),
-                )
                 Column(
                     Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.24f))
-                                .border(0.8.dp, Color.White.copy(alpha = 0.48f), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                        }
-                        Text(
-                            text = "${genre.tracks.size}",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(Color.Black.copy(alpha = 0.24f))
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                        )
-                    }
+                    Text(
+                        text = "${genre.tracks.size}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.Black.copy(alpha = 0.24f))
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
                     Text(
                         text = genre.name,
                         style = MaterialTheme.typography.titleSmall,

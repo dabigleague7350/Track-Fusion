@@ -180,10 +180,11 @@ internal fun DrawScope.daylight(light: Boolean) {
     val phase = currentDayPhase()
     val spec = dayPhaseSpec(phase)
     val active = TimeOfDayState.dayCycleActive || TimeOfDayState.selectedMode > 0
+    // The scene's own sky and palette carry the phase; this shared wash only ties the layers together.
     val strength = when {
-        active -> if (spec.isNight) 0.56f else 0.44f
-        light -> 0.16f
-        else -> 0.22f
+        active -> if (spec.isNight) 0.19f else 0.15f
+        light -> 0.035f
+        else -> 0.055f
     }
     val w = size.width
     val h = size.height
@@ -203,8 +204,8 @@ internal fun DrawScope.daylight(light: Boolean) {
         Brush.verticalGradient(
             listOf(
                 Color.Transparent,
-                spec.cloudLit.copy(alpha = if (spec.isNight) 0.18f else 0.24f),
-                spec.mistColor.copy(alpha = if (spec.isNight) 0.26f else 0.20f),
+                spec.cloudLit.copy(alpha = if (spec.isNight) 0.09f else 0.11f),
+                spec.mistColor.copy(alpha = if (spec.isNight) 0.11f else 0.09f),
                 Color.Transparent,
             ),
             startY = horizonY - h * 0.16f,
@@ -220,8 +221,8 @@ internal fun DrawScope.daylight(light: Boolean) {
     val haloR = w * (if (spec.moonAmount > 0.5f) 0.58f else 0.82f)
     drawCircle(
         Brush.radialGradient(
-            0f to spec.sunColor.copy(alpha = if (spec.isNight) 0.36f else 0.42f),
-            0.22f to spec.rayColor.copy(alpha = 0.20f),
+            0f to spec.sunColor.copy(alpha = if (spec.isNight) 0.20f else 0.22f),
+            0.22f to spec.rayColor.copy(alpha = 0.09f),
             0.65f to spec.skyHorizon.copy(alpha = 0.08f),
             1f to Color.Transparent,
             center = origin,
@@ -247,8 +248,8 @@ internal fun DrawScope.daylight(light: Boolean) {
         drawPath(
             shaft,
             Brush.radialGradient(
-                0f to spec.rayColor.copy(alpha = 0.15f * spec.rayStrength),
-                0.55f to spec.sunColor.copy(alpha = 0.05f * spec.rayStrength),
+                0f to spec.rayColor.copy(alpha = 0.075f * spec.rayStrength),
+                0.55f to spec.sunColor.copy(alpha = 0.025f * spec.rayStrength),
                 1f to Color.Transparent,
                 center = origin,
                 radius = reach,

@@ -99,17 +99,17 @@ fun BubbleIntroOverlay() {
     var progress by remember { mutableFloatStateOf(0f) }
     val bubbles = remember {
         val random = Random(1999)
-        val list = ArrayList<TransitBubble>(840)
+        val list = ArrayList<TransitBubble>(220)
         // A thick stream, and every single bubble starts *below* the bottom edge (Round 8: they used to
         // begin halfway up the screen, so the stream looked like it came out of the middle). Each one waits
         // its own depth under the screen, so they arrive in a long, steady column instead of all at once.
-        for (k in 0 until 320) {
+        for (k in 0 until 96) {
             val big = random.nextFloat()
             val depth = 0.35f + random.nextFloat() * 0.65f
             list.add(
                 TransitBubble(
                     x = random.nextFloat(),
-                    size = 9f + big * big * big * 92f,
+                    size = 8f + big * big * big * 64f,
                     amp = 3f + random.nextFloat() * 11f,
                     freq = 0.9f + random.nextFloat() * 1.8f,
                     phase = random.nextFloat(),
@@ -122,11 +122,11 @@ fun BubbleIntroOverlay() {
             )
         }
         // A handful of oversized hero bubbles float slowly through the stream, also from below.
-        for (k in 0 until 18) {
+        for (k in 0 until 8) {
             list.add(
                 TransitBubble(
                     x = 0.04f + random.nextFloat() * 0.92f,
-                    size = 92f + random.nextFloat() * 86f,
+                    size = 74f + random.nextFloat() * 54f,
                     amp = 8f + random.nextFloat() * 10f,
                     freq = 0.25f + random.nextFloat() * 0.3f,
                     phase = random.nextFloat(),
@@ -137,12 +137,12 @@ fun BubbleIntroOverlay() {
             )
         }
         // A second wave from deeper down, so the end of the stream is as full as its start.
-        for (k in 0 until 230) {
+        for (k in 0 until 64) {
             val big = random.nextFloat()
             list.add(
                 TransitBubble(
                     x = random.nextFloat(),
-                    size = 9f + big * big * big * 92f,
+                    size = 8f + big * big * big * 64f,
                     amp = 3f + random.nextFloat() * 11f,
                     freq = 0.9f + random.nextFloat() * 1.8f,
                     phase = random.nextFloat(),
@@ -153,14 +153,14 @@ fun BubbleIntroOverlay() {
             )
         }
         // Semi-edge twin columns (pulled slightly out from dead-center for balanced framing).
-        for (k in 0 until 190) {
+        for (k in 0 until 48) {
             val big = random.nextFloat()
             val side = if (k % 2 == 0) 0.27f else 0.73f
             val jitter = (random.nextFloat() + random.nextFloat() - 1f) * 0.16f
             list.add(
                 TransitBubble(
                     x = (side + jitter).coerceIn(0.08f, 0.92f),
-                    size = 11f + big * big * 80f,
+                    size = 10f + big * big * 64f,
                     amp = 2f + random.nextFloat() * 8f,
                     freq = 0.7f + random.nextFloat() * 1.4f,
                     phase = random.nextFloat(),
@@ -171,12 +171,12 @@ fun BubbleIntroOverlay() {
             )
         }
         // Extra hero bubbles drifting along the semi-edge corridors after the opening beat.
-        for (k in 0 until 10) {
+        for (k in 0 until 4) {
             val band = if (k % 2 == 0) 0.18f else 0.64f
             list.add(
                 TransitBubble(
                     x = (band + random.nextFloat() * 0.18f),
-                    size = 72f + random.nextFloat() * 82f,
+                    size = 56f + random.nextFloat() * 54f,
                     amp = 5f + random.nextFloat() * 8f,
                     freq = 0.25f + random.nextFloat() * 0.25f,
                     phase = random.nextFloat(),
@@ -207,17 +207,17 @@ fun BubbleIntroOverlay() {
     val body = remember(introTint, introRim) {
         Brush.radialGradient(
             0f to Color.White.copy(alpha = 0.06f),
-            0.55f to introTint.copy(alpha = 0.18f),
-            0.86f to introTint.copy(alpha = 0.36f),
-            1f to introRim.copy(alpha = 0.52f),
+            0.55f to introTint.copy(alpha = 0.12f),
+            0.86f to introTint.copy(alpha = 0.23f),
+            1f to introRim.copy(alpha = 0.34f),
             center = Offset.Zero,
             radius = 1f,
         )
     }
     val sheen = remember {
         Brush.radialGradient(
-            0f to Color.White.copy(alpha = 0.95f),
-            0.55f to Color.White.copy(alpha = 0.55f),
+            0f to Color.White.copy(alpha = 0.72f),
+            0.55f to Color.White.copy(alpha = 0.34f),
             1f to Color.White.copy(alpha = 0f),
             center = Offset.Zero,
             radius = 1f,
@@ -293,19 +293,19 @@ fun BubbleIntroOverlay() {
             // Bubbles squish slightly as they rise and wobble, and pop out of sight at the very top.
             val wobble = sin(2.0 * PI * (p * 2.4f + b.phase)).toFloat() * 0.05f
             val fadeEdge = ((y + r) / (h * 0.14f)).coerceIn(0f, 1f)
-            val alpha = ((0.82f + 0.18f * b.depth) * fadeEdge).coerceIn(0f, 1f)
+            val alpha = ((0.72f + 0.16f * b.depth) * fadeEdge).coerceIn(0f, 1f)
             if (alpha <= 0.02f || r < 1.2f) return@forEach
-            // Keep the denser 338-bubble stream affordable at startup: small bubbles use a simple body
+            // Keep the 220-bubble stream affordable at startup: small bubbles use a simple body
             // and rim, while only larger bubbles receive the full multi-layer glass reflection.
             withTransform({
                 translate(x, y)
                 scale(r * (1f + wobble), r * (1f - wobble), pivot = Offset.Zero)
             }) {
-                val rimWidth = (2.6f * unit / r).coerceAtLeast(0.055f)
+                val rimWidth = (1.9f * unit / r).coerceAtLeast(0.032f)
                 if (r < 20f * unit) {
                     drawCircle(body, radius = 1f, center = Offset.Zero, alpha = alpha)
                     drawCircle(
-                        introRim.copy(alpha = 0.88f * alpha),
+                        introRim.copy(alpha = 0.62f * alpha),
                         radius = 1f - rimWidth / 2f,
                         center = Offset.Zero,
                         style = Stroke(rimWidth),
@@ -321,7 +321,7 @@ fun BubbleIntroOverlay() {
             val fade = (1f - tail).coerceIn(0f, 1f)
             val radius = h * (0.15f + 0.55f * tail)
             drawCircle(
-                Color.White.copy(alpha = 0.42f * fade),
+                Color.White.copy(alpha = 0.24f * fade),
                 radius = radius,
                 center = Offset(w / 2f, h * 0.9f),
                 style = Stroke(width = 10.dp.toPx() * fade + 1f),
@@ -344,13 +344,13 @@ private fun DrawScope.drawTransitBubble(body: Brush, sheen: Brush, alpha: Float,
     // The thick crescent window of the cartoon bubbles: a bold white arc across the upper left,
     // tapering at both ends, with a smaller glint on the far side.
     drawArc(
-        Color.White.copy(alpha = 0.96f * alpha),
+        Color.White.copy(alpha = 0.38f * alpha),
         startAngle = 186f,
         sweepAngle = 78f,
         useCenter = false,
         topLeft = Offset(-0.70f, -0.70f),
         size = Size(1.40f, 1.40f),
-        style = Stroke(0.20f, cap = StrokeCap.Round),
+        style = Stroke(0.072f, cap = StrokeCap.Round),
     )
     withTransform({
         translate(0.34f, 0.30f)
@@ -358,17 +358,17 @@ private fun DrawScope.drawTransitBubble(body: Brush, sheen: Brush, alpha: Float,
     }) {
         drawCircle(sheen, radius = 1f, center = Offset.Zero, alpha = 0.75f * alpha)
     }
-    drawCircle(Color.White.copy(alpha = 0.55f * alpha), radius = 0.055f, center = Offset(0.20f, 0.52f))
+    drawCircle(Color.White.copy(alpha = 0.20f * alpha), radius = 0.055f, center = Offset(0.20f, 0.52f))
     // The thick rim.
     drawCircle(
-        rimColor.copy(alpha = 0.92f * alpha),
+        rimColor.copy(alpha = 0.52f * alpha),
         radius = 1f - rim / 2f,
         center = Offset.Zero,
         style = Stroke(rim),
     )
     // Cool water gathered at the bottom of the glass.
     drawArc(
-        rimColor.copy(alpha = 0.38f * alpha),
+        rimColor.copy(alpha = 0.13f * alpha),
         startAngle = 30f,
         sweepAngle = 60f,
         useCenter = false,

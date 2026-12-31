@@ -50,6 +50,7 @@ import com.biasnil.audioforge.R
 import com.biasnil.audioforge.data.ColourStyle
 import com.biasnil.audioforge.ui.theme.ACCENT_SWATCHES
 import com.biasnil.audioforge.ui.theme.contrastRatio
+import com.biasnil.audioforge.ui.theme.isDark
 
 /**
  * Settings -> Appearance, under light/dark: "Pure black" for dark mode, and
@@ -62,24 +63,26 @@ fun ThemeSettings() {
     val store = LocalAppContainer.current.store
     val settings by store.settings.collectAsStateWithLifecycle()
 
-    SettingAnchor("appearance.pure_black") {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(value = settings.pureBlack, role = Role.Switch) { on ->
-                    store.update { it.copy(pureBlack = on) }
-                }
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.theme_pure_black))
-            InfoButton(
-                stringResource(R.string.theme_pure_black_explanation),
-                title = stringResource(R.string.theme_pure_black),
-            )
-            Spacer(Modifier.weight(1f))
-            Switch(checked = settings.pureBlack, onCheckedChange = null)
+    if (isDark(settings.appearance)) {
+        SettingAnchor("appearance.pure_black") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = settings.pureBlack, role = Role.Switch) { on ->
+                        store.update { it.copy(pureBlack = on) }
+                    }
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.theme_pure_black))
+                InfoButton(
+                    stringResource(R.string.theme_pure_black_explanation),
+                    title = stringResource(R.string.theme_pure_black),
+                )
+                Spacer(Modifier.weight(1f))
+                Switch(checked = settings.pureBlack, onCheckedChange = null)
+            }
         }
     }
 
