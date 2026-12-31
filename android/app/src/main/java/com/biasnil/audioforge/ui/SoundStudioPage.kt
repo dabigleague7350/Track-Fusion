@@ -298,6 +298,8 @@ private val STUDIO_PRESETS = listOf(
     SoundPreset("Lo-Fi Vinyl", 0.35f, 0f, 0.15f, 0.78f, 0.50f, 0f),
     SoundPreset("Stormy Night", 0.88f, 0.38f, 0.66f, 0f, 0.14f, 0.18f),
     SoundPreset("Dawn Meadow", 0.08f, 0.22f, 0.62f, 0f, 0.68f, 0.30f),
+    SoundPreset("Deep Ocean", 0.16f, 0.88f, 0.18f, 0f, 0.36f, 0.18f),
+    SoundPreset("Rainy Window", 0.82f, 0.14f, 0.30f, 0.08f, 0.42f, 0.10f),
 )
 
 private data class StudioMilestone(val title: String, val metric: String, val progress: Float, val unlocked: Boolean)
@@ -456,8 +458,8 @@ fun SoundStudioPage(
     )
 
     val cardShape = RoundedCornerShape(24.dp)
-    val glassBg = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
-    val glassBorder = MaterialTheme.colorScheme.outline.copy(alpha = 0.34f)
+    val glassBg = MaterialTheme.colorScheme.surface.copy(alpha = 0.80f)
+    val glassBorder = MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -486,6 +488,7 @@ fun SoundStudioPage(
                             .clip(cardShape)
                             .background(glassBg)
                             .border(1.dp, glassBorder, cardShape)
+                            .crystalReflection(24.dp, 0.50f)
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -567,6 +570,7 @@ fun SoundStudioPage(
                                         .clip(RoundedCornerShape(50))
                                         .background(if (selectedPreset == preset.name) accent.copy(alpha = 0.30f) else accent.copy(alpha = 0.10f))
                                         .border(1.dp, if (selectedPreset == preset.name) accent else accent.copy(alpha = 0.30f), RoundedCornerShape(50))
+                                        .crystalReflection(50.dp, 0.34f)
                                         .clickable { applyPreset(preset) }
                                         .padding(horizontal = 13.dp, vertical = 7.dp),
                                 ) {
@@ -592,6 +596,7 @@ fun SoundStudioPage(
                             .clip(cardShape)
                             .background(glassBg)
                             .border(1.dp, glassBorder, cardShape)
+                            .crystalReflection(24.dp, 0.50f)
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -867,6 +872,7 @@ fun SoundStudioPage(
                             .clip(cardShape)
                             .background(glassBg)
                             .border(1.dp, glassBorder, cardShape)
+                            .crystalReflection(24.dp, 0.50f)
                             .padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -938,6 +944,7 @@ fun SoundStudioPage(
                             .clip(cardShape)
                             .background(glassBg)
                             .border(1.dp, glassBorder, cardShape)
+                            .crystalReflection(24.dp, 0.50f)
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {

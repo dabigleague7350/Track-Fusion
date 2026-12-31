@@ -850,9 +850,9 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
         NeoLightOverlay(
             light = light,
             accent = accent,
-            strength = if (settings.neoLight) 0.20f else 0f,
+            strength = if (settings.neoLight) settings.neoLightPercent.coerceIn(0, 100) / 100f * 0.42f else 0f,
             modifier = Modifier.fillMaxSize(),
-            quality = 1,
+            quality = settings.rayQuality.coerceIn(0, 3),
         )
     }
 }

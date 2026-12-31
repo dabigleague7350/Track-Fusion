@@ -690,7 +690,9 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             .weight(0.40f)
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(28.dp))
-                            .background(Color.Black.copy(alpha = 0.28f))
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.78f))
+                            .crystalReflection(28.dp, 0.48f)
+                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.38f), RoundedCornerShape(28.dp))
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         LyricsPane(
@@ -1253,10 +1255,14 @@ private fun TitleButton(
     maxLines: Int = 1,
     compact: Boolean = false,
 ) {
-    val pill = if (onClick == null) Modifier else Modifier
-        .clip(RoundedCornerShape(50))
-        .background(Color.Black.copy(alpha = 0.34f))
-        .clickable(onClick = onClick)
+    val shape = RoundedCornerShape(50)
+    val clickModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+    val pill = Modifier
+        .clip(shape)
+        .background(Color.Black.copy(alpha = 0.26f))
+        .crystalReflection(50.dp, 0.34f)
+        .border(0.8.dp, Color.White.copy(alpha = 0.30f), shape)
+        .then(clickModifier)
     Row(
         pill.padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 3.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1577,7 +1583,8 @@ private fun Controls(
     big: Boolean = true,
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    val ghost = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
+    val ink = MaterialTheme.colorScheme.onSurface
+    val ghost = MaterialTheme.colorScheme.surface.copy(alpha = 0.76f)
 
     // A small round button: the switches that used to crowd the title now sit in one quiet row.
     @Composable
@@ -1656,14 +1663,14 @@ private fun Controls(
             Ghost(
                 AppIcons.Shuffle,
                 stringResource(R.string.shuffle),
-                if (state.shuffleMode == ShuffleMode.Off) Color.White.copy(alpha = 0.55f) else accent,
+                if (state.shuffleMode == ShuffleMode.Off) ink.copy(alpha = 0.68f) else accent,
                 onShuffle,
             )
-            Ghost(AppIcons.Replay, stringResource(R.string.replay_song), Color.White.copy(alpha = 0.9f), onReplay)
+            Ghost(AppIcons.Replay, stringResource(R.string.replay_song), ink.copy(alpha = 0.88f), onReplay)
             Ghost(
                 if (state.repeatMode == RepeatMode.One) AppIcons.RepeatOne else AppIcons.Repeat,
                 stringResource(R.string.repeat),
-                if (state.repeatMode == RepeatMode.Off) Color.White.copy(alpha = 0.55f) else accent,
+                if (state.repeatMode == RepeatMode.Off) ink.copy(alpha = 0.68f) else accent,
                 onRepeat,
             )
         }
@@ -1692,7 +1699,7 @@ private fun ModeStrip(
     onHold: () -> Unit = {},
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    val muted = Color.White.copy(alpha = 0.85f)
+    val muted = Color.White.copy(alpha = 0.94f)
     // Every button here is the same 48 dp target with an icon and no caption, so the heart lines up with the rest.
     @Composable
     fun ModeIcon(icon: ImageVector, description: String, tint: Color, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {

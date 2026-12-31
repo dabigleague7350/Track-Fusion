@@ -54,9 +54,14 @@ internal object GameBalance {
     ): NoteMap.Picked {
         val level = at(difficulty)
         val kept = picked.keep(NoteMap.spread(picked.timesMs, picked.strength, picked.holdMs, NOTE_SHARE[level], MIN_GAP_MS[level]))
-        val times = kept.timesMs
-        val holds = kept.holdMs.copyOf()
-        if (noHolds) return NoteMap.Picked(times, kept.strength, IntArray(times.size), kept.band)
+        // Give every song an audible visual opening: when the analyser finds no event in the first
+        // 1.25 seconds, seed one at 900 ms. This happens after thinning, so difficulty cannot remove it.
+        val addStarter = kept.timesMs.isEmpty() || kept.timesMs.first() > 1_250L
+        val times = if (addStarter) longArrayOf(900L) + kept.timesMs else kept.timesMs
+        val strengths = if (addStarter) FloatArray(times.size) { i -> if (i == 0) 0.98f else kept.strength[i - 1] } else kept.strength
+        val holds = if (addStarter) IntArray(times.size) { i -> if (i == 0) 0 else kept.hold(i - 1) } else kept.holdMs.copyOf()
+        val bands = if (addStarter) IntArray(times.size) { i -> if (i == 0) 2 else kept.band(i - 1) } else kept.band
+        if (noHolds) return NoteMap.Picked(times, strengths, IntArray(times.size), bands)
 
         // Keep dense analyser output playable: even when every other detected event has a long tail,
         // no more than one third of the chart should become a hold. Retain a time-even sample so the
@@ -92,7 +97,7 @@ internal object GameBalance {
                 sinceLast = 0
             }
         }
-        return NoteMap.Picked(times, kept.strength, holds, kept.band)
+        return NoteMap.Picked(times, strengths, holds, bands)
     }
 
     /**

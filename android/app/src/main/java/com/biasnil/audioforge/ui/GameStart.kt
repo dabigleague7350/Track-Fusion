@@ -99,7 +99,7 @@ fun GameStartScreen(
     }
     val white = Color.White
     val soft = Color.White.copy(alpha = 0.72f)
-    val card = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.09f)).padding(horizontal = 16.dp, vertical = 12.dp)
+    val card = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.09f)).crystalReflection(20.dp, 0.44f).padding(horizontal = 16.dp, vertical = 12.dp)
     val gameName = when (mode) {
         0 -> stringResource(R.string.game_name_beat)
         1 -> stringResource(R.string.game_name_tiles)

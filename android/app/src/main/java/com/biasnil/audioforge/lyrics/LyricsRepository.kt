@@ -127,13 +127,15 @@ class LyricsRepository(
                         durationSeconds = if (result.isNull("duration")) null else result.optDouble("duration"),
                         synced = result.stringOrEmpty("syncedLyrics"),
                         plain = result.stringOrEmpty("plainLyrics"),
+                        trackName = result.optString("trackName").takeIf { it.isNotBlank() },
+                        artistName = result.optString("artistName").takeIf { it.isNotBlank() },
                     )
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Unexpected LRCLIB reply", e)
                 continue
             }
-            pickLyrics(candidates, track.durationMs)?.let { return it }
+            pickLyrics(candidates, track.durationMs, track.title, track.artist)?.let { return it }
         }
         return null
     }
@@ -152,9 +154,13 @@ class LyricsRepository(
                 .appendQueryParameter("apikey", apiKey)
                 .build().toString()
             val searchBody = httpGet(searchUrl) ?: return null
-            val trackId = JSONObject(searchBody).optJSONObject("message")?.optJSONObject("body")
-                ?.optJSONArray("track_list")?.optJSONObject(0)
-                ?.optJSONObject("track")?.optLong("track_id") ?: return null
+            val resultTrack = JSONObject(searchBody).optJSONObject("message")?.optJSONObject("body")
+                ?.optJSONArray("track_list")?.optJSONObject(0)?.optJSONObject("track") ?: return null
+            val resultTitle = resultTrack.optString("track_name")
+            val resultArtist = resultTrack.optString("artist_name")
+            if (!lyricsIdentityMatches(track.title, resultTitle)) return null
+            if (track.artist.isNotBlank() && !lyricsIdentityMatches(track.artist, resultArtist)) return null
+            val trackId = resultTrack.optLong("track_id")
             if (trackId <= 0) return null
 
             val lyricsUrl = Uri.parse("https://api.musixmatch.com/ws/1.1/track.lyrics.get").buildUpon()

@@ -134,6 +134,7 @@ private fun HubCard(game: HubGame, ink: Color, modifier: Modifier, onClick: () -
             .clip(shape)
             .background(Brush.horizontalGradient(listOf(tint.copy(alpha = 0.55f), tint.copy(alpha = 0.14f))))
             .border(1.5.dp, Color.White.copy(alpha = 0.35f), shape)
+            .crystalReflection(28.dp, 0.52f)
             .clickable(interaction, indication = null) {
                 AeroSounds.play(AeroSounds.Kind.Tap)
                 onClick()
@@ -206,6 +207,7 @@ private fun SoundStudioHubCard(ink: Color, modifier: Modifier, onClick: () -> Un
             .clip(shape)
             .background(Brush.horizontalGradient(listOf(tint.copy(alpha = 0.56f), Color(0xFF0C223A).copy(alpha = 0.42f))))
             .border(1.5.dp, Color.White.copy(alpha = 0.38f), shape)
+            .crystalReflection(28.dp, 0.52f)
             .clickable(interaction, indication = null) {
                 AeroSounds.play(AeroSounds.Kind.Tap)
                 onClick()

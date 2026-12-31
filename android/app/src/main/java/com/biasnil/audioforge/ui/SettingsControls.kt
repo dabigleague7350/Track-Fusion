@@ -75,6 +75,7 @@ internal fun settingsSurface(): Modifier {
         .padding(horizontal = 12.dp, vertical = 5.dp)
         .clip(shape)
         .background(glassFill)
+        .crystalReflection(22.dp, if (dark) 0.58f else 0.42f)
         .border(0.9.dp, glassRim, shape)
 }
 

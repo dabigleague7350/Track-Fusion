@@ -698,6 +698,40 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
             )
         }
         SettingsRowDivider()
+        SettingAnchor("appearance.ray_quality") {
+            Column(
+                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                Text("LARP ray tracing quality", style = MaterialTheme.typography.titleSmall)
+                SettingsSegments(
+                    options = listOf("Low", "Balanced", "High", "Ultra"),
+                    selected = settings.rayQuality.coerceIn(0, 3),
+                    onSelect = { quality -> store.update { it.copy(rayQuality = quality.coerceIn(0, 3)) } },
+                )
+                Text(
+                    "Lightweight OpenGL ES 2.0 lighting; compatible with Android 10+.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        SettingsRowDivider()
+        SettingAnchor("appearance.ray_strength") {
+            Column(
+                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text("Lighting strength · ${settings.neoLightPercent}%", style = MaterialTheme.typography.titleSmall)
+                Slider(
+                    value = settings.neoLightPercent.coerceIn(0, 100).toFloat(),
+                    onValueChange = { amount -> store.update { it.copy(neoLightPercent = amount.toInt().coerceIn(0, 100)) } },
+                    valueRange = 0f..100f,
+                    enabled = settings.neoLight,
+                )
+            }
+        }
+        SettingsRowDivider()
         val bubblesAvailable = lookIndex != 0 && !metro
         if (bubblesAvailable) {
             SettingAnchor("appearance.bubbles") {

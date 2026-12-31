@@ -109,7 +109,7 @@ fun BubbleIntroOverlay() {
             list.add(
                 TransitBubble(
                     x = random.nextFloat(),
-                    size = 9f + big * big * big * 92f,
+                    size = 9f + big * big * big * 66f,
                     amp = 3f + random.nextFloat() * 11f,
                     freq = 0.9f + random.nextFloat() * 1.8f,
                     phase = random.nextFloat(),
@@ -126,7 +126,7 @@ fun BubbleIntroOverlay() {
             list.add(
                 TransitBubble(
                     x = 0.04f + random.nextFloat() * 0.92f,
-                    size = 92f + random.nextFloat() * 86f,
+                    size = 64f + random.nextFloat() * 58f,
                     amp = 8f + random.nextFloat() * 10f,
                     freq = 0.25f + random.nextFloat() * 0.3f,
                     phase = random.nextFloat(),
@@ -142,7 +142,7 @@ fun BubbleIntroOverlay() {
             list.add(
                 TransitBubble(
                     x = random.nextFloat(),
-                    size = 9f + big * big * big * 92f,
+                    size = 9f + big * big * big * 66f,
                     amp = 3f + random.nextFloat() * 11f,
                     freq = 0.9f + random.nextFloat() * 1.8f,
                     phase = random.nextFloat(),
@@ -176,7 +176,7 @@ fun BubbleIntroOverlay() {
             list.add(
                 TransitBubble(
                     x = (band + random.nextFloat() * 0.18f),
-                    size = 72f + random.nextFloat() * 82f,
+                    size = 56f + random.nextFloat() * 54f,
                     amp = 5f + random.nextFloat() * 8f,
                     freq = 0.25f + random.nextFloat() * 0.25f,
                     phase = random.nextFloat(),
@@ -207,9 +207,9 @@ fun BubbleIntroOverlay() {
     val body = remember(introTint, introRim) {
         Brush.radialGradient(
             0f to Color.White.copy(alpha = 0.06f),
-            0.55f to introTint.copy(alpha = 0.18f),
-            0.86f to introTint.copy(alpha = 0.36f),
-            1f to introRim.copy(alpha = 0.52f),
+            0.55f to introTint.copy(alpha = 0.14f),
+            0.86f to introTint.copy(alpha = 0.28f),
+            1f to introRim.copy(alpha = 0.40f),
             center = Offset.Zero,
             radius = 1f,
         )
@@ -284,14 +284,14 @@ fun BubbleIntroOverlay() {
             val rise = local * b.travel
             val travel = (1f + b.start) * h + 2f * r
             // Near the end the stream scrambles: each bubble darts higher and aside by its own amount.
-            val scramble = smooth01((p - 0.7f) / 0.25f)
-            val y = h + r + b.start * h - rise * travel - scramble * ((b.phase * 7.3f) % 1f) * h * 0.18f
+            val scramble = smooth01((p - 0.78f) / 0.20f)
+            val y = h + r + b.start * h - rise * travel - scramble * ((b.phase * 7.3f) % 1f) * h * 0.07f
             if (y + r < -unit || y - r > h + unit) return@forEach
             val sway = sin(2.0 * PI * (p * b.freq + b.phase)).toFloat() * b.amp * unit * (0.6f + 0.6f * b.depth)
-            val x = b.x * w + sway + boil + scramble * sin(b.phase * 40f + p * 9f) * 28f * unit
+            val x = b.x * w + sway + boil + scramble * sin(b.phase * 40f + p * 9f) * 12f * unit
             if (x + r < 0f || x - r > w) return@forEach
             // Bubbles squish slightly as they rise and wobble, and pop out of sight at the very top.
-            val wobble = sin(2.0 * PI * (p * 2.4f + b.phase)).toFloat() * 0.05f
+            val wobble = sin(2.0 * PI * (p * 2.4f + b.phase)).toFloat() * 0.028f
             val fadeEdge = ((y + r) / (h * 0.14f)).coerceIn(0f, 1f)
             val alpha = ((0.82f + 0.18f * b.depth) * fadeEdge).coerceIn(0f, 1f)
             if (alpha <= 0.02f || r < 1.2f) return@forEach

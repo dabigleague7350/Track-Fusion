@@ -277,7 +277,7 @@ private fun LazyStaggeredGridScope.albumTiles(
     items(shown.size, key = { "$key:" + shown[it].name }) { index ->
         val album = shown[index]
         // Keep album covers square so the two staggered columns stay aligned and don't jump visually.
-        val ratio = 1f
+        val ratio = when (index % 5) { 0 -> 0.90f; 1 -> 1.12f; 2 -> 0.96f; 3 -> 1.08f; else -> 0.86f }
         Box(Modifier.padding(horizontal = TILE_GAP)) { AlbumMasonryTile(album, ratio, onOpenPage) }
     }
 }
@@ -698,7 +698,8 @@ private fun AlbumMasonryTile(album: TrackGroup, heightPerWidth: Float, onOpenPag
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f / heightPerWidth)
-                .clip(RoundedCornerShape(20.dp)),
+                .clip(RoundedCornerShape(20.dp))
+                .crystalReflection(20.dp, 0.34f),
         ) {
             CoverImage(
                 track = coverTrackOf(album),

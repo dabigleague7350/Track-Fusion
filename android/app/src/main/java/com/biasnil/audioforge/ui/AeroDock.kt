@@ -61,8 +61,13 @@ fun AeroDock(
     val taskbar = win7 && !mix
     val shape = if (taskbar) RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp) else RoundedCornerShape(DockMetrics.dockCornerRadius)
     // The bar has no background of its own: the sky, hills or cover show straight through it.
-    val glass: Brush = Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
     val glassy = aero || win7 || mix
+    val glass: Brush = Brush.verticalGradient(
+        listOf(
+            scheme.surface.copy(alpha = if (glassy) 0.34f else 0.92f),
+            scheme.surface.copy(alpha = if (glassy) 0.24f else 0.84f),
+        ),
+    )
     val onBar = readableInk()
     val accent = if (glassy) Color.White else scheme.primary
 
@@ -84,7 +89,8 @@ fun AeroDock(
         barModifier
             .clip(shape)
             .background(glass)
-            .border(0.6.dp, Color.White.copy(alpha = 0.20f), shape)
+            .crystalReflection(DockMetrics.dockCornerRadius, if (glassy) 0.38f else 0.24f)
+            .border(0.6.dp, scheme.outline.copy(alpha = 0.36f), shape)
             .then(if (taskbar) Modifier.navigationBarsPadding() else Modifier)
     ) {
         Row(
@@ -176,12 +182,22 @@ fun AeroDock(
                                 Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(18.dp))
                             }
                         } else {
-                            Icon(
-                                icon,
-                                contentDescription = label,
-                                tint = if (isSelected) accent else onBar.copy(alpha = if (glassy) 0.85f else 0.75f),
-                                modifier = Modifier.size(28.dp),
-                            )
+                            Box(
+                                Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(scheme.surface.copy(alpha = if (isSelected) 0.24f else 0.12f))
+                                    .crystalReflection(999.dp, if (isSelected) 0.44f else 0.24f)
+                                    .border(0.7.dp, scheme.outline.copy(alpha = if (isSelected) 0.34f else 0.18f), CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    icon,
+                                    contentDescription = label,
+                                    tint = if (isSelected) accent else onBar.copy(alpha = if (glassy) 0.85f else 0.75f),
+                                    modifier = Modifier.size(26.dp),
+                                )
+                            }
                         }
                     }
                     Text(

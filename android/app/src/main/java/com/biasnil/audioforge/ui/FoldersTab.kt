@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
@@ -98,6 +101,7 @@ fun FoldersTab(onRequestAudioPermission: () -> Unit) {
         }
         settings.folders.forEach { folder ->
             ListItem(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)).crystalReflection(18.dp, 0.50f),
                 colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                 headlineContent = {
                     Text(folderLabel(folder), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -171,6 +175,7 @@ private fun PhoneLibraryFolders() {
         val bookItself = folder.key in settings.audiobookFolders
         val bookByParent = !bookItself && settings.audiobookFolders.any { isInFolder(folder.key, it) }
         ListItem(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)).crystalReflection(18.dp, 0.50f),
             colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
             leadingContent = { Icon(AppIcons.Folder, contentDescription = null, modifier = Modifier.size(40.dp)) },
             headlineContent = { Text(folder.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },

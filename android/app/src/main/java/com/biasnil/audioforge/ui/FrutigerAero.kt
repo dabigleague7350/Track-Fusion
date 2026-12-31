@@ -584,7 +584,7 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
     // The album vibe: a hint of the playing album's colour in the glass, strongest on the rim.
     val vibe = AeroBubbles.vibe
     val skin = AeroBubbles.skin
-    val wobble = 0.03f * sin(2.0 * PI * (seconds / 7f + phase)).toFloat()
+    val wobble = 0.018f * sin(2.0 * PI * (seconds / 7f + phase)).toFloat()
     // Each look's own glass: the clear, the mint, the flat, the chrome, the lime, the leaf, the water.
     val baseTint = when (skin) {
         1 -> Color(0xFFE8DCFF)
@@ -627,8 +627,8 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
             Brush.radialGradient(
                 0f to tint.copy(alpha = 0.03f),
                 0.68f to tint.copy(alpha = 0.05f),
-                0.88f to Color.White.copy(alpha = 0.16f),
-                0.97f to Color.White.copy(alpha = 0.36f),
+                0.88f to Color.White.copy(alpha = 0.10f),
+                0.97f to Color.White.copy(alpha = 0.22f),
                 1f to rim.copy(alpha = 0.22f),
                 center = c,
                 radius = r,
@@ -640,7 +640,7 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
         val focus = Offset(c.x + r * 0.34f, c.y + r * 0.40f)
         drawCircle(
             Brush.radialGradient(
-                listOf(Color.White.copy(alpha = 0.30f), rim.copy(alpha = 0.12f), Color.Transparent),
+                listOf(Color.White.copy(alpha = 0.18f), rim.copy(alpha = 0.08f), Color.Transparent),
                 center = focus,
                 radius = r * 0.62f,
             ),
@@ -648,11 +648,11 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
             center = focus,
         )
         // A faint line just outside the rim and a bright one on it: the edge of the glass.
-        drawCircle(line.copy(alpha = 0.16f), radius = r + 1.dp.toPx(), center = c, style = Stroke(1.dp.toPx()))
-        drawCircle(lerp(Color.White, dayPal.rim, if (isNightPhase()) 0.42f else 0.16f).copy(alpha = if (isNightPhase()) 0.46f else 0.56f), radius = r, center = c, style = Stroke(1.2.dp.toPx()))
+        drawCircle(line.copy(alpha = 0.11f), radius = r + 1.dp.toPx(), center = c, style = Stroke(1.dp.toPx()))
+        drawCircle(lerp(Color.White, dayPal.rim, if (isNightPhase()) 0.42f else 0.16f).copy(alpha = if (isNightPhase()) 0.32f else 0.40f), radius = r, center = c, style = Stroke(1.2.dp.toPx()))
         // The reflection of the window: a long curved highlight at the top left with a thinner one beside it.
         drawArc(
-            Color.White.copy(alpha = 0.88f),
+            Color.White.copy(alpha = 0.66f),
             startAngle = 196f,
             sweepAngle = 58f,
             useCenter = false,
@@ -661,7 +661,7 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
             style = Stroke(r * 0.075f, cap = StrokeCap.Round),
         )
         drawArc(
-            Color.White.copy(alpha = 0.45f),
+            Color.White.copy(alpha = 0.34f),
             startAngle = 262f,
             sweepAngle = 22f,
             useCenter = false,
@@ -669,10 +669,10 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
             size = Size(r * 1.44f, r * 1.44f),
             style = Stroke(r * 0.04f, cap = StrokeCap.Round),
         )
-        drawCircle(Color.White.copy(alpha = 0.85f), radius = r * 0.035f, center = Offset(c.x - r * 0.40f, c.y - r * 0.50f))
+        drawCircle(Color.White.copy(alpha = 0.62f), radius = r * 0.035f, center = Offset(c.x - r * 0.40f, c.y - r * 0.50f))
         // The reflection on the far side: a soft bright arc low on the right.
         drawArc(
-            Color.White.copy(alpha = 0.40f),
+            Color.White.copy(alpha = 0.28f),
             startAngle = 20f,
             sweepAngle = 48f,
             useCenter = false,
@@ -698,7 +698,7 @@ private fun DrawScope.skinMarks(skin: Int, c: Offset, r: Float, seconds: Float, 
             for (k in 0 until 2) {
                 val a = 30f + 40f * sin(t + k * 1.7f).toFloat()
                 drawArc(
-                    (if (k == 0) Color(0xFF7CF2C8) else Color(0xFFB79BFF)).copy(alpha = 0.34f),
+                    (if (k == 0) Color(0xFF7CF2C8) else Color(0xFFB79BFF)).copy(alpha = 0.24f),
                     startAngle = a,
                     sweepAngle = 90f,
                     useCenter = false,
@@ -710,9 +710,9 @@ private fun DrawScope.skinMarks(skin: Int, c: Offset, r: Float, seconds: Float, 
         }
         2 -> {
             // Metro: flat, graphic, no gloss: a bold ring and a crisp half disc.
-            drawCircle(line.copy(alpha = 0.55f), radius = r, center = c, style = Stroke(r * 0.09f))
+            drawCircle(line.copy(alpha = 0.40f), radius = r, center = c, style = Stroke(r * 0.065f))
             drawArc(
-                tint.copy(alpha = 0.30f),
+                tint.copy(alpha = 0.21f),
                 startAngle = 200f,
                 sweepAngle = 140f,
                 useCenter = true,
@@ -723,7 +723,7 @@ private fun DrawScope.skinMarks(skin: Int, c: Offset, r: Float, seconds: Float, 
         3 -> {
             // Dark Aero: chrome -- a cold crescent and a hard square glint.
             drawArc(
-                Color.White.copy(alpha = 0.45f),
+                Color.White.copy(alpha = 0.32f),
                 startAngle = 250f,
                 sweepAngle = 70f,
                 useCenter = false,
@@ -732,7 +732,7 @@ private fun DrawScope.skinMarks(skin: Int, c: Offset, r: Float, seconds: Float, 
                 style = Stroke(r * 0.06f),
             )
             drawRoundRect(
-                Color.White.copy(alpha = 0.55f),
+                Color.White.copy(alpha = 0.38f),
                 topLeft = Offset(c.x - r * 0.16f, c.y - r * 0.52f),
                 size = Size(r * 0.30f, r * 0.22f),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(r * 0.05f),
@@ -745,7 +745,7 @@ private fun DrawScope.skinMarks(skin: Int, c: Offset, r: Float, seconds: Float, 
                 val p = Offset(c.x + cos(a).toFloat() * r * 0.82f, c.y + sin(a).toFloat() * r * 0.82f)
                 val s2 = r * 0.10f
                 drawRoundRect(
-                    Color(0xFFB6F23A).copy(alpha = 0.85f),
+                    Color(0xFFB6F23A).copy(alpha = 0.64f),
                     topLeft = Offset(p.x - s2, p.y - s2),
                     size = Size(2f * s2, 2f * s2),
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(s2 * 0.3f),
@@ -758,7 +758,7 @@ private fun DrawScope.skinMarks(skin: Int, c: Offset, r: Float, seconds: Float, 
                 moveTo(c.x, c.y + r * 0.70f)
                 quadraticBezierTo(c.x - r * 0.10f, c.y, c.x, c.y - r * 0.66f)
             }
-            drawPath(leaf, Color(0xFF3E8E3E).copy(alpha = 0.40f), style = Stroke(r * 0.04f, cap = StrokeCap.Round))
+            drawPath(leaf, Color(0xFF3E8E3E).copy(alpha = 0.28f), style = Stroke(r * 0.04f, cap = StrokeCap.Round))
             for (k in 0 until 2) {
                 val y = c.y + r * (0.28f - 0.34f * k)
                 drawPath(
@@ -766,7 +766,7 @@ private fun DrawScope.skinMarks(skin: Int, c: Offset, r: Float, seconds: Float, 
                         moveTo(c.x, y)
                         quadraticBezierTo(c.x + r * 0.18f, y - r * 0.06f, c.x + r * 0.30f, y - r * 0.16f)
                     },
-                    Color(0xFF3E8E3E).copy(alpha = 0.30f),
+                    Color(0xFF3E8E3E).copy(alpha = 0.21f),
                     style = Stroke(r * 0.03f, cap = StrokeCap.Round),
                 )
             }
@@ -775,7 +775,7 @@ private fun DrawScope.skinMarks(skin: Int, c: Offset, r: Float, seconds: Float, 
             // Aqua: two caustic arcs sliding under the surface.
             for (k in 0 until 2) {
                 drawArc(
-                    Color.White.copy(alpha = 0.30f),
+                    Color.White.copy(alpha = 0.22f),
                     startAngle = 150f + 30f * sin(t * 1.3f + k).toFloat(),
                     sweepAngle = 60f,
                     useCenter = false,
@@ -787,7 +787,7 @@ private fun DrawScope.skinMarks(skin: Int, c: Offset, r: Float, seconds: Float, 
         }
         7 -> {
             // Classic: the plainest glass there is -- one thin ring and nothing else.
-            drawCircle(line.copy(alpha = 0.45f), radius = r, center = c, style = Stroke(r * 0.035f))
+            drawCircle(line.copy(alpha = 0.32f), radius = r, center = c, style = Stroke(r * 0.035f))
         }
         else -> {
             // Aero: clear glass (nothing added), with a hint of the album's colour on the rim.

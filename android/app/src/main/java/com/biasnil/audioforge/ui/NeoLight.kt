@@ -30,7 +30,7 @@ import kotlin.math.sin
  * 3D Glass is a lighting pass, not a separate background. Android 10+ uses the same
  * OpenGL ES 2.0 ray-intersection shader so the visual effect is not limited to AGSL/API 33.
  * If a device's EGL driver cannot create a transparent TextureView surface, a small Canvas
- * fallback is used instead. No extra settings panel or quality switches are exposed.
+ * fallback is used instead. Appearance settings control its intensity and four quality tiers.
  */
 @Composable
 fun NeoLightOverlay(

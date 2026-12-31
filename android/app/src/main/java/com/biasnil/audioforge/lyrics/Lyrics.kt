@@ -158,7 +158,26 @@ fun lrclibQueries(title: String, artist: String, fileName: String): List<LyricsQ
 }
 
 /** One LRCLIB search result, as far as choosing between them goes. */
-data class LyricsCandidate(val durationSeconds: Double?, val synced: String, val plain: String)
+data class LyricsCandidate(
+    val durationSeconds: Double?,
+    val synced: String,
+    val plain: String,
+    val trackName: String? = null,
+    val artistName: String? = null,
+)
+
+private fun normalizedLyricsIdentity(value: String): String = value
+    .lowercase(java.util.Locale.ROOT)
+    .replace(Regex("\\b(feat(?:uring)?\\.?|ft\\.?)\\b.*$"), " ")
+    .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+    .trim()
+    .replace(Regex("\\s+"), " ")
+
+internal fun lyricsIdentityMatches(expected: String, actual: String): Boolean {
+    val left = normalizedLyricsIdentity(expected)
+    val right = normalizedLyricsIdentity(actual)
+    return left.isNotBlank() && left == right
+}
 
 /**
  * Picks the best result: among those whose length is within 5 s of the
@@ -166,13 +185,23 @@ data class LyricsCandidate(val durationSeconds: Double?, val synced: String, val
  * synced lyrics first, then plain. Falls back to any result with lyrics if
  * none match the length. Returns (text, isSynced) or null.
  */
-fun pickLyrics(candidates: List<LyricsCandidate>, trackDurationMs: Long): Pair<String, Boolean>? {
+fun pickLyrics(
+    candidates: List<LyricsCandidate>,
+    trackDurationMs: Long,
+    trackTitle: String = "",
+    trackArtist: String = "",
+): Pair<String, Boolean>? {
     val withLyrics = candidates.filter { it.synced.isNotBlank() || it.plain.isNotBlank() }
     if (withLyrics.isEmpty()) return null
+    val identityMatched = withLyrics.filter { candidate ->
+        (trackTitle.isBlank() || candidate.trackName.isNullOrBlank() || lyricsIdentityMatches(trackTitle, candidate.trackName)) &&
+            (trackArtist.isBlank() || candidate.artistName.isNullOrBlank() || lyricsIdentityMatches(trackArtist, candidate.artistName))
+    }
+    if (identityMatched.isEmpty()) return null
     val durationMatched = if (trackDurationMs > 0) {
-        withLyrics.filter { c -> c.durationSeconds != null && kotlin.math.abs(c.durationSeconds * 1000 - trackDurationMs) <= 5_000 }
+        identityMatched.filter { c -> c.durationSeconds != null && kotlin.math.abs(c.durationSeconds * 1000 - trackDurationMs) <= 5_000 }
     } else emptyList()
-    for (pool in listOf(durationMatched, withLyrics)) {
+    for (pool in listOf(durationMatched, identityMatched)) {
         pool.firstOrNull { it.synced.isNotBlank() }?.let { return it.synced to true }
         pool.firstOrNull { it.plain.isNotBlank() }?.let { return it.plain to false }
     }

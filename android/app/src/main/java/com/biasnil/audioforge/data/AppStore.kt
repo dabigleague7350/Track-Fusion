@@ -211,7 +211,7 @@ data class AppSettings(
     val uiSoundsMuteWhilePlaying: Boolean = true,
     /** The glass looks' sky takes on the chosen accent (a custom colour, Material You or the playing cover's). */
     val skyTint: Boolean = false,
-    /** 0 = Auto (clock), 1 Dawn, 2 Morning, 3 Midday, 4 Afternoon, 5 Sunset, 6 Evening, 7 Night. */
+    /** 0 = Auto; 1 Midnight, 2 Pre-Dawn, 3 Dawn, 4 Morning, 5 High Noon, 6 Afternoon, 7 Golden Hour, 8 Dusk, 9 Twilight, 10 Moonlit Night. */
     val timeOfDayMode: Int = 0,
     /** Below 1x: tape-style slow-down (the pitch drops too) and a reverb that grows the slower it gets. */
     val slowedReverb: Boolean = true,
@@ -495,7 +495,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
                 uiSounds = root.optBoolean("uiSounds", true),
                 uiSoundsMuteWhilePlaying = root.optBoolean("uiSoundsMuteWhilePlaying", true),
                 skyTint = root.optBoolean("skyTint", false),
-                timeOfDayMode = root.optInt("timeOfDayMode", 0).coerceIn(0, 7),
+                timeOfDayMode = root.optInt("timeOfDayMode", 0).coerceIn(0, 10),
                 slowedReverb = root.optBoolean("slowedReverb", true),
                 colourfulBackground = root.optBoolean("colourfulBackground", true),
                 mirrorLayout = root.optBoolean("mirrorLayout", false),
