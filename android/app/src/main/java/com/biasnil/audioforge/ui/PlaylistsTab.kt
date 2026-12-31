@@ -421,7 +421,7 @@ fun NameDialog(title: String, initial: String, confirm: String, onDismiss: () ->
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                placeholder = { NoDescription(stringResource(R.string.playlist_name_hint)) },
+                placeholder = { androidx.compose.material3.Text(stringResource(R.string.playlist_name_hint)) },
                 singleLine = true,
             )
         },

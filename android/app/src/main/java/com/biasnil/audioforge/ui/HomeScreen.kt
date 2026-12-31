@@ -1,4 +1,6 @@
 package com.biasnil.audioforge.ui
+import com.biasnil.audioforge.data.artistLine
+import com.biasnil.audioforge.data.splitArtistNames
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.TextButton
@@ -1155,20 +1157,30 @@ private fun MostPlayedSongRow(songs: List<Track>, index: Int) {
     val playback = LocalAppContainer.current.playback
     val trackActions = LocalTrackActions.current
     val track = songs[index]
-    val subtitle = listOf(track.artist, track.year.takeIf { it > 0 }?.toString().orEmpty())
+    val subtitle = listOf(artistLine(splitArtistNames(track.artist).distinctBy { it.lowercase() }) ?: track.artist, track.year.takeIf { it > 0 }?.toString().orEmpty())
         .filter { it.isNotEmpty() }
         .joinToString(" · ")
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
             .combinedClickable(
                 onClick = { playback.playQueue(songs, index, from = "Most played songs") },
                 onLongClick = { trackActions.showMenu(track) },
             )
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CoverImage(track, decodeSize = 68.dp, cornerRadius = 10.dp, modifier = Modifier.size(68.dp))
+        Text(
+            "${index + 1}",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Black,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.width(30.dp),
+        )
+        CoverImage(track, decodeSize = 56.dp, cornerRadius = 10.dp, modifier = Modifier.size(56.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -1195,9 +1207,6 @@ private fun MostPlayedSongRow(songs: List<Track>, index: Int) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        IconButton(onClick = { playback.playQueue(songs, index, from = "Most played songs") }) {
-            Icon(AppIcons.Play, contentDescription = "Play ${track.title}", tint = MaterialTheme.colorScheme.primary)
-        }
     }
 }
 

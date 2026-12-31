@@ -34,6 +34,8 @@ class GenreAnalyzer(
 ) {
     private val _progress = MutableStateFlow<AnalysisProgress?>(null)
     val progress: StateFlow<AnalysisProgress?> = _progress.asStateFlow()
+    private val urgent = java.util.concurrent.ConcurrentLinkedQueue<Track>()
+
     private var job: Job? = null
 
     /** Detects the genre of every song that has no result yet. */
@@ -42,14 +44,7 @@ class GenreAnalyzer(
         if (todo.isEmpty()) return
         // Auto-analysis can request a new playing song while another song is still being classified.
         // Wait for the active batch and retry instead of silently dropping the newer track.
-        val running = job
-        if (running != null) {
-            scope.launch {
-                running.join()
-                start(todo)
-            }
-            return
-        }
+        if (job != null) { urgent.addAll(todo); return }
         _progress.value = AnalysisProgress(0, todo.size)
         job = scope.launch {
             try {
@@ -60,13 +55,14 @@ class GenreAnalyzer(
                     launch {
                         GenreClassifier(context).use { classifier ->
                             while (true) {
-                                val track = todo.getOrNull(next.getAndIncrement()) ?: break
+                                val track = urgent.poll() ?: todo.getOrNull(next.getAndIncrement()) ?: break
+                                if (genres.genreFor(track) != null) continue
                                 waitUntilAllowed()
                                 val result = withContext(GenreDispatcher) {
                                     classifier.detect(Uri.parse(track.uri), track.durationMs)
                                 }
                                 genres.store(track.uri, result)
-                                _progress.value = AnalysisProgress(done.incrementAndGet(), todo.size)
+                                _progress.value = AnalysisProgress(done.incrementAndGet().coerceAtMost(todo.size), todo.size)
                             }
                         }
                     }
@@ -79,6 +75,7 @@ class GenreAnalyzer(
     }
 
     fun cancel() {
+        urgent.clear()
         job?.cancel()
     }
 

@@ -1,5 +1,13 @@
 package com.biasnil.audioforge.ui
 
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Button
+import androidx.compose.foundation.shape.CircleShape
+import com.biasnil.audioforge.data.splitArtistNames
+import com.biasnil.audioforge.data.artistLine
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
@@ -179,7 +187,7 @@ fun ListeningStatsPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                 )
             } else {
                 Summary(stats, locale)
-                TopList(stringResource(R.string.stats_top_songs), stats.songs) { item ->
+                TopList(stringResource(R.string.stats_top_songs), stats.songs, "Play") { item ->
                     val matches = tracks.filter { it.title.equals(item.name, true) && (item.detail.isBlank() || it.artist.equals(item.detail, true)) }
                     if (matches.isNotEmpty()) container.playback.playQueue(matches, 0, from = "Listening stats")
                 }
@@ -267,51 +275,35 @@ private fun Summary(stats: ListeningStats, locale: Locale) {
 }
 
 @Composable
-private fun TopList(title: String, items: List<RankedItem>, onItemClick: (RankedItem) -> Unit) {
+private fun TopList(title: String, items: List<RankedItem>, verb: String = "Open", onItemClick: (RankedItem) -> Unit) {
     if (items.isEmpty()) return
     SectionHeader(title)
-    Column(
-        Modifier
-            .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(glassColor())
-    ) {
-        items.forEachIndexed { index, item ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .clickable { onItemClick(item) }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "${index + 1}",
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.width(28.dp),
-                )
-                Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                    Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (item.detail.isNotEmpty()) {
-                        Text(
-                            item.detail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+    val most = items.maxOf { it.plays }.coerceAtLeast(1)
+    val medals = listOf(Color(0xFFC99400), Color(0xFF7D8B96), Color(0xFFA9642F))
+    var open by remember(items) { mutableStateOf(-1) }
+    items.forEachIndexed { index, item ->
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                .clip(RoundedCornerShape(18.dp)).background(glassColor())
+                .clickable { open = if (open == index) -1 else index }
+                .padding(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(34.dp).clip(CircleShape).background(medals.getOrElse(index) { MaterialTheme.colorScheme.primary }), contentAlignment = Alignment.Center) {
+                    Text("${index + 1}", color = Color.White, fontWeight = FontWeight.Bold)
                 }
-                Text(
-                    pluralStringResource(R.plurals.stats_plays, item.plays, item.plays),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val detail = artistLine(splitArtistNames(item.detail))
+                    if (!detail.isNullOrBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    LinearProgressIndicator(progress = { item.plays.toFloat() / most }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                }
+                Text(pluralStringResource(R.plurals.stats_plays, item.plays, item.plays), style = MaterialTheme.typography.bodySmall)
             }
-            if (index < items.lastIndex) HorizontalDivider(Modifier.padding(start = 48.dp))
+            if (open == index) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${item.listenedMs / 60000} min listened", Modifier.weight(1f))
+                Button(onClick = { onItemClick(item) }) { Text(verb) }
+            }
         }
     }
 }

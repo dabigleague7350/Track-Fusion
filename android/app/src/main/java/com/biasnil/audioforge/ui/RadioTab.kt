@@ -157,7 +157,7 @@ fun RadioTab() {
                 query = it
                 if (it.isBlank()) searched = ""
             },
-            placeholder = { NoDescription(stringResource(if (byTag) R.string.radio_search_tag_hint else R.string.radio_search_hint)) },
+            placeholder = { androidx.compose.material3.Text(stringResource(if (byTag) R.string.radio_search_tag_hint else R.string.radio_search_hint)) },
             leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

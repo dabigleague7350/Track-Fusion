@@ -159,7 +159,7 @@ internal fun VocaloidArtGallery(accent: Color) {
                                 modifier = Modifier.fillMaxWidth().height(172.dp),
                             )
                         }
-                        NoDescription(artwork.caption, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center)
+                        androidx.compose.material3.Text(artwork.caption, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("#${artwork.postId}", color = Color.White.copy(alpha = 0.86f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             Text(if (artwork.sourceRating == "G") "SOURCE G" else "SCREENED · ${artwork.kind}", color = Color(0xFF9DE8D6), fontSize = 8.sp, fontWeight = FontWeight.Black, maxLines = 1)
@@ -186,7 +186,7 @@ internal fun VocaloidArtGallery(accent: Color) {
                             modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp),
                         )
                     }
-                    NoDescription(artwork.caption, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    androidx.compose.material3.Text(artwork.caption, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     Text("Danbooru post #${artwork.postId}", color = Color.White.copy(alpha = 0.78f), fontSize = 11.sp)
                     Text(
                         buildString {

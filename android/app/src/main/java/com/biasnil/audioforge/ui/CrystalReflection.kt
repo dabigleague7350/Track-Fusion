@@ -1,5 +1,6 @@
 package com.biasnil.audioforge.ui
 
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -20,52 +21,11 @@ import androidx.compose.ui.unit.dp
 internal fun Modifier.crystalReflection(
     radius: Dp = 22.dp,
     strength: Float = 0.55f,
-): Modifier = drawWithCache {
+): Modifier = drawWithContent {
+    drawContent()
     val amount = strength.coerceIn(0f, 1f)
-    val corner = radius.toPx().coerceAtMost(size.minDimension * 0.5f)
-    val rimWidth = 0.8.dp.toPx()
-    val reflection = Brush.linearGradient(
-        colorStops = arrayOf(
-            0f to Color.White.copy(alpha = 0.22f * amount),
-            0.20f to Color.White.copy(alpha = 0.075f * amount),
-            0.58f to Color.Transparent,
-            1f to Color.Transparent,
-        ),
-        start = Offset(0f, 0f),
-        end = Offset(size.width * 0.92f, size.height * 0.62f),
+    drawRoundRect(
+        Brush.verticalGradient(listOf(Color(0xFFFFDFAE).copy(alpha = 0.18f * amount), Color.Transparent, Color(0xFF5E9BFF).copy(alpha = 0.16f * amount))),
+        cornerRadius = CornerRadius(radius.toPx().coerceAtMost(size.minDimension * 0.5f)),
     )
-    val rim = Brush.linearGradient(
-        colorStops = arrayOf(
-            0f to Color.White.copy(alpha = 0.12f * amount),
-            0.52f to Color.White.copy(alpha = 0.045f * amount),
-            1f to Color.Transparent,
-        ),
-        start = Offset(0f, 0f),
-        end = Offset(size.width, size.height),
-    )
-    onDrawWithContent {
-        drawContent()
-        drawRoundRect(
-            brush = reflection,
-            topLeft = Offset.Zero,
-            size = size,
-            cornerRadius = CornerRadius(corner, corner),
-        )
-        drawRoundRect(
-            brush = rim,
-            topLeft = Offset.Zero,
-            size = size,
-            cornerRadius = CornerRadius(corner, corner),
-            style = Stroke(width = rimWidth),
-        )
-        if (size.width > 18.dp.toPx() && size.height > 8.dp.toPx()) {
-            drawLine(
-                color = Color.White.copy(alpha = 0.16f * amount),
-                start = Offset(corner.coerceAtLeast(2.dp.toPx()), 1.dp.toPx()),
-                end = Offset((size.width * 0.54f).coerceAtLeast(corner), 1.dp.toPx()),
-                strokeWidth = 0.8.dp.toPx(),
-                cap = StrokeCap.Round,
-            )
-        }
-    }
 }

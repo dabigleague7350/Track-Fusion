@@ -71,7 +71,7 @@ private fun MetricCell(label: String, value: String, accent: Color, modifier: Mo
         )
         Text(
             value,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.96f),
+            color = Color.White,
             fontSize = 13.sp,
             fontWeight = FontWeight.Black,
             maxLines = 1,

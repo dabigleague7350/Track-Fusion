@@ -1098,6 +1098,7 @@ private fun BeatBubbleLayer() {
     val isAudacityTrack = MinigamePreview.isPreview(currentUri)
     Box(Modifier.fillMaxSize()) {
         if (isAudacityTrack) AudacityBackdrop()
+        GameVisuals()
         Canvas(Modifier.fillMaxSize().onSizeChanged { areaSize = it }) {
             tick // redraw every frame while the bubbles are moving
             BeatBubbles.version
@@ -1361,80 +1362,40 @@ private fun DrawScope.drawBeatField(
  * the hold is (a longer arc is a longer hold); while it is held the arc fills clockwise and the core pulses.
  */
 internal fun DrawScope.drawHoldMark(c: Offset, r: Float, held: Boolean, progress: Float, lengthMs: Int, colour: Color, gold: Color, now: Long) {
-    val palette = dayBubblePalette()
-    val track = r * 1.24f
-    val wide = (r * 0.12f).coerceAtLeast(4.dp.toPx())
-    val topLeft = Offset(c.x - track, c.y - track)
-    val box = Size(track * 2f, track * 2f)
-    val pulse = 0.5f + 0.5f * kotlin.math.sin(now / 170f)
-    val rim = lerp(palette.rim, gold, 0.28f)
-    val body = lerp(palette.tint, colour, 0.30f)
-    val glow = if (held) 0.24f + 0.10f * pulse else 0.12f
-
-    // A calm, theme-aware glass body: the hold cue should be obvious without becoming a yellow
-    // warning disc or competing with the song's own colours.
+    val hot = lerp(colour, gold, 0.6f)
+    val pulse = 0.5f + 0.5f * kotlin.math.sin((now % 1068L) / 170f)
+    val track = r * 1.28f
     drawCircle(
-        Brush.radialGradient(
-            0f to rim.copy(alpha = glow),
-            0.72f to body.copy(alpha = 0.26f),
-            1f to Color.Transparent,
-            center = c,
-            radius = track * 1.35f,
-        ),
-        radius = track * 1.35f,
-        center = c,
+        Brush.radialGradient(0.4f to hot.copy(alpha = if (held) 0.50f else 0.24f), 1f to Color.Transparent, center = c, radius = r * 1.9f),
+        radius = r * 1.9f, center = c,
     )
+    // Ripples leave the button for as long as it is held.
+    if (held) for (k in 0..1) {
+        val t = ((now % 600L) / 600f + k * 0.5f) % 1f
+        drawCircle(hot.copy(alpha = 0.6f * (1f - t)), radius = track + r * 0.8f * t, center = c, style = Stroke(2.5.dp.toPx()))
+    }
+    // A dark glass button with a core that swells to the rim as the hold fills.
+    drawCircle(Color(0xE60A1222), radius = r, center = c)
+    val core = r * if (held) 0.40f + 0.55f * progress else 0.56f + 0.08f * pulse
     drawCircle(
-        Brush.radialGradient(
-            0f to Color.White.copy(alpha = if (held) 0.70f else 0.48f),
-            0.42f to body.copy(alpha = 0.70f),
-            0.86f to rim.copy(alpha = 0.60f),
-            1f to palette.line.copy(alpha = 0.28f),
-            center = Offset(c.x - r * 0.24f, c.y - r * 0.30f),
-            radius = r * 1.55f,
-        ),
-        radius = r,
-        center = c,
+        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.75f), hot.copy(alpha = 0.85f), colour.copy(alpha = 0.45f)), center = c, radius = core),
+        radius = core, center = c,
     )
-    drawCircle(Color.White.copy(alpha = 0.84f), radius = r, center = c, style = Stroke(1.6.dp.toPx()))
-
-    // The full track shows the hold duration before contact; the coloured arc fills while held.
-    drawCircle(Color.Black.copy(alpha = 0.18f), radius = track, center = c, style = Stroke(wide + 2.dp.toPx()))
-    drawCircle(Color.White.copy(alpha = 0.34f), radius = track, center = c, style = Stroke(1.dp.toPx()))
-    if (held) {
-        val sweep = (360f * progress).coerceIn(4f, 360f)
+    drawCircle(Color.White.copy(alpha = 0.9f), radius = r, center = c, style = Stroke(2.5.dp.toPx()))
+    // Segmented ring: before contact it shows how long the hold is, then it counts the hold up.
+    val total = 16
+    val lit = if (held) (total * progress).toInt() else (total * lengthMs / 1500).coerceIn(4, total)
+    for (k in 0 until total) {
         drawArc(
-            brush = Brush.sweepGradient(listOf(rim, gold, Color.White, rim), center = c),
-            startAngle = -90f,
-            sweepAngle = sweep,
+            color = if (k >= lit) Color.White.copy(alpha = 0.22f) else if (held) gold else hot,
+            startAngle = -87f + k * 22.5f,
+            sweepAngle = 16.5f,
             useCenter = false,
-            topLeft = topLeft,
-            size = box,
-            style = Stroke(wide, cap = androidx.compose.ui.graphics.StrokeCap.Round),
-        )
-        val rad = Math.toRadians((-90f + sweep).toDouble())
-        val tip = Offset(c.x + kotlin.math.cos(rad).toFloat() * track, c.y + kotlin.math.sin(rad).toFloat() * track)
-        drawCircle(Color.White.copy(alpha = 0.92f), radius = wide * 0.56f, center = tip)
-    } else {
-        val preview = (lengthMs / 1_500f).coerceIn(0.28f, 0.84f)
-        drawArc(
-            color = rim.copy(alpha = 0.92f),
-            startAngle = -90f,
-            sweepAngle = 360f * preview,
-            useCenter = false,
-            topLeft = topLeft,
-            size = box,
-            style = Stroke(wide * 0.72f, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+            topLeft = Offset(c.x - track, c.y - track),
+            size = Size(track * 2f, track * 2f),
+            style = Stroke((r * 0.20f).coerceAtLeast(5.dp.toPx())),
         )
     }
-
-    // A clean H-shaped hold glyph replaces the pause-looking double bars.
-    val glyph = r * 0.23f
-    val stroke = (r * 0.075f).coerceAtLeast(2.dp.toPx())
-    val ink = palette.line.copy(alpha = 0.88f)
-    drawLine(ink, Offset(c.x - glyph * 0.62f, c.y - glyph), Offset(c.x - glyph * 0.62f, c.y + glyph), strokeWidth = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-    drawLine(ink, Offset(c.x + glyph * 0.62f, c.y - glyph), Offset(c.x + glyph * 0.62f, c.y + glyph), strokeWidth = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-    drawLine(ink, Offset(c.x - glyph * 0.62f, c.y), Offset(c.x + glyph * 0.62f, c.y), strokeWidth = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
 }
 
 private fun sparkColour(kind: Int): Color = when (kind) {

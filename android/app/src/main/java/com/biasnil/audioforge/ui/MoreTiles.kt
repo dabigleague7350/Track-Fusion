@@ -74,7 +74,7 @@ internal fun MoreTile(
         }
         Spacer(Modifier.height(12.dp))
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (caption.isNotEmpty()) {
+        if (false) {
             NoDescription(
                 caption,
                 fontSize = 12.sp,
@@ -122,7 +122,7 @@ internal fun MoreWideTile(
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (caption.isNotEmpty()) {
+            if (false) {
                 NoDescription(caption, fontSize = 12.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.94f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

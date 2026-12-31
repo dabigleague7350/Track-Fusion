@@ -1,5 +1,6 @@
 package com.biasnil.audioforge
 
+import kotlinx.coroutines.flow.combine
 import android.content.Context
 import com.biasnil.audioforge.audio.GenreAnalyzer
 import com.biasnil.audioforge.audio.LibraryAnalyzer
@@ -154,6 +155,15 @@ class AppContainer(context: Context) {
             val saved = queueStore.load() ?: return@launch
             library.tracks.first { it.isNotEmpty() }
             playback.restoreQueue(saved, queueStore.loadPosition(), library::trackFor)
+        }
+    }
+
+    init {
+        // Scan the whole library by itself once it has loaded.
+        appScope.launch {
+            val all = library.tracks.combine(library.scanning) { t, busy -> if (busy) emptyList() else t }.first { it.isNotEmpty() }
+            analyzer.start(all)
+            genreAnalyzer.start(all)
         }
     }
 }

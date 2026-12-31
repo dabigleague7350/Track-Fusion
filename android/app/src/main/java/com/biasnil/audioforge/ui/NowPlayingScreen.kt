@@ -369,13 +369,13 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     slideDir = if (forward) 1 else -1
                     if (forward) playback.next() else playback.previous()
                     if (playback.state.value.current?.uri != leaving.track.uri) {
-                        val outX = if (forward) -width * 1.1f else width * 1.1f
-                        coverSwipe.animateTo(outX, tween(220, easing = MotionTokens.crispExit))
+                        val outX = if (forward) -coverExit(width) else coverExit(width)
+                        coverSwipe.animateTo(outX, tween(320, easing = MotionTokens.crispExit))
                         withTimeoutOrNull(900L) {
                             snapshotFlow { settledCover.value }.first { it.track.uri != leaving.track.uri }
                         }
                         swipeHold = null
-                        coverSwipe.snapTo(if (forward) width * 1.1f else -width * 1.1f)
+                        coverSwipe.snapTo(if (forward) coverExit(width) else -coverExit(width))
                     }
                     coverSwipe.animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 260f))
                 } finally {
@@ -878,14 +878,14 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                                                     if (forward) playback.next() else playback.previous()
                                                     if (playback.state.value.current?.uri != leaving.track.uri) {
                                                         // The old cover leaves the screen, the new one springs in from the other side.
-                                                        val outX = if (forward) -width * 1.1f else width * 1.1f
-                                                        coverSwipe.animateTo(outX, tween(220, easing = MotionTokens.crispExit))
+                                                        val outX = if (forward) -coverExit(width) else coverExit(width)
+                                                        coverSwipe.animateTo(outX, tween(320, easing = MotionTokens.crispExit))
                                                         // The next cover is normally ready by now; a slow one gets a moment.
                                                         withTimeoutOrNull(900L) {
                                                             snapshotFlow { settledCover.value }.first { it.track.uri != leaving.track.uri }
                                                         }
                                                         swipeHold = null
-                                                        coverSwipe.snapTo(if (forward) width * 1.1f else -width * 1.1f)
+                                                        coverSwipe.snapTo(if (forward) coverExit(width) else -coverExit(width))
                                                     }
                                                     // Springs in. Still the same song (rewound, or the last one): the card just comes back.
                                                     coverSwipe.animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 260f))
@@ -2164,3 +2164,7 @@ private fun rememberGenre(track: Track): String? {
             ?.takeIf { it.status == com.biasnil.audioforge.data.DetectedGenre.Status.OK }?.broad.orEmpty()
     }
 }
+
+/** How far a swiped cover travels: right off the screen, not just out of its own half. */
+private fun coverExit(width: Float): Float =
+    maxOf(width * 1.1f, android.content.res.Resources.getSystem().displayMetrics.widthPixels.toFloat())

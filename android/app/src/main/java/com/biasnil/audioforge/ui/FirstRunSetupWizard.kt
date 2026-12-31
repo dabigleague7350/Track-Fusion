@@ -1,4 +1,11 @@
 package com.biasnil.audioforge.ui
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlin.math.hypot
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import kotlin.math.cos
 import kotlin.math.sin
@@ -220,6 +227,11 @@ internal fun FirstRunSetupWizard(
         label = "introBubbleDrift",
     )
 
+    // 0 = whole, 0..1 = bursting, 1..2 = growing back.
+    val pops = remember { List(9) { Animatable(0f) } }
+    val bubbleHits = remember { Array(9) { FloatArray(3) } } // x, y, radius as last drawn
+    val popScope = rememberCoroutineScope()
+
     LaunchedEffect(Unit) {
         AeroSounds.play(AeroSounds.Kind.PageOpen)
     }
@@ -238,7 +250,22 @@ internal fun FirstRunSetupWizard(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(listOf(bgTop, bgMid, bgHor, bgBot)),
-                ),
+                )
+                // Buttons and switches consume their own taps, so only free taps reach the bubbles.
+                .pointerInput(Unit) {
+                    detectTapGestures { tap ->
+                        val i = bubbleHits.indexOfLast { hypot(tap.x - it[0], tap.y - it[1]) <= it[2] * 1.15f }
+                        if (i >= 0 && !pops[i].isRunning) {
+                            AeroSounds.playPop(false)
+                            popScope.launch {
+                                pops[i].animateTo(1f, tween(380, easing = LinearEasing))
+                                delay(1200)
+                                pops[i].animateTo(2f, tween(600))
+                                pops[i].snapTo(0f)
+                            }
+                        }
+                    }
+                },
         ) {
             // Volumetric sun/moon halo + floating intro bubbles synced with Day/Night, theme, and accent.
             Canvas(Modifier.fillMaxSize()) {
@@ -284,10 +311,19 @@ internal fun FirstRunSetupWizard(
                 )
                 seeds.forEachIndexed { i, (bx, by, br) ->
                     val phaseOff = i * 0.83f
-                    val r = minOf(w, h) * br
-                    val cx = w * bx + sin(drift + phaseOff) * r * 0.38f
-                    val cy = h * by + cos(drift * (if (i % 2 == 0) 1f else 2f) + phaseOff) * r * 0.45f
+                    val full = minOf(w, h) * br
+                    val p = pops[i].value
+                    val r = (full * if (p > 1f) p - 1f else 1f).coerceAtLeast(1f)
+                    val cx = w * bx + sin(drift + phaseOff) * full * 0.38f
+                    val cy = h * by + cos(drift * (if (i % 2 == 0) 1f else 2f) + phaseOff) * full * 0.45f
                     val c = Offset(cx, cy)
+                    bubbleHits[i][0] = cx
+                    bubbleHits[i][1] = cy
+                    bubbleHits[i][2] = if (p == 0f) full else 0f
+                    if (p > 0f && p <= 1f) {
+                        drawPop(c, full, p)
+                        return@forEachIndexed
+                    }
                     // Ambient outer aura matching day/night rim
                     drawCircle(
                         Brush.radialGradient(
@@ -302,7 +338,7 @@ internal fun FirstRunSetupWizard(
                     drawCircle(
                         Brush.radialGradient(
                             0f to bubbleBody.copy(alpha = 0.06f),
-                            0.65f to bubbleBody.copy(alpha = 0.16f),
+                            0.65f to bubbleBody.copy(alpha = 0.24f),
                             0.92f to lerp(Color.White, bubbleRim, 0.35f).copy(alpha = 0.42f),
                             1f to bubbleRim.copy(alpha = 0.58f),
                             center = c,
@@ -310,6 +346,17 @@ internal fun FirstRunSetupWizard(
                         ),
                         radius = r,
                         center = c,
+                    )
+                    // Iridescent soap film
+                    drawCircle(
+                        Brush.sweepGradient(
+                            listOf(Color(0xFFFF7AD9), Color(0xFF6EE7FF), Color(0xFFFFF08A), Color(0xFFB79CFF), Color(0xFFFF7AD9)),
+                            center = c,
+                        ),
+                        radius = r * 0.92f,
+                        center = c,
+                        alpha = 0.45f,
+                        style = Stroke(r * 0.10f),
                     )
                     // Outer contour & crisp Fresnel rim
                     drawCircle(bubbleLine.copy(alpha = 0.22f), radius = r + 1.dp.toPx(), center = c, style = Stroke(1.dp.toPx()))
@@ -587,7 +634,6 @@ internal fun FirstRunSetupWizard(
                                 opts.forEach { opt ->
                                     val now = opt.read(draft)
                                     fun choose(i: Int) {
-                                        AeroSounds.play(AeroSounds.Kind.Tap)
                                         picks = picks + (all.indexOf(opt) to i)
                                     }
                                     if (opt.choices === SWITCH) {
@@ -597,7 +643,10 @@ internal fun FirstRunSetupWizard(
                                                 .clip(RoundedCornerShape(18.dp))
                                                 .background(Color.White.copy(alpha = 0.09f))
                                                 .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp))
-                                                .clickable { choose(if (now == 1) 0 else 1) }
+                                                .clickable {
+                                                    AeroSounds.playToggle(now != 1)
+                                                    choose(if (now == 1) 0 else 1)
+                                                }
                                                 .padding(horizontal = 16.dp, vertical = 10.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
@@ -612,7 +661,10 @@ internal fun FirstRunSetupWizard(
                                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                             ) {
                                                 opt.choices.forEachIndexed { i, label ->
-                                                    SetupChip(label = label, selected = i == now, accent = accent) { choose(i) }
+                                                    SetupChip(label = label, selected = i == now, accent = accent) {
+                                                        AeroSounds.play(AeroSounds.Kind.Tap)
+                                                        choose(i)
+                                                    }
                                                 }
                                             }
                                         }

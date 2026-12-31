@@ -144,7 +144,7 @@ private fun AddPhraseRow(rules: TitleRules, enabled: Boolean, onAdd: (String) ->
         value = text,
         onValueChange = { text = it.take(MAX_PHRASE_LENGTH) },
         enabled = enabled,
-        placeholder = { NoDescription(stringResource(R.string.downloads_phrase_add_hint)) },
+        placeholder = { androidx.compose.material3.Text(stringResource(R.string.downloads_phrase_add_hint)) },
         supportingText = if (exists) ({ Text(stringResource(R.string.downloads_phrase_exists)) }) else null,
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

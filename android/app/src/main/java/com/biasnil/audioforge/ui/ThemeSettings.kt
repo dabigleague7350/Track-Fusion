@@ -168,67 +168,7 @@ fun ThemeSettings() {
     // (accent + look + black/soft, in one tap) and a real colour wheel for anything else, so the app
     // can look like nothing else on the phone without editing a file.
     // -----------------------------------------------------------------------------------------
-    SettingAnchor("appearance.theme_packs") {
-        ThemeGroupLabel("Special themes")
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            THEME_PACKS.forEach { pack ->
-                val picked = settings.colourStyle == ColourStyle.Custom &&
-                    (settings.accentColor and 0x00FFFFFF) == (pack.accent and 0x00FFFFFF) &&
-                    settings.extraLook == pack.extraLook &&
-                    settings.frutigerAero == (pack.look == 1) &&
-                    settings.aquaLook == (pack.look == 2) &&
-                    settings.ecoLook == (pack.look == 3)
-                Column(
-                    modifier = Modifier
-                        .width(124.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(Color(pack.accent), Color.Black, 0.45f), androidx.compose.ui.graphics.lerp(Color(pack.second), Color.Black, 0.7f))))
-                        .aeroGloss(18.dp, strength = 0.7f)
-                        .border(
-                            width = if (picked) 2.dp else 1.dp,
-                            color = if (picked) Color.White.copy(alpha = 0.9f) else Color.Transparent,
-                            shape = RoundedCornerShape(18.dp),
-                        )
-                        .clickable {
-                            AeroSounds.play(AeroSounds.Kind.Tap)
-                            store.update { settings ->
-                                settings.copy(
-                                    colourStyle = ColourStyle.Custom,
-                                    accentColor = pack.accent,
-                                    pureBlack = pack.pureBlack,
-                                    frutigerAero = pack.look == 1,
-                                    aquaLook = pack.look == 2,
-                                    ecoLook = pack.look == 3,
-                                    extraLook = pack.extraLook,
-                                )
-                            }
-                        }
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Box(Modifier.size(14.dp).clip(CircleShape).background(Color(pack.accent)))
-                        Box(Modifier.size(14.dp).clip(CircleShape).background(Color(pack.second).copy(alpha = 0.9f)))
-                        Box(Modifier.size(14.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.85f)))
-                    }
-                    Text(pack.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    Text(
-                        pack.description,
-                        color = Color.White.copy(alpha = 0.76f),
-                        fontSize = 10.sp,
-                        lineHeight = 12.sp,
-                        maxLines = 2,
-                    )
-                }
-            }
-        }
-    }
+
 }
 
 

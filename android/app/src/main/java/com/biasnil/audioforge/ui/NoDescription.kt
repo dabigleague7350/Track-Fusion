@@ -34,6 +34,7 @@ internal fun NoDescription(
     minLines: Int = 1,
     style: TextStyle = LocalTextStyle.current,
 ) {
+    if (true) return // descriptions are off app-wide
     val value = text?.toString().orEmpty()
     if (value.isNotBlank()) {
         Text(

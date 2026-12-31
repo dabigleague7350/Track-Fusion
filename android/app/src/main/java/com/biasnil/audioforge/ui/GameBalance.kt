@@ -66,7 +66,7 @@ internal object GameBalance {
         // Keep dense analyser output playable: even when every other detected event has a long tail,
         // no more than one third of the chart should become a hold. Retain a time-even sample so the
         // surviving holds still span the whole song rather than clustering in its loudest section.
-        val maxHolds = times.size / 3
+        val maxHolds = times.size * (when (level) { 0, 1 -> 33; 2 -> 40; else -> 48 }) / 100
         val detected = holds.indices.filter { holds[it] > 0 }
         if (detected.size > maxHolds) {
             val keep = if (maxHolds <= 0) emptySet() else (0 until maxHolds)
@@ -78,10 +78,10 @@ internal object GameBalance {
         for (i in holds.indices) {
             if (holds[i] in 1..479) holds[i] = 520
         }
-        // A reliable hold cadence: about one every 6 / 5 / 4 / 4 notes, without crowding taps.
+        // A reliable hold cadence: about one every 6 / 4 / 3 / 2 notes, without crowding taps.
         // Long holds stop before the next note, and neither side of an existing hold is extended.
-        val stride = when (level) { 0 -> 6; 1 -> 5; 2 -> 4; else -> 4 }
-        val minGap = 620L
+        val stride = when (level) { 0 -> 6; 1 -> 4; 2 -> 3; else -> 2 }
+        val minGap = if (level >= 2) 500L else 620L
         var holdCount = holds.count { it > 0 }
         var sinceLast = stride
         for (i in 1 until times.size - 1) {
@@ -92,7 +92,7 @@ internal object GameBalance {
             sinceLast++
             val gap = times[i + 1] - times[i]
             if (holdCount < maxHolds && sinceLast >= stride && gap >= minGap && holds[i - 1] == 0 && holds[i + 1] == 0) {
-                holds[i] = minOf(gap - 150L, 1_050L).toInt().coerceAtLeast(470)
+                holds[i] = minOf(gap - 150L, 1_050L).toInt().coerceAtLeast(360)
                 holdCount++
                 sinceLast = 0
             }

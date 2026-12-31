@@ -558,98 +558,10 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
         if (settings.appearance == Appearance.DayCycle) {
-            val phase = currentDayPhase()
-            val spec = dayPhaseSpec(phase)
-            val isManual = settings.timeOfDayMode > 0
-            val phaseLabel = if (isManual) spec.name else "Auto · ${spec.name}"
-            val cardShape = RoundedCornerShape(20.dp)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .clip(cardShape)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(spec.skyTop, spec.skyMid, spec.skyHorizon),
-                        ),
-                    )
-                    .border(1.dp, Color.White.copy(alpha = 0.44f), cardShape)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Box(
-                        Modifier
-                            .size(30.dp)
-                            .clip(CircleShape)
-                            .background(
-                                Brush.radialGradient(
-                                    listOf(Color.White, spec.sunColor, spec.rayColor),
-                                ),
-                            )
-                            .border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape)
-                            .clickable {
-                                val nextPhase = (phase % DAY_PHASE_COUNT) + 1
-                                AeroSounds.playDayShift(nextPhase)
-                                TimeOfDayState.selectedMode = nextPhase
-                                store.update { it.copy(timeOfDayMode = nextPhase) }
-                            },
-                    )
-                    Column(Modifier.weight(1f)) {
-                        Text(phaseLabel, color = Color.White, fontWeight = FontWeight.Bold)
-                        Text(
-                            spec.hoursLabel,
-                            color = Color.White.copy(alpha = 0.78f),
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    }
-                    if (isManual) {
-                        TextButton(
-                            onClick = {
-                                AeroSounds.playDayShift(0)
-                                TimeOfDayState.selectedMode = 0
-                                store.update { it.copy(timeOfDayMode = 0) }
-                            },
-                        ) {
-                            Text("Auto", color = Color.White, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    DAY_PHASES.forEach { item ->
-                        val picked = phase == item.id
-                        Box(
-                            modifier = Modifier
-                                .size(if (picked) 32.dp else 24.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(item.skyTop, item.skyHorizon),
-                                    ),
-                                )
-                                .border(
-                                    width = if (picked) 2.5.dp else 1.dp,
-                                    color = if (picked) Color.White else Color.White.copy(alpha = 0.45f),
-                                    shape = CircleShape,
-                                )
-                                .clickable {
-                                    AeroSounds.playDayShift(item.id)
-                                    TimeOfDayState.selectedMode = item.id
-                                    store.update { it.copy(timeOfDayMode = item.id) }
-                                },
-                        )
-                    }
-                }
+            SkyCycleCard(settings.timeOfDayMode) { id ->
+                if (id > 0) AeroSounds.playDayShift(id)
+                TimeOfDayState.selectedMode = id
+                store.update { it.copy(timeOfDayMode = id) }
             }
         }
     }
@@ -1167,7 +1079,7 @@ private fun LyricsSettings() {
         OutlinedTextField(
             value = keyText,
             onValueChange = { keyText = it },
-            placeholder = { NoDescription(stringResource(R.string.settings_musixmatch_key_hint)) },
+            placeholder = { androidx.compose.material3.Text(stringResource(R.string.settings_musixmatch_key_hint)) },
             // Where lyrics come from, and what the key is for.
             trailingIcon = { InfoButton(stringResource(R.string.settings_lyrics_explanation)) },
             singleLine = true,

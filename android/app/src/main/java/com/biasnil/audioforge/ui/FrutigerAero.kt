@@ -62,35 +62,7 @@ val LocalAeroMix = compositionLocalOf { false }
 @Composable
 fun Modifier.aeroGloss(corner: Dp, strength: Float = 1f): Modifier {
     if (!LocalAeroStyle.current || strength <= 0f) return this
-    val win7 = LocalWin7.current
-    return this.drawWithContent {
-        drawContent()
-        val r = corner.toPx()
-        drawRoundRect(
-            Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.30f * strength), Color.White.copy(alpha = 0.02f * strength)),
-                startY = 0f,
-                endY = size.height * 0.5f,
-            ),
-            size = Size(size.width, size.height * 0.5f),
-            cornerRadius = CornerRadius(r, r),
-        )
-        if (win7) {
-            // A diagonal glare from the top left corner, like the reflection on Aero Glass windows.
-            val glare = Path().apply {
-                moveTo(0f, 0f)
-                lineTo(size.width * 0.62f, 0f)
-                lineTo(0f, size.height * 0.85f)
-                close()
-            }
-            drawPath(glare, Color.White.copy(alpha = 0.10f * strength))
-        }
-        drawRoundRect(
-            Color.White.copy(alpha = 0.38f * strength),
-            cornerRadius = CornerRadius(r, r),
-            style = Stroke(1.dp.toPx()),
-        )
-    }
+    return crystalReflection(corner, strength)
 }
 
 internal class Bubble(val size: Float, val xPhase: Float, val yPhase: Float, val xCycles: Int, val yCycles: Int, val wobble: Float)

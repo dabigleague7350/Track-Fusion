@@ -133,7 +133,7 @@ fun PodcastSearchPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { NoDescription(stringResource(R.string.podcast_search_hint)) },
+                placeholder = { androidx.compose.material3.Text(stringResource(R.string.podcast_search_hint)) },
                 leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

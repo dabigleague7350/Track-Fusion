@@ -491,6 +491,7 @@ fun BeatCascadePage(onBack: () -> Unit) {
     val isAudacityTrack = com.biasnil.audioforge.data.MinigamePreview.isPreview(track?.uri)
     Box(Modifier.fillMaxSize()) {
         if (isAudacityTrack) AudacityBackdrop()
+        GameVisuals()
         if (phase == 1 && liveRun != null) {
             // The lanes, tiles and effects.
             Canvas(

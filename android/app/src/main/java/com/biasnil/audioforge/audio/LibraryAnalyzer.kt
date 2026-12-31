@@ -1,5 +1,6 @@
 package com.biasnil.audioforge.audio
 
+import kotlinx.coroutines.joinAll
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -48,35 +49,33 @@ class LibraryAnalyzer(
     val isRunning: Boolean get() = job != null
 
     /** Analyzes every song that hasn't been yet. */
-    @OptIn(ExperimentalCoroutinesApi::class)
+    private val urgent = java.util.concurrent.ConcurrentLinkedQueue<Track>()
+
     fun start(tracks: List<Track>) {
-        if (job != null) return
         val todo = tracks.filter { analysis.analysisFor(it) == null }
-        if (todo.isEmpty()) {
-            store.update { it.copy(analysisCompleted = true) }
-            return
-        }
+        if (job != null) { urgent.addAll(todo); return }
+        if (todo.isEmpty()) { store.update { it.copy(analysisCompleted = true) }; return }
         _progress.value = AnalysisProgress(0, todo.size)
         job = scope.launch {
-            val done = AtomicInteger()
-            var cancelled = false
             try {
-                val permits = Semaphore(ANALYSIS_THREADS)
-                todo.map { track ->
-                    async {
-                        permits.withPermit {
+                val next = AtomicInteger()
+                val done = AtomicInteger()
+                List(ANALYSIS_THREADS) {
+                    launch {
+                        while (true) {
+                            val track = urgent.poll() ?: todo.getOrNull(next.getAndIncrement()) ?: break
+                            if (analysis.analysisFor(track) != null) continue
                             waitUntilAllowed()
-                            val result = withContext(AnalysisDispatcher) { AudioAnalyzer.analyze(context, Uri.parse(track.uri)) }
+                            val result = try {
+                                withContext(AnalysisDispatcher) { AudioAnalyzer.analyze(context, Uri.parse(track.uri)) }
+                            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
                             if (result != null) analysis.store(track.uri, result)
-                            _progress.value = AnalysisProgress(done.incrementAndGet(), todo.size)
+                            _progress.value = AnalysisProgress(done.incrementAndGet().coerceAtMost(todo.size), todo.size)
                         }
                     }
-                }.awaitAll()
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                cancelled = true
-                throw e
+                }.joinAll()
+                store.update { it.copy(analysisCompleted = true) }
             } finally {
-                if (!cancelled) store.update { it.copy(analysisCompleted = true) }
                 _progress.value = null
                 job = null
             }
@@ -84,6 +83,7 @@ class LibraryAnalyzer(
     }
 
     fun cancel() {
+        urgent.clear()
         job?.cancel()
     }
 

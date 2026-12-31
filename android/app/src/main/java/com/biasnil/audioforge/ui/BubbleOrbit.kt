@@ -79,7 +79,9 @@ private fun wrapAngle(a: Float): Float {
 private fun angleGap(a: Float, b: Float): Float = abs(wrapAngle(a - b))
 
 /** How wide the catching shell is (half of it, in radians): wide on Easy, narrow on Hard. */
-private fun shellHalf(level: Int): Float = when (level.coerceIn(0, 3)) { 0 -> 0.80f; 1 -> 0.64f; 3 -> 0.44f; else -> 0.52f }
+private fun shellHalf(level: Int): Float = when (level.coerceIn(0, 3)) { 0 -> 0.88f; 1 -> 0.66f; 3 -> 0.42f; else -> 0.52f }
+
+private fun orbitSweepGapMs(level: Int): Long = when (level) { 0 -> 240L; 1 -> 285L; 2 -> 335L; else -> 390L }
 
 /** The planned shots of one song: when each bubble reaches the ring, and at which angle of the ring. */
 private class OrbitPlan(
@@ -104,41 +106,45 @@ private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, de
     val level = difficulty.coerceIn(0, 3)
     val song = NoteMap.pickForFlow(notes, focus, density)
     val picked = GameBalance.chart(song, level, noHolds = noHolds)
-    val maxJump = when (level) { 0 -> 1.2f; 1 -> 2.0f; 3 -> 3.4f; else -> 2.9f }
+    val sweepGapMs = orbitSweepGapMs(level)
+    val maxJump = when (level) { 0 -> 0.95f; 1 -> 1.65f; 2 -> 2.45f; else -> 3.05f }
+    val sweepStep = when (level) { 0 -> 0.32f; 1 -> 0.4f; 2 -> 0.48f; else -> 0.56f }
+    val thumbRate = when (level) { 0 -> 2.1f; 1 -> 2.7f; 2 -> 3.3f; else -> 3.8f }
     val rng = Random(seed)
     val times = ArrayList<Long>()
     val angles = ArrayList<Float>()
     val strengths = ArrayList<Float>()
     val holds = ArrayList<Int>()
-    var last = -10_000L
+    var lastEnd = -10_000L
     var angle = -PI_F / 2f
     var dir = 1f
     for (i in picked.timesMs.indices) {
         val tm = picked.timesMs[i]
-        val gapSec = if (times.isEmpty()) 1.5f else (tm - last) / 1000f
-        if (tm - last < BeatBubbles.rushGap && times.isNotEmpty()) {
-            angle = wrapAngle(angle + 0.46f * dir) // a sweep along the ring
+        // Room to move is counted from the end of the last hold, so the note after a hold stays reachable.
+        val gapMs = if (times.isEmpty()) 1500L else (tm - lastEnd).coerceAtLeast(40L)
+        val gapSec = gapMs / 1000f
+        if (gapMs < sweepGapMs && times.isNotEmpty()) {
+            angle = wrapAngle(angle + sweepStep * dir) // a sweep along the ring
         } else {
-            if (rng.nextFloat() < 0.55f) dir = -dir
-            val reach = min(maxJump, 3.0f * gapSec + 0.4f) // what a thumb can sweep in this time
-            angle = wrapAngle(angle + dir * reach * (0.55f + 0.45f * rng.nextFloat()))
+            if (rng.nextFloat() < 0.52f) dir = -dir
+            val reach = min(maxJump, thumbRate * gapSec + 0.32f) // what a thumb can sweep in this time
+            angle = wrapAngle(angle + dir * reach * (0.50f + 0.50f * rng.nextFloat()))
         }
         times += tm
-        angles += angle
+        angles += if (GameOptions.mirrorLanes) wrapAngle(PI_F - angle) else angle
         strengths += picked.strength[i]
         holds += picked.hold(i)
-        last = tm
+        lastEnd = tm + picked.hold(i)
         if (times.size >= 2400) break
     }
     val n = times.size
     val speed = BooleanArray(n) { k ->
-        val gap = BeatBubbles.rushGap
         val before = if (k > 0) times[k] - times[k - 1] else Long.MAX_VALUE
         val after = if (k + 1 < n) times[k + 1] - times[k] else Long.MAX_VALUE
-        before < gap || after < gap
+        before < sweepGapMs || after < sweepGapMs
     }
     // Extras: some bubbles spiral in, and bombs go into gaps right where the shell just was (catch, then get out).
-    val swirlChance = when (level) { 0 -> 0.10f; 1 -> 0.22f; 3 -> 0.50f; else -> 0.35f }
+    val swirlChance = when (level) { 0 -> 0.0f; 1 -> 0.16f; 2 -> 0.32f; else -> 0.46f }
     val bombAfter = GameBalance.hazardsAfter(times.toLongArray(), holds.toIntArray(), level, rng)
     val goldFrom = GameBalance.goldFrom(song.strength, strengths.toFloatArray())
     val outTimes = ArrayList<Long>()
@@ -156,7 +162,7 @@ private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, de
         val gold = strengths[k] >= goldFrom
         val swirl = if (holdLen > 0) 0f else if (gold || rng.nextFloat() < swirlChance) (if (rng.nextBoolean()) 1.3f else -1.3f) else 0f
         add(times[k], angles[k], speed[k] && holdLen == 0, gold, false, swirl, holdLen)
-        if (bombAfter[k]) {
+        if (!GameOptions.noBombs && bombAfter[k]) {
             add((times[k] + holdLen + times[k + 1]) / 2L, angles[k], false, false, true, 0f, 0)
         }
     }
@@ -245,7 +251,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
         NoteMap.get(context, MinigamePreview.URI)
     }
     // The plan is only rebuilt when something it depends on changes (and is cheap: it never touches the audio).
-    val plan = remember(notes, track?.uri, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, GameOptions.noHolds) {
+    val plan = remember(notes, track?.uri, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, GameOptions.noHolds, GameOptions.noBombs, GameOptions.mirrorLanes) {
         notes?.let {
             buildOrbitPlan(it, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, track?.uri.hashCode(), GameOptions.noHolds)
         }
@@ -341,6 +347,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
     }
 
     fun missed(r: OrbitRun, i: Int, now: Long) {
+        if (GameOptions.relaxMode) { r.state[i] = 2; r.doneAt[i] = now; r.lastKind = 1; r.lastAt = now; return }
         r.misses++
         r.combo = 0
         r.state[i] = 2
@@ -353,6 +360,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
     }
 
     fun bombed(r: OrbitRun, i: Int, now: Long) {
+        if (GameOptions.relaxMode) { r.state[i] = 1; r.kind[i] = 1; r.doneAt[i] = now; return }
         if (r.shield) {
             // Shield absorbs the bomb without killing your combo or meter!
             r.shield = false
@@ -473,6 +481,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
     val isAudacity = MinigamePreview.isPreview(track?.uri)
     Box(Modifier.fillMaxSize()) {
         if (isAudacity) AudacityBackdrop()
+        GameVisuals()
         val live = run
         if (phase == 0) {
             GameStartScreen(

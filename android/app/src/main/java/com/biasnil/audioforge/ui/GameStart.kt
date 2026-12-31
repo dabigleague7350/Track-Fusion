@@ -158,7 +158,6 @@ fun GameStartScreen(
             Column(card, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (!playable) {
                     Text(stringResource(R.string.game_play_song_first), color = white, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.game_song_length_hint), color = soft, fontSize = 13.sp, textAlign = TextAlign.Center)
                 } else {
                     Text(songTitle, color = white, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, textAlign = TextAlign.Center)
                     Text(songArtist, color = soft, fontSize = 14.sp, maxLines = 1)
