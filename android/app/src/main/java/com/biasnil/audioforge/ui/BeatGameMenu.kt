@@ -157,15 +157,14 @@ internal fun GameMenuCard(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = Color.Transparent,
-            contentColor = readableInk(),
+            shape = RoundedCornerShape(26.dp),
+            color = Color(0xFF071528).copy(alpha = 0.97f),
+            contentColor = Color.White,
             modifier = Modifier
                 .padding(horizontal = 18.dp, vertical = 20.dp)
                 .fillMaxWidth()
                 .widthIn(max = 420.dp)
-                .heightIn(max = 610.dp)
-                .crystalDialogSurface(corner = 28.dp, reflectionStrength = 0.85f, darkOverride = true),
+                .heightIn(max = 610.dp),
         ) {
             Column(Modifier.fillMaxWidth()) {
                 Row(

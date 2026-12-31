@@ -139,7 +139,7 @@ fun ThemeSettings() {
                         .size(48.dp)
                         .clip(CircleShape)
                         .background(Color(argb))
-                        .crystalSmallReflection(corner = 999.dp, strength = 0.55f)
+                        .aeroGloss(24.dp, strength = 0.9f)
                         .border(
                             width = if (selected) 3.dp else 0.dp,
                             color = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
@@ -187,12 +187,9 @@ fun ThemeSettings() {
                 Column(
                     modifier = Modifier
                         .width(124.dp)
-                        .crystalGlass(
-                            corner = 18.dp,
-                            tint = Color(pack.accent),
-                            tintAlpha = 0.28f,
-                            reflectionStrength = 0.65f,
-                        )
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(Color(pack.accent), Color.Black, 0.45f), androidx.compose.ui.graphics.lerp(Color(pack.second), Color.Black, 0.7f))))
+                        .aeroGloss(18.dp, strength = 0.7f)
                         .border(
                             width = if (picked) 2.dp else 1.dp,
                             color = if (picked) Color.White.copy(alpha = 0.9f) else Color.Transparent,

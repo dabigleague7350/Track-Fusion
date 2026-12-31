@@ -51,11 +51,10 @@ internal fun GlassMenu(
             Surface(
                 modifier = Modifier.padding(12.dp).widthIn(max = 520.dp).fillMaxWidth()
                     .graphicsLayer { translationY = (1f - rise.value) * size.height * 0.3f; alpha = rise.value }
-                    .crystalDialogSurface(corner = 28.dp, reflectionStrength = 0.85f)
                     .clickable(remember { MutableInteractionSource() }, null) {},
                 shape = RoundedCornerShape(28.dp),
-                color = Color.Transparent,
-                contentColor = readableInk(),
+                color = AlertDialogDefaults.containerColor,
+                border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
             ) {
                 Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
                     Box(

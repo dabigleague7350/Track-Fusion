@@ -971,7 +971,9 @@ internal fun CascadeResultCard(shown: BeatResult, accent: Color, onAgain: () -> 
             Modifier
                 .padding(horizontal = 28.dp)
                 .graphicsLayer { alpha = appear; scaleX = 0.85f + 0.15f * appear; scaleY = 0.85f + 0.15f * appear }
-                .crystalDialogSurface(corner = 28.dp, tint = accent, reflectionStrength = 0.85f, darkOverride = true)
+                .clip(shape)
+                .background(Brush.verticalGradient(listOf(lerp(accent, Color.Black, 0.70f).copy(alpha = 0.94f), lerp(accent, Color.Black, 0.88f).copy(alpha = 0.97f))))
+                .border(1.5.dp, Brush.verticalGradient(listOf(lerp(accent, Color.White, 0.5f).copy(alpha = 0.8f), accent.copy(alpha = 0.35f))), shape)
                 .padding(horizontal = 26.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

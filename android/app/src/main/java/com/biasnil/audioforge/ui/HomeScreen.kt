@@ -346,7 +346,10 @@ private fun ContinueListeningCard(
         modifier = Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .crystalGlass(corner = 22.dp, tint = accent, tintAlpha = 0.12f, reflectionStrength = 0.70f)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.28f), glassColor(0.12f), accent.copy(alpha = 0.10f))))
+            .aeroGloss(22.dp, strength = 0.62f)
+            .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(22.dp))
             .clickable(onClick = onOpen)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -440,7 +443,9 @@ private fun ArtistRow(artists: List<TrackGroup>, onOpenPage: (Page) -> Unit) {
             Modifier
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth()
-                .crystalGlass(corner = 28.dp, tint = accent, tintAlpha = 0.12f, reflectionStrength = 0.75f)
+                .clip(RoundedCornerShape(28.dp))
+                .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.34f), glassColor(0.06f), accent.copy(alpha = 0.12f))))
+                .aeroGloss(28.dp)
                 .clickable { onOpenPage(Page.ArtistDetail(top.name)) },
         ) {
             Row(
@@ -467,7 +472,7 @@ private fun ArtistRow(artists: List<TrackGroup>, onOpenPage: (Page) -> Unit) {
                         Modifier
                             .align(Alignment.BottomEnd)
                             .clip(RoundedCornerShape(50))
-                            .background(Color(0xFF0A1A2C).copy(alpha = 0.72f))
+                            .background(Color(0xFF10202F).copy(alpha = 0.86f))
                             .padding(horizontal = 7.dp, vertical = 2.dp),
                     ) {
                         Text("#1", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black)
@@ -541,7 +546,7 @@ private fun ArtistRow(artists: List<TrackGroup>, onOpenPage: (Page) -> Unit) {
                                 Modifier
                                     .align(Alignment.TopStart)
                                     .clip(RoundedCornerShape(50))
-                                    .background(Color(0xFF0A1A2C).copy(alpha = 0.68f))
+                                    .background(Color(0xFF10202F).copy(alpha = 0.80f))
                                     .padding(horizontal = 6.dp, vertical = 1.dp),
                             ) {
                                 Text("${index + 2}", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
@@ -595,7 +600,10 @@ private fun GenreChips(genres: List<TrackGroup>, onOpenPage: (Page) -> Unit) {
                 modifier = Modifier
                     .width(164.dp)
                     .height(104.dp)
-                    .crystalGlass(corner = 22.dp, tint = c1, tintAlpha = 0.24f, reflectionStrength = 0.72f)
+                    .clip(shape)
+                    .background(Brush.linearGradient(listOf(c1.copy(alpha = 0.88f), c2.copy(alpha = 0.72f))))
+                    .aeroGloss(22.dp)
+                    .border(1.dp, Color.White.copy(alpha = 0.42f), shape)
                     .clickable {
                         AeroSounds.play(AeroSounds.Kind.Tap)
                         onOpenPage(Page.GenreDetail(genre.name))
@@ -952,26 +960,33 @@ private fun QuickPlays(tracks: List<Track>, albums: List<TrackGroup>, data: Home
 @Composable
 private fun MixPreviewDialog(preview: MixPreview, onPlay: () -> Unit, onAgain: () -> Unit, onDismiss: () -> Unit, onPick: (Track) -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
-    val dark = isDarkGlassSurface()
-    val ink = if (dark) Color.White else Color(0xFF0A1626)
     val shape = RoundedCornerShape(28.dp)
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .clip(shape)
-                .crystalDialogSurface(corner = 28.dp, tint = accent, reflectionStrength = 0.80f)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.30f).copy(alpha = 0.94f),
+                            androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.62f).copy(alpha = 0.96f),
+                        )
+                    )
+                )
+                .aeroGloss(28.dp)
+                .border(1.dp, Color.White.copy(alpha = 0.55f), shape)
                 .padding(top = 18.dp),
         ) {
             Text(
                 preview.from,
                 style = MaterialTheme.typography.titleLarge,
-                color = ink,
+                color = Color.White,
                 modifier = Modifier.padding(horizontal = 22.dp),
             )
             Text(
                 "${preview.picked.size} songs. Look them over, then play.",
                 style = MaterialTheme.typography.bodySmall,
-                color = ink.copy(alpha = 0.72f),
+                color = Color.White.copy(alpha = 0.8f),
                 modifier = Modifier.padding(horizontal = 22.dp, vertical = 2.dp),
             )
             LazyColumn(Modifier.heightIn(max = 380.dp).padding(top = 8.dp)) {
@@ -983,8 +998,8 @@ private fun MixPreviewDialog(preview: MixPreview, onPlay: () -> Unit, onAgain: (
                         CoverImage(track = track, decodeSize = 40.dp, cornerRadius = 8.dp, modifier = Modifier.size(40.dp))
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(cleanTrackTitle(track.title, track.trackNumber), style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(track.artist, style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.68f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(cleanTrackTitle(track.title, track.trackNumber), style = MaterialTheme.typography.bodyMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(track.artist, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -996,12 +1011,12 @@ private fun MixPreviewDialog(preview: MixPreview, onPlay: () -> Unit, onAgain: (
                 Text(
                     "Shuffle again",
                     style = MaterialTheme.typography.titleMedium,
-                    color = ink,
+                    color = Color.White,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(50))
-                        .background(ink.copy(alpha = 0.12f))
+                        .background(Color.White.copy(alpha = 0.18f))
                         .clickable {
                             AeroSounds.play(AeroSounds.Kind.Tap)
                             onAgain()
@@ -1012,12 +1027,12 @@ private fun MixPreviewDialog(preview: MixPreview, onPlay: () -> Unit, onAgain: (
                     "Play",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = if (dark) Color(0xFF0B2A44) else Color.White,
+                    color = Color(0xFF0B2A44),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(50))
-                        .background(if (dark) Color.White.copy(alpha = 0.92f) else accent)
+                        .background(Color.White.copy(alpha = 0.92f))
                         .clickable {
                             AeroSounds.play(AeroSounds.Kind.Tap)
                             onPlay()
@@ -1038,19 +1053,27 @@ internal fun PickerDialog(
     onDismiss: () -> Unit,
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    val ink = if (isDarkGlassSurface()) Color.White else Color(0xFF0A1626)
     val shape = RoundedCornerShape(28.dp)
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .clip(shape)
-                .crystalDialogSurface(corner = 28.dp, tint = accent, reflectionStrength = 0.80f)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.30f).copy(alpha = 0.94f),
+                            androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.62f).copy(alpha = 0.96f),
+                        )
+                    )
+                )
+                .aeroGloss(28.dp)
+                .border(1.dp, Color.White.copy(alpha = 0.55f), shape)
                 .padding(vertical = 18.dp),
         ) {
             Text(
                 title,
                 style = MaterialTheme.typography.titleLarge,
-                color = ink,
+                color = Color.White,
                 modifier = Modifier.padding(horizontal = 22.dp, vertical = 4.dp),
             )
             Spacer(Modifier.height(6.dp))
@@ -1060,13 +1083,13 @@ internal fun PickerDialog(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.titleMedium,
-                        color = ink,
+                        color = Color.White,
                         fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 10.dp, vertical = 2.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(if (chosen) accent.copy(alpha = 0.20f) else Color.Transparent)
+                            .background(if (chosen) Color.White.copy(alpha = 0.22f) else Color.Transparent)
                             .clickable {
                                 AeroSounds.play(AeroSounds.Kind.Tap)
                                 action()
@@ -1253,12 +1276,20 @@ private fun GenreRouletteDialog(
 
     val shape = RoundedCornerShape(28.dp)
     val accent = MaterialTheme.colorScheme.primary
-    val ink = if (isDarkGlassSurface()) Color.White else Color(0xFF0A1626)
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .clip(shape)
-                .crystalDialogSurface(corner = 28.dp, tint = accent, reflectionStrength = 0.80f)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.35f).copy(alpha = 0.96f),
+                            Color(0xF50B1320),
+                        )
+                    )
+                )
+                .aeroGloss(28.dp)
+                .border(1.dp, Color.White.copy(alpha = 0.45f), shape)
                 .padding(horizontal = 20.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1267,7 +1298,7 @@ private fun GenreRouletteDialog(
                 "Genre roulette",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Black,
-                color = ink,
+                color = Color.White,
             )
 
             val chosenIdx = pickedIndex
@@ -1417,7 +1448,7 @@ private fun GenreRouletteDialog(
                     },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = ink,
+                    color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1431,14 +1462,14 @@ private fun GenreRouletteDialog(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = onDismiss) {
-                    Text("Close", color = ink.copy(alpha = 0.78f), maxLines = 1, softWrap = false)
+                    Text("Close", color = Color.White.copy(alpha = 0.82f), maxLines = 1, softWrap = false)
                 }
                 OutlinedButton(
                     onClick = { spin() },
                     enabled = !spinning,
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 9.dp),
                 ) {
-                    Text("Spin", color = ink, maxLines = 1, softWrap = false)
+                    Text("Spin", color = Color.White, maxLines = 1, softWrap = false)
                 }
             }
             Button(

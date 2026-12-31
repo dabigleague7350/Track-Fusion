@@ -1243,18 +1243,21 @@ private fun DrawScope.drawBeatField(
         if (born == 0L) continue
         val q = (now - born) / BeatBubbles.RING_FX_MS.toFloat()
         if (q !in 0f..1f) continue
-        val skyPal = dayBubblePalette()
-        val colour = lerp(sparkColour(BeatBubbles.ringKind[k]), skyPal.rim, 0.38f)
+        val colour = sparkColour(BeatBubbles.ringKind[k])
         val ease = 1f - (1f - q) * (1f - q)
         val ringAt = Offset(BeatBubbles.ringX[k], BeatBubbles.ringY[k])
+        // Round 10: it used to swell to four and a half times the bubble and burn at nearly full white,
+        // which read as one big flash over the song. Now the rings stop closer in, they are thinner and
+        // dimmer, and the hit is carried by a short-lived glow at the point of impact plus a ring of
+        // twelve little ticks that spin as they fade -- smaller, and something to look at.
         val reach = (1f - q) * (1f - q)
         val base = BeatBubbles.ringR[k]
-        if (q < 0.70f) {
-            val glow = base * 2.0f
+        if (q < 0.65f) {
+            val glow = base * 2.2f
             drawCircle(
                 Brush.radialGradient(
-                    0f to lerp(colour, Color.White, 0.35f).copy(alpha = 0.24f * reach),
-                    0.50f to skyPal.popGlow.copy(alpha = 0.10f * reach),
+                    0f to colour.copy(alpha = 0.26f * reach),
+                    0.55f to colour.copy(alpha = 0.10f * reach),
                     1f to Color.Transparent,
                     center = ringAt,
                     radius = glow,
@@ -1263,32 +1266,26 @@ private fun DrawScope.drawBeatField(
                 center = ringAt,
             )
         }
-        // Clean dual harmonic crystal ripples instead of blunt spinning spokes.
-        drawCircle(
-            colour.copy(alpha = 0.42f * reach),
-            radius = base * (1f + 1.95f * ease),
-            center = ringAt,
-            style = Stroke((2.6.dp.toPx() * (1f - q) + 0.9f)),
-        )
-        drawCircle(
-            Color.White.copy(alpha = 0.60f * reach),
-            radius = base * (1f + 1.28f * ease),
-            center = ringAt,
-            style = Stroke((1.4.dp.toPx() * (1f - q) + 0.6f)),
-        )
-        // Subtle 6-point orbiting pearl glints along the ripple wave.
-        val glintR = base * (1f + 1.72f * ease)
-        val glintAlpha = 0.58f * reach
-        if (glintAlpha > 0.03f) {
-            val spin = q * 0.55f
-            for (i in 0 until 6) {
-                val angle = (i.toFloat() / 6f) * (2f * Math.PI.toFloat()) + spin
-                val gx = ringAt.x + kotlin.math.cos(angle) * glintR
-                val gy = ringAt.y + kotlin.math.sin(angle) * glintR
-                drawCircle(
-                    color = lerp(colour, Color.White, 0.45f).copy(alpha = glintAlpha),
-                    radius = (2.6.dp.toPx() * (1f - q) + 0.7f),
-                    center = Offset(gx, gy),
+        drawCircle(colour.copy(alpha = 0.18f * reach), radius = base * (1f + 2.30f * ease), center = ringAt, style = Stroke(9.dp.toPx() * (1f - q) + 1.5f))
+        drawCircle(colour.copy(alpha = 0.62f * reach), radius = base * (1f + 1.80f * ease), center = ringAt, style = Stroke(3.6.dp.toPx() * (1f - q) + 1.2f))
+        drawCircle(Color.White.copy(alpha = 0.55f * reach), radius = base * (1f + 1.35f * ease), center = ringAt, style = Stroke(1.6.dp.toPx() * (1f - q) + 0.7f))
+        // The ticks: twelve short spokes on the outer ring, turning a little as the wave dies.
+        val ticks = 12
+        val tickR = base * (1f + 2.30f * ease)
+        val spin = q * 0.9f
+        val tickAlpha = 0.55f * reach
+        if (tickAlpha > 0.02f) {
+            for (i in 0 until ticks) {
+                val angle = (i.toFloat() / ticks) * (2f * Math.PI.toFloat()) + spin
+                val dx = kotlin.math.cos(angle)
+                val dy = kotlin.math.sin(angle)
+                val outer = tickR * 1.16f
+                drawLine(
+                    colour.copy(alpha = tickAlpha),
+                    start = Offset(ringAt.x + dx * tickR, ringAt.y + dy * tickR),
+                    end = Offset(ringAt.x + dx * outer, ringAt.y + dy * outer),
+                    strokeWidth = (2.6.dp.toPx() * (1f - q) + 0.8f),
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
                 )
             }
         }

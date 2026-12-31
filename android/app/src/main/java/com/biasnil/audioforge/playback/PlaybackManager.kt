@@ -839,8 +839,9 @@ class PlaybackManager(
         val settings = store.settings.value
         val end = minOf(active.endMs, length)
         val remaining = (end - cursor) / effectiveRate(active)
-        // Don't decide anything until the gapless hand-off window approaches.
-        if (remaining > maxOf(GAPLESS_QUEUE_AHEAD_MS + 2_000f, 12_000f)) return
+        val fade = settings.crossfadeSeconds * 1000f
+        // Don't decide anything until the end is near.
+        if (remaining > maxOf(fade * 2.5f, 12_000f)) return
         if (!queue.peekNext()) return
         val next = queue.pendingNextItem ?: return
         val current = active.track ?: return
@@ -853,8 +854,8 @@ class PlaybackManager(
         // the last -- only ever happened between albums. `current` is still used below for the outro
         // timing, and bit-perfect output and the end of the queue still go gapless.
         if (useCrossfade) {
-            val fade = settings.crossfadeSeconds * 1000f
             var fadeLength = fade
+            // Smart: a long fade-out at the end becomes the crossfade.
             if (settings.smartEnabled) {
                 active.analysis?.let { analysis ->
                     val outro = end - analysis.outroStartMs

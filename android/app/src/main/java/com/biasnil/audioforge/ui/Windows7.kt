@@ -195,7 +195,7 @@ fun Win7TaskBar(
     selected: String,
     onSelect: (String) -> Unit,
 ) {
-    val glass = Brush.verticalGradient(listOf(Color(0xB85686BE), Color(0xB81E4A7D), Color(0xC40B2446)))
+    val glass = Brush.verticalGradient(listOf(Color(0xE64A74A6), Color(0xE61C4373), Color(0xE60B2142)))
     Box(
         Modifier
             .fillMaxWidth()

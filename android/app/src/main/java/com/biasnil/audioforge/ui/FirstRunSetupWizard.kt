@@ -577,7 +577,9 @@ internal fun FirstRunSetupWizard(
                                         Row(
                                             Modifier
                                                 .fillMaxWidth()
-                                                .crystalGlass(corner = 20.dp, reflectionStrength = 0.65f)
+                                                .clip(RoundedCornerShape(18.dp))
+                                                .background(Color.White.copy(alpha = 0.09f))
+                                                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp))
                                                 .clickable { choose(if (now == 1) 0 else 1) }
                                                 .padding(horizontal = 16.dp, vertical = 10.dp),
                                             verticalAlignment = Alignment.CenterVertically,
@@ -654,16 +656,8 @@ private fun SetupChip(label: String, selected: Boolean, accent: Color, onClick: 
         label,
         Modifier
             .clip(RoundedCornerShape(50))
-            .then(
-                if (selected) {
-                    Modifier
-                        .background(accent.copy(alpha = 0.88f))
-                        .crystalSmallReflection(corner = 999.dp, strength = 0.60f)
-                        .border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(50))
-                } else {
-                    Modifier.crystalControlTrack(corner = 999.dp, reflectionStrength = 0.45f)
-                },
-            )
+            .background(if (selected) accent else Color.White.copy(alpha = 0.11f))
+            .border(1.dp, if (selected) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
             .clickable(onClick = onClick)
             .padding(horizontal = 15.dp, vertical = 10.dp),
         color = if (selected) Color(0xFF061526) else Color.White,

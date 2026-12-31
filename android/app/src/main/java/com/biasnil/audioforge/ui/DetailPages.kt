@@ -154,7 +154,7 @@ fun GroupPage(title: String, tracks: List<Track>, onBack: () -> Unit, onOpenPage
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f)),
+                    .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.52f)),
             )
         }
         // (the album's blurred cover is the page backdrop at the root, faded in before the page slides)

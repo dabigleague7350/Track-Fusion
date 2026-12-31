@@ -83,7 +83,6 @@ fun rememberVisualizerFrame(active: Boolean, idleMotion: Boolean = false): State
             if (now - lastEmit < FRAME_MS) continue
             lastEmit = now
             val playing = playback.state.value.isPlaying
-            if (!playing && !idleMotion) continue
             if (playing) spin = (spin + dt * DISC_DEGREES_PER_MS) % 360f
             // The 1024-point FFT behind levels() is small but runs 30 times a second: keep it off the
             // main thread, so a heavy frame of the animation can never delay it (or the other way round).

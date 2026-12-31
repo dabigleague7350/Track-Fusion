@@ -447,8 +447,8 @@ fun SoundStudioPage(
     )
 
     val cardShape = RoundedCornerShape(24.dp)
-    val glassBg = if (isDarkGlassSurface()) Color.White.copy(alpha = 0.055f) else Color.White.copy(alpha = 0.18f)
-    val glassBorder = if (isDarkGlassSurface()) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.55f)
+    val glassBg = glassColor().copy(alpha = 0.62f)
+    val glassBorder = Color.White.copy(alpha = 0.30f)
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -475,7 +475,8 @@ fun SoundStudioPage(
                         Modifier
                             .fillMaxWidth()
                             .clip(cardShape)
-                            .crystalGlass(corner = 24.dp, reflectionStrength = 0.75f)
+                            .background(glassBg)
+                            .border(1.dp, glassBorder, cardShape)
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -579,7 +580,8 @@ fun SoundStudioPage(
                         Modifier
                             .fillMaxWidth()
                             .clip(cardShape)
-                            .crystalGlass(corner = 24.dp, reflectionStrength = 0.75f)
+                            .background(glassBg)
+                            .border(1.dp, glassBorder, cardShape)
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -623,12 +625,13 @@ fun SoundStudioPage(
 
                 1 -> {
                     // Interactive Beat Visualizer / Audio Toy
-                    val darkCard = Color(0xFF0A1424).copy(alpha = 0.44f)
+                    val darkCard = Color(0xEB0A1424)
                     Column(
                         Modifier
                             .fillMaxWidth()
                             .clip(cardShape)
-                            .crystalDialogSurface(corner = 24.dp, reflectionStrength = 0.55f, darkOverride = true)
+                            .background(darkCard)
+                            .border(1.dp, Color.White.copy(alpha = 0.22f), cardShape)
                             .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -852,7 +855,8 @@ fun SoundStudioPage(
                         Modifier
                             .fillMaxWidth()
                             .clip(cardShape)
-                            .crystalGlass(corner = 24.dp, reflectionStrength = 0.75f)
+                            .background(glassBg)
+                            .border(1.dp, glassBorder, cardShape)
                             .padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -922,7 +926,8 @@ fun SoundStudioPage(
                         Modifier
                             .fillMaxWidth()
                             .clip(cardShape)
-                            .crystalGlass(corner = 24.dp, reflectionStrength = 0.75f)
+                            .background(glassBg)
+                            .border(1.dp, glassBorder, cardShape)
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {

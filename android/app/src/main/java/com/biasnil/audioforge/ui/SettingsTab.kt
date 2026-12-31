@@ -573,7 +573,7 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
                             listOf(spec.skyTop, spec.skyMid, spec.skyHorizon),
                         ),
                     )
-                    .crystalSmallReflection(corner = 20.dp, strength = 0.65f).border(0.9.dp, Color.White.copy(alpha = 0.46f), cardShape)
+                    .border(1.dp, Color.White.copy(alpha = 0.44f), cardShape)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -959,6 +959,7 @@ private fun SmartSettings() {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.analysis_running, running.done, running.total), modifier = Modifier.weight(1f))
+                    InfoButton(stringResource(R.string.analysis_background_note))
                     TextButton(onClick = container.analyzer::cancel) { Text(stringResource(R.string.analysis_stop)) }
                 }
                 LinearProgressIndicator(
@@ -1007,7 +1008,12 @@ private fun SmartSettings() {
             onCheckedChange = { on -> store.update { it.copy(harmonicShuffle = on) } },
         )
     }
-    // Clean UI: no footer description clutter.
+    NoDescription(
+        text = stringResource(R.string.smart_options_footer),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp),
+    )
 }
 
 /**
@@ -1029,7 +1035,8 @@ private fun GenreDetectionRow() {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.genre_running, running.done, running.total), modifier = Modifier.weight(1f))
-                        TextButton(onClick = container.genreAnalyzer::cancel) { Text(stringResource(R.string.analysis_stop)) }
+                InfoButton(stringResource(R.string.analysis_background_note))
+                TextButton(onClick = container.genreAnalyzer::cancel) { Text(stringResource(R.string.analysis_stop)) }
             }
             LinearProgressIndicator(
                 progress = { running.done.toFloat() / running.total.coerceAtLeast(1) },
