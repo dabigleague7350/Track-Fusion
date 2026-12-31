@@ -75,7 +75,7 @@ fun MiniPlayerBar(state: PlaybackState, onOpenNowPlaying: () -> Unit, modifier: 
     )
 
     Surface(
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.12f),
+        color = Color.Transparent,
         shape = RoundedCornerShape(50),
         shadowElevation = 0.dp,
         modifier = modifier
@@ -88,9 +88,12 @@ fun MiniPlayerBar(state: PlaybackState, onOpenNowPlaying: () -> Unit, modifier: 
     ) {
         Box(
             Modifier
-                .clip(RoundedCornerShape(50))
-                .aeroGloss(36.dp, strength = 0.55f)
-                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.38f), RoundedCornerShape(50))
+                .crystalGlass(
+                    corner = 999.dp,
+                    tint = MaterialTheme.colorScheme.primary,
+                    tintAlpha = 0.08f,
+                    reflectionStrength = 0.72f,
+                )
         ) {
             Row(
                 modifier = Modifier

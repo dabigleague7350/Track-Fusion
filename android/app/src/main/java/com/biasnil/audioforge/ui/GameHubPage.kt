@@ -94,8 +94,7 @@ fun MinigamesSheet(onDismiss: () -> Unit, onOpenGame: (Page) -> Unit) {
                 Modifier
                     .widthIn(max = 560.dp)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
-                    .background(Color(0xE60E1626))
+                    .crystalDialogSurface(corner = 30.dp, reflectionStrength = 0.8f, darkOverride = true)
                     // Taps on the sheet itself stay on it.
                     .clickable(remember { MutableInteractionSource() }, indication = null) {}
                     .navigationBarsPadding()
@@ -136,9 +135,7 @@ private fun HubCard(game: HubGame, ink: Color, modifier: Modifier, onClick: () -
                 scaleX = press
                 scaleY = press
             }
-            .clip(shape)
-            .background(Brush.horizontalGradient(listOf(tint.copy(alpha = 0.55f), tint.copy(alpha = 0.14f))))
-            .border(1.5.dp, Color.White.copy(alpha = 0.35f), shape)
+            .crystalGlass(corner = 28.dp, tint = tint, tintAlpha = 0.16f, reflectionStrength = 0.80f)
             .clickable(interaction, indication = null) {
                 AeroSounds.play(AeroSounds.Kind.Tap)
                 onClick()
@@ -208,9 +205,7 @@ private fun SoundStudioHubCard(ink: Color, modifier: Modifier, onClick: () -> Un
                 scaleX = press
                 scaleY = press
             }
-            .clip(shape)
-            .background(Brush.horizontalGradient(listOf(tint.copy(alpha = 0.56f), Color(0xFF0C223A).copy(alpha = 0.42f))))
-            .border(1.5.dp, Color.White.copy(alpha = 0.38f), shape)
+            .crystalGlass(corner = 28.dp, tint = tint, tintAlpha = 0.16f, reflectionStrength = 0.80f)
             .clickable(interaction, indication = null) {
                 AeroSounds.play(AeroSounds.Kind.Tap)
                 onClick()

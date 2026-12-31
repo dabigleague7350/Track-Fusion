@@ -95,22 +95,22 @@ private fun CoverShader(track: Track, dark: Boolean, page: Color) {
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     colorFilter = saturated,
-                    modifier = Modifier.fillMaxSize().alpha(if (dark) 0.90f else 0.78f),
+                    modifier = Modifier.fillMaxSize().alpha(if (dark) 0.88f else 0.44f),
                 )
-                // Rich atmospheric glass tint: removes the washed-out milky white cast on light album pages.
+                // Keep text razor-sharp on Light mode even behind pitch-black covers (while preserving hue).
                 Box(
                     Modifier.fillMaxSize().background(
                         if (dark) Color.Black.copy(alpha = 0.28f)
-                        else Color(0xFF0A1424).copy(alpha = 0.07f)
+                        else androidx.compose.ui.graphics.lerp(Color.White, page, 0.35f).copy(alpha = 0.62f)
                     )
                 )
-                // Subtle bottom depth so album covers stay vivid across the full screen.
+                // Gentle vertical depth so covers glow near the top and rows stay readable below.
                 Box(
                     Modifier.fillMaxSize().background(
                         Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            0.55f to page.copy(alpha = if (dark) 0.14f else 0.10f),
-                            1f to page.copy(alpha = if (dark) 0.38f else 0.26f),
+                            0f to page.copy(alpha = if (dark) 0.04f else 0.16f),
+                            0.52f to page.copy(alpha = if (dark) 0.16f else 0.34f),
+                            1f to page.copy(alpha = if (dark) 0.42f else 0.72f),
                         )
                     )
                 )

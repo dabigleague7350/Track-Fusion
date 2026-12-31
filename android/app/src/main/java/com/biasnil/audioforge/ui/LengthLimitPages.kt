@@ -66,7 +66,7 @@ fun LeftOutByLengthPage(onBack: () -> Unit) {
                 TrackRow(
                     track = track,
                     isCurrent = false,
-                    onClick = {},
+                    onClick = { container.playback.playQueue(leftOut, leftOut.indexOf(track).coerceAtLeast(0), from = "Filtered tracks") },
                     trailing = {
                         TextButton(onClick = { container.library.addByHand(listOf(track.uri)) }) {
                             Text(stringResource(R.string.length_add))

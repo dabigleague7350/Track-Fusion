@@ -56,10 +56,7 @@ internal fun MoreTile(
         modifier
             .fillMaxWidth()
             .heightIn(min = 144.dp)
-            .clip(shape)
-            .background(glassColor())
-            .background(Brush.linearGradient(listOf(tint.copy(alpha = 0.28f), Color.Transparent)))
-            .aeroGloss(24.dp, strength = 0.65f)
+            .crystalGlass(corner = 24.dp, tint = tint, tintAlpha = 0.10f, reflectionStrength = 0.72f)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(16.dp),
     ) {
@@ -102,10 +99,7 @@ internal fun MoreWideTile(
         modifier
             .fillMaxWidth()
             .heightIn(min = 76.dp)
-            .clip(shape)
-            .background(glassColor())
-            .background(Brush.linearGradient(listOf(tint.copy(alpha = 0.28f), Color.Transparent)))
-            .aeroGloss(24.dp, strength = 0.65f)
+            .crystalGlass(corner = 24.dp, tint = tint, tintAlpha = 0.10f, reflectionStrength = 0.72f)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

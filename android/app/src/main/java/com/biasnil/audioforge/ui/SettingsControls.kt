@@ -57,20 +57,9 @@ internal val LocalInSettingsPanel = staticCompositionLocalOf { false }
  * (flowers, rings, bubbles) stops competing with the words.
  */
 @Composable
-internal fun settingsSurface(): Modifier {
-    val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(20.dp)
-    return Modifier
-        .padding(horizontal = 12.dp, vertical = 5.dp)
-        .clip(shape)
-        .background(panelFill(scheme.surface))
-        .border(1.dp, scheme.onSurface.copy(alpha = 0.075f), shape)
-}
-
-/** A faint white wash on dark looks instead of a black slab; light looks keep their pale card. */
-private fun panelFill(surface: androidx.compose.ui.graphics.Color) =
-    if (surface.red + surface.green + surface.blue < 1.5f) Color(0xFF172638).copy(alpha = 0.92f)
-    else Color(0xFFF4F8FD).copy(alpha = 0.92f)
+internal fun settingsSurface(): Modifier = Modifier
+    .padding(horizontal = 12.dp, vertical = 5.dp)
+    .crystalGlass(corner = 22.dp, reflectionStrength = 0.85f)
 
 /** Related options on one card. */
 @Composable
@@ -93,8 +82,8 @@ internal fun SettingsPanel(title: String? = null, content: @Composable ColumnSco
 internal fun SettingsRowDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 16.dp),
-        thickness = 1.dp,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+        thickness = 0.8.dp,
+        color = crystalHairline(MaterialTheme.colorScheme.onSurface),
     )
 }
 
@@ -109,8 +98,7 @@ internal fun SettingsGroupLabel(text: String) {
         maxLines = 1,
         modifier = Modifier
             .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 3.dp)
-            .clip(RoundedCornerShape(50))
-            .background(panelFill(scheme.surface))
+            .crystalControlTrack(corner = 999.dp, reflectionStrength = 0.55f)
             .padding(horizontal = 12.dp, vertical = 5.dp),
     )
 }
@@ -124,9 +112,9 @@ internal fun settingsSwitchColors(): SwitchColors {
         checkedThumbColor = Color.White,
         checkedTrackColor = accent,
         checkedBorderColor = Color.Transparent,
-        uncheckedThumbColor = ink.copy(alpha = 0.84f),
-        uncheckedTrackColor = ink.copy(alpha = 0.16f),
-        uncheckedBorderColor = Color.Transparent,
+        uncheckedThumbColor = ink.copy(alpha = 0.88f),
+        uncheckedTrackColor = Color.White.copy(alpha = 0.10f),
+        uncheckedBorderColor = ink.copy(alpha = 0.24f),
         disabledCheckedThumbColor = Color.White.copy(alpha = 0.55f),
         disabledCheckedTrackColor = accent.copy(alpha = 0.35f),
         disabledCheckedBorderColor = Color.Transparent,
@@ -153,8 +141,7 @@ internal fun SettingsSegments(
         modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .clip(pill)
-            .background(scheme.surfaceVariant.copy(alpha = 0.94f))
+            .crystalControlTrack(corner = 999.dp, reflectionStrength = 0.65f)
             .selectableGroup()
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -167,9 +154,8 @@ internal fun SettingsSegments(
                     .fillMaxHeight()
                     .heightIn(min = 40.dp)
                     .clip(pill)
-                    .background(if (on) scheme.primary.copy(alpha = if (enabled) 1f else 0.30f) else Color.Transparent)
-                    // The glass looks keep their shine and tap sound.
-                    .then(if (on) Modifier.aeroGloss(20.dp, strength = 0.32f) else Modifier)
+                    .background(if (on) scheme.primary.copy(alpha = if (enabled) 0.86f else 0.26f) else Color.Transparent)
+                    .then(if (on) Modifier.crystalSmallReflection(corner = 999.dp, strength = 0.55f) else Modifier)
                     .selectable(selected = on, enabled = enabled, role = Role.RadioButton) {
                         if (glass) AeroSounds.play(AeroSounds.Kind.Tap)
                         onSelect(i)

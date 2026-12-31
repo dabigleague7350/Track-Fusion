@@ -99,7 +99,7 @@ internal fun AnimeFigure(look: MascotLook, motion: FigureMotion, modifier: Modif
                     Text(look.name.take(1), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black)
                 }
                 Text(look.name.uppercase(), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                Text("SOURCE ART NOT INCLUDED", color = Color.White.copy(alpha = 0.92f), fontSize = 6.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, textAlign = TextAlign.Center)
+                Text("VOCAL GUEST", color = Color.White.copy(alpha = 0.82f), fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp, textAlign = TextAlign.Center)
             }
         }
     }

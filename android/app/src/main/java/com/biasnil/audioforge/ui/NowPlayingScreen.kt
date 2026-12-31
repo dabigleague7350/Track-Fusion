@@ -531,7 +531,6 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         }
 
         // The controls take the live wallpaper's colour while one plays (else the cover's, as before).
-        val npDayPal = dayBubblePalette()
         AudioForgeTheme(darkTheme = npDark, style = settings.themeStyle, accent = if (liveColour != null) pageAccent else themeColor) {
         BoxWithConstraints(
             Modifier
@@ -603,35 +602,47 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                 },
             )
             val daySync = settings.appearance == com.biasnil.audioforge.data.Appearance.DayCycle
-            val baseBottom = when {
-                daySync && !npDark -> androidx.compose.ui.graphics.lerp(npDayPal.tint, Color(0xFFF4F8FD), 0.86f)
-                daySync -> androidx.compose.ui.graphics.lerp(Color(0xFF060E1E), npDayPal.line, 0.42f)
+            val skySpec = dayPhaseSpec()
+            val skyTop = when {
+                daySync && !npDark -> lerp(skySpec.skyTop, Color(0xFFF5F9FF), 0.52f)
+                daySync -> lerp(skySpec.skyTop, Color(0xFF060D1C), 0.36f)
+                !npDark -> Color(0xFFF2F6FC)
+                else -> Color.Transparent
+            }
+            val skyMid = when {
+                daySync && !npDark -> lerp(skySpec.skyMid, Color(0xFFF5F9FF), 0.62f)
+                daySync -> lerp(skySpec.skyMid, Color(0xFF060D1C), 0.44f)
                 !npDark -> Color(0xFFF4F7FC)
+                else -> Color.Transparent
+            }
+            val baseBottom = when {
+                daySync && !npDark -> lerp(skySpec.skyHorizon, Color(0xFFF7FAFF), 0.72f)
+                daySync -> lerp(skySpec.skyHorizon, Color(0xFF050B16), 0.66f)
+                !npDark -> Color(0xFFF6F9FE)
                 else -> Color.Black
             }
-            val topWash = if (daySync && npDark) npDayPal.rim.copy(alpha = 0.14f)
-                else if (!npDark) Color.White.copy(alpha = 0.34f)
-                else Color.Transparent
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
-                        0.0f to topWash,
-                        0.42f to Color.Transparent,
-                        0.72f to baseBottom.copy(alpha = if (npDark) 0.72f else 0.86f),
-                        1f to baseBottom.copy(alpha = if (npDark) 0.94f else 0.96f),
+                        0.0f to skyTop.copy(alpha = if (npDark) (if (daySync) 0.42f else 0f) else 0.68f),
+                        0.46f to skyMid.copy(alpha = if (npDark) (if (daySync) 0.32f else 0f) else 0.64f),
+                        0.76f to baseBottom.copy(alpha = if (npDark) 0.72f else 0.88f),
+                        1f to baseBottom.copy(alpha = if (npDark) 0.94f else 0.97f),
                     ),
                 ),
             )
-            // A restrained bottom shadow restores depth below the transport/deck without darkening light-mode text.
-            Box(Modifier.fillMaxSize().drawBehind {
-                drawRect(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.82f to Color.Transparent,
-                        1f to Color.Black.copy(alpha = if (npDark) 0.38f else 0.18f),
-                    ),
-                )
-            })
+            // Soft bottom vignette for dark mode only so light-mode controls stay airy and luminous.
+            if (npDark) {
+                Box(Modifier.fillMaxSize().drawBehind {
+                    drawRect(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.82f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.34f),
+                        ),
+                    )
+                })
+            }
 
             if (lyricsMode && landscape) {
                 // Turned on its side with the lyrics open: the player (cover, title, transport, mode) on the left,
@@ -689,8 +700,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                         Modifier
                             .weight(0.40f)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(Color.Black.copy(alpha = 0.28f))
+                            .crystalGlass(corner = 28.dp, tint = MaterialTheme.colorScheme.primary, tintAlpha = 0.06f, reflectionStrength = 0.60f)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         LyricsPane(
@@ -978,14 +988,16 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             // The header shares its height with the title, to leave the waveform more room.
                             Box(Modifier.fillMaxWidth()) {
                                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(counter ?: "", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.clip(RoundedCornerShape(50)).clickable(enabled = counter != null) { AeroSounds.playCounter(queue.currentIndex + 1, queue.totalCount) }.padding(horizontal = 10.dp, vertical = 2.dp))
+                                    val headInk = if (npDark) Color.White else Color(0xFF0A1626)
+                                    Text(counter ?: "", style = MaterialTheme.typography.labelLarge, color = headInk.copy(alpha = 0.85f), modifier = Modifier.clip(RoundedCornerShape(50)).clickable(enabled = counter != null) { AeroSounds.playCounter(queue.currentIndex + 1, queue.totalCount) }.padding(horizontal = 10.dp, vertical = 2.dp))
                                     deckTitle(Modifier.padding(horizontal = 40.dp))
                                 }
+                                val headIconInk = if (npDark) Color.White else Color(0xFF0A1626)
                                 IconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).size(36.dp)) {
-                                    Icon(AppIcons.ChevronRight, contentDescription = stringResource(R.string.back), tint = Color.White, modifier = Modifier.size(24.dp).rotate(90f))
+                                    Icon(AppIcons.ChevronRight, contentDescription = stringResource(R.string.back), tint = headIconInk, modifier = Modifier.size(24.dp).rotate(90f))
                                 }
                                 IconButton(onClick = { onOpenPage(Page.UpNext) }, modifier = Modifier.align(Alignment.TopEnd).size(36.dp)) {
-                                    Icon(AppIcons.ListBullet, contentDescription = stringResource(R.string.up_next), tint = Color.White)
+                                    Icon(AppIcons.ListBullet, contentDescription = stringResource(R.string.up_next), tint = headIconInk)
                                 }
                             }
                             transport(waveLand) { modeStrip() }
@@ -1011,18 +1023,19 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                             Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            val portInk = if (npDark) Color.White else Color(0xFF0A1626)
                             IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
-                                Icon(AppIcons.ChevronRight, contentDescription = stringResource(R.string.back), tint = Color.White, modifier = Modifier.size(24.dp).rotate(90f))
+                                Icon(AppIcons.ChevronRight, contentDescription = stringResource(R.string.back), tint = portInk, modifier = Modifier.size(24.dp).rotate(90f))
                             }
                             Text(
                                 counter ?: "",
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = Color.White.copy(alpha = 0.85f),
+                                color = portInk.copy(alpha = 0.85f),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             )
                             IconButton(onClick = { onOpenPage(Page.UpNext) }, modifier = Modifier.size(36.dp)) {
-                                Icon(AppIcons.ListBullet, contentDescription = stringResource(R.string.up_next), tint = Color.White)
+                                Icon(AppIcons.ListBullet, contentDescription = stringResource(R.string.up_next), tint = portInk)
                             }
                         }
                         BoxWithConstraints(
@@ -1095,18 +1108,19 @@ private fun TopBar(
     onUpNext: () -> Unit,
     onFullLyrics: (() -> Unit)?,
 ) {
+    val ink = if (isDarkGlassSurface()) Color.White else Color(0xFF0A1626)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) {
-            Icon(AppIcons.Back, contentDescription = stringResource(R.string.back), tint = Color.White)
+            Icon(AppIcons.Back, contentDescription = stringResource(R.string.back), tint = ink)
         }
         Spacer(Modifier.weight(1f))
         if (onFullLyrics != null) {
             IconButton(onClick = onFullLyrics) {
-                Icon(AppIcons.Fullscreen, contentDescription = stringResource(R.string.lyrics_full_screen), tint = Color.White)
+                Icon(AppIcons.Fullscreen, contentDescription = stringResource(R.string.lyrics_full_screen), tint = ink)
             }
         }
         IconButton(onClick = onUpNext) {
-            Icon(AppIcons.ListBullet, contentDescription = stringResource(R.string.up_next), tint = Color.White)
+            Icon(AppIcons.ListBullet, contentDescription = stringResource(R.string.up_next), tint = ink)
         }
     }
 }
@@ -1253,9 +1267,10 @@ private fun TitleButton(
     maxLines: Int = 1,
     compact: Boolean = false,
 ) {
+    val dark = isDarkGlassSurface()
+    val ink = if (dark) Color.White else Color(0xFF0A1626)
     val pill = if (onClick == null) Modifier else Modifier
-        .clip(RoundedCornerShape(50))
-        .background(Color.Black.copy(alpha = 0.34f))
+        .crystalGlass(corner = 999.dp, reflectionStrength = 0.55f)
         .clickable(onClick = onClick)
     Row(
         pill.padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 3.dp else 4.dp),
@@ -1265,7 +1280,7 @@ private fun TitleButton(
             text = text,
             style = style,
             fontWeight = weight,
-            color = Color.White,
+            color = ink,
             maxLines = maxLines,
             softWrap = maxLines > 1,
             overflow = TextOverflow.Ellipsis,
@@ -1345,7 +1360,7 @@ private fun ProgressBar(
                     onDrag = { dragPositionMs = it },
                     onSeek = seek,
                     activeColor = MaterialTheme.colorScheme.primary,
-                    inactiveColor = Color.White.copy(alpha = 0.45f),
+                    inactiveColor = (if (isDarkGlassSurface()) Color.White else Color(0xFF0A1626)).copy(alpha = 0.28f),
                     barAreaHeight = waveHeight,
                     showPlayhead = overlay == null,
                     skipPulse = skipPulse,
@@ -1366,7 +1381,7 @@ private fun ProgressBar(
                 },
                 valueRange = 0f..duration,
                 colors = SliderDefaults.colors(
-                    thumbColor = Color.White,
+                    thumbColor = if (isDarkGlassSurface()) Color.White else MaterialTheme.colorScheme.primary,
                     activeTrackColor = MaterialTheme.colorScheme.primary,
                     inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f),
                 ),
@@ -1400,23 +1415,24 @@ private fun rememberSeekUi(): SeekUi {
 @Composable
 private fun TimeRow(state: PlaybackState, seekUi: SeekUi, position: State<Long>) {
     val shown = seekUi.shown(position.value)
-    val npDay = dayBubblePalette()
-    val npDarkTime = com.biasnil.audioforge.ui.theme.isDark(LocalAppContainer.current.store.settings.collectAsStateWithLifecycle().value.appearance)
-    val pillBg = if (npDarkTime) Color.Black.copy(alpha = 0.52f) else androidx.compose.ui.graphics.lerp(Color.Black, npDay.line, 0.45f).copy(alpha = 0.42f)
-    val pill = Modifier.clip(RoundedCornerShape(50)).background(pillBg).padding(horizontal = 12.dp, vertical = 2.dp)
+    val dark = isDarkGlassSurface()
+    val ink = if (dark) Color.White else Color(0xFF0A1626)
+    val pill = Modifier
+        .crystalGlass(corner = 999.dp, reflectionStrength = 0.55f)
+        .padding(horizontal = 12.dp, vertical = 2.dp)
     Row(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 18.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(formatTime(shown), modifier = pill, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Color.White)
+        Text(formatTime(shown), modifier = pill, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = ink)
         Text(
             "-" + formatTime((state.durationMs - shown).coerceAtLeast(0)),
             modifier = pill,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.ExtraBold,
-            color = Color.White,
+            color = ink,
         )
     }
 }
@@ -1436,9 +1452,10 @@ private fun SkipButtons(onSkip: (Long) -> Unit) {
 @Composable
 private fun SkipButton(icon: ImageVector, description: String, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
+        val ink = if (isDarkGlassSurface()) Color.White else Color(0xFF0A1626)
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = description, tint = Color.White, modifier = Modifier.size(32.dp))
-            Text("3", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+            Icon(icon, contentDescription = description, tint = ink, modifier = Modifier.size(32.dp))
+            Text("3", color = ink, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -1478,6 +1495,14 @@ private fun TransportButton(
         label = "transportHop",
         finishedListener = { kicked = false },
     )
+    val dark = isDarkGlassSurface()
+    val discBg = when {
+        strong && dark -> Color.Black.copy(alpha = 0.82f)
+        strong -> MaterialTheme.colorScheme.primary.copy(alpha = 0.92f)
+        dark -> Color.Black.copy(alpha = 0.56f)
+        else -> Color.White.copy(alpha = 0.72f)
+    }
+    val discRim = if (dark) Color.White.copy(alpha = if (strong) 0.28f else 0.18f) else Color.White.copy(alpha = 0.85f)
     Box(
         modifier = Modifier
             .size(size)
@@ -1487,7 +1512,8 @@ private fun TransportButton(
                 scaleY = s
             }
             .clip(CircleShape)
-            .background(Color.Black.copy(alpha = if (strong) 0.90f else 0.80f))
+            .background(discBg)
+            .border(0.9.dp, discRim, CircleShape)
             .clickable(interactionSource = interaction, indication = null) {
                 if (nudge != 0.dp) kicked = true
                 onClick()
@@ -1613,13 +1639,14 @@ private fun Controls(
             horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val discInk = if (isDarkGlassSurface()) Color.White else Color(0xFF0A1626)
             if (!live) {
                 TransportButton(outer, onBack5, nudge = (-4).dp) {
-                    Icon(AppIcons.FastRewind, contentDescription = "-3 s", tint = Color.White, modifier = Modifier.size(jumpIcon))
+                    Icon(AppIcons.FastRewind, contentDescription = "-3 s", tint = discInk, modifier = Modifier.size(jumpIcon))
                 }
             }
             TransportButton(inner, onPrevious, nudge = (-6).dp) {
-                Icon(AppIcons.SkipPrevious, contentDescription = stringResource(R.string.previous), tint = Color.White, modifier = Modifier.size(skipIcon))
+                Icon(AppIcons.SkipPrevious, contentDescription = stringResource(R.string.previous), tint = discInk, modifier = Modifier.size(skipIcon))
             }
             TransportButton(playSize, { AeroSounds.playPlayState(!state.isPlaying); onPlayPause() }, strong = true) {
                 AnimatedContent(
@@ -1633,18 +1660,18 @@ private fun Controls(
                     Icon(
                         imageVector = if (playing) AppIcons.Pause else AppIcons.Play,
                         contentDescription = stringResource(if (playing) R.string.pause else R.string.play),
-                        tint = Color.White,
+                        tint = if (isDarkGlassSurface()) Color.White else MaterialTheme.colorScheme.onPrimary,
                         // The play triangle is nudged right so it looks centred.
                         modifier = Modifier.size(playIcon).offset(x = if (playing) 0.dp else 2.dp),
                     )
                 }
             }
             TransportButton(inner, onNext, nudge = 6.dp) {
-                Icon(AppIcons.SkipNext, contentDescription = stringResource(R.string.next), tint = Color.White, modifier = Modifier.size(skipIcon))
+                Icon(AppIcons.SkipNext, contentDescription = stringResource(R.string.next), tint = discInk, modifier = Modifier.size(skipIcon))
             }
             if (!live) {
                 TransportButton(outer, onForward5, nudge = 4.dp) {
-                    Icon(AppIcons.FastForward, contentDescription = "+3 s", tint = Color.White, modifier = Modifier.size(jumpIcon))
+                    Icon(AppIcons.FastForward, contentDescription = "+3 s", tint = discInk, modifier = Modifier.size(jumpIcon))
                 }
             }
         }
@@ -1653,17 +1680,18 @@ private fun Controls(
             horizontalArrangement = Arrangement.spacedBy(if (dense) 14.dp else 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val ghostInk = if (isDarkGlassSurface()) Color.White else Color(0xFF0A1626)
             Ghost(
                 AppIcons.Shuffle,
                 stringResource(R.string.shuffle),
-                if (state.shuffleMode == ShuffleMode.Off) Color.White.copy(alpha = 0.55f) else accent,
+                if (state.shuffleMode == ShuffleMode.Off) ghostInk.copy(alpha = 0.55f) else accent,
                 onShuffle,
             )
-            Ghost(AppIcons.Replay, stringResource(R.string.replay_song), Color.White.copy(alpha = 0.9f), onReplay)
+            Ghost(AppIcons.Replay, stringResource(R.string.replay_song), ghostInk.copy(alpha = 0.9f), onReplay)
             Ghost(
                 if (state.repeatMode == RepeatMode.One) AppIcons.RepeatOne else AppIcons.Repeat,
                 stringResource(R.string.repeat),
-                if (state.repeatMode == RepeatMode.Off) Color.White.copy(alpha = 0.55f) else accent,
+                if (state.repeatMode == RepeatMode.Off) ghostInk.copy(alpha = 0.55f) else accent,
                 onRepeat,
             )
         }
@@ -1692,7 +1720,7 @@ private fun ModeStrip(
     onHold: () -> Unit = {},
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    val muted = Color.White.copy(alpha = 0.85f)
+    val muted = (if (isDarkGlassSurface()) Color.White else Color(0xFF0A1626)).copy(alpha = 0.82f)
     // Every button here is the same 48 dp target with an icon and no caption, so the heart lines up with the rest.
     @Composable
     fun ModeIcon(icon: ImageVector, description: String, tint: Color, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
@@ -1780,7 +1808,7 @@ private fun BottomNav(
     onGame: () -> Unit = {},
     onFind: () -> Unit = {},
 ) {
-    val content = Color.White.copy(alpha = 0.92f)
+    val content = (if (isDarkGlassSurface()) Color.White else Color(0xFF0A1626)).copy(alpha = 0.90f)
     @Composable
     fun Item(modifier: Modifier, icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
         val tint = if (enabled) content else content.copy(alpha = 0.35f)
@@ -1866,12 +1894,13 @@ private fun ExtraSlot(
 ) {
     // A round dark-glass button, centred in its share of the row.
     Box(modifier.height(40.dp), contentAlignment = Alignment.Center) {
+        val dark = isDarkGlassSurface()
         Box(
             modifier = Modifier
                 .size(38.dp)
                 .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.45f))
-                .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+                .background(if (dark) Color.Black.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.55f))
+                .border(0.9.dp, Color.White.copy(alpha = if (dark) 0.22f else 0.72f), CircleShape)
                 .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onHold),
             contentAlignment = Alignment.Center,
         ) { content() }
@@ -1907,14 +1936,14 @@ private fun Extras(
     openSettings: (String) -> Unit = {},
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    val normal = Color.White
+    val dark = isDarkGlassSurface()
+    val normal = if (dark) Color.White else Color(0xFF0A1626)
     val visible = keys.filter { key -> key in NowPlayingExtras.all && (key != NowPlayingExtras.SPEED || !live) }
-    // One tidy glass panel holds everything: speed on the left, the round buttons evenly spaced on the right.
+    // One tidy crystal-glass panel holds everything: speed on the left, the round buttons evenly spaced on the right.
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(30.dp))
-            .background(if (com.biasnil.audioforge.ui.theme.isDark(LocalAppContainer.current.store.settings.collectAsStateWithLifecycle().value.appearance)) Color.Black.copy(alpha = 0.50f) else androidx.compose.ui.graphics.lerp(Color(0xFF102438), dayBubblePalette().line, 0.45f).copy(alpha = 0.42f))
+            .crystalGlass(corner = 30.dp, tint = accent, tintAlpha = 0.06f, reflectionStrength = 0.60f)
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1928,13 +1957,16 @@ private fun Extras(
                         DropdownMenu(
                             expanded = open,
                             onDismissRequest = { open = false },
+                            containerColor = Color.Transparent,
+                            tonalElevation = 0.dp,
+                            shadowElevation = 0.dp,
                             modifier = Modifier
-                                .background(Color(0xEB101826), RoundedCornerShape(18.dp))
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                .crystalDialogSurface(corner = 20.dp, tint = accent, reflectionStrength = 0.70f)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                         ) {
                             Text(
                                 text = "Speed",
-                                color = Color.White.copy(alpha = 0.72f),
+                                color = normal.copy(alpha = 0.72f),
                                 style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                             )
@@ -1944,23 +1976,23 @@ private fun Extras(
                                     onValueChange = { onRate(it) },
                                     valueRange = 0.25f..4f,
                                     colors = SliderDefaults.colors(
-                                        thumbColor = Color.White,
+                                        thumbColor = if (dark) Color.White else accent,
                                         activeTrackColor = accent,
-                                        inactiveTrackColor = Color.White.copy(alpha = 0.22f),
+                                        inactiveTrackColor = normal.copy(alpha = 0.20f),
                                     ),
                                     modifier = Modifier.weight(1f).height(28.dp),
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     rateText(state.rate),
-                                    color = Color.White,
+                                    color = normal,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier
                                         .width(52.dp)
                                         .clip(RoundedCornerShape(50))
-                                        .background(accent.copy(alpha = 0.26f))
+                                        .background(accent.copy(alpha = 0.22f))
                                         .clickable { onRate(1f) }
                                         .padding(vertical = 5.dp),
                                 )
@@ -2021,13 +2053,16 @@ private fun Extras(
                         DropdownMenu(
                             expanded = menu,
                             onDismissRequest = { menu = false; onVolumeDone() },
+                            containerColor = Color.Transparent,
+                            tonalElevation = 0.dp,
+                            shadowElevation = 0.dp,
                             modifier = Modifier
-                                .background(Color(0xEB101826), RoundedCornerShape(18.dp))
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                .crystalDialogSurface(corner = 20.dp, tint = accent, reflectionStrength = 0.70f)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.volume),
-                                color = Color.White.copy(alpha = 0.72f),
+                                color = normal.copy(alpha = 0.72f),
                                 style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                             )
@@ -2042,9 +2077,9 @@ private fun Extras(
                                     onValueChangeFinished = onVolumeDone,
                                     valueRange = 0f..AppSettings.MAX_VOLUME_PERCENT.toFloat(),
                                     colors = SliderDefaults.colors(
-                                        thumbColor = Color.White,
+                                        thumbColor = if (dark) Color.White else accent,
                                         activeTrackColor = if (state.volumePercent > 100) Color(0xFFFF9500) else accent,
-                                        inactiveTrackColor = normal.copy(alpha = 0.22f),
+                                        inactiveTrackColor = normal.copy(alpha = 0.20f),
                                     ),
                                     modifier = Modifier.weight(1f).height(28.dp),
                                 )
@@ -2052,14 +2087,14 @@ private fun Extras(
                                 // The number is a button: tap it to put the sound back to 100%.
                                 Text(
                                     text = "${state.volumePercent}%",
-                                    color = Color.White,
+                                    color = normal,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier
                                         .width(52.dp)
                                         .clip(RoundedCornerShape(50))
-                                        .background(if (state.volumePercent > 100) Color(0x44FF9500) else accent.copy(alpha = 0.26f))
+                                        .background(if (state.volumePercent > 100) Color(0x44FF9500) else accent.copy(alpha = 0.22f))
                                         .clickable { onVolume(if (state.volumePercent == 100) 0 else 100); onVolumeDone() }
                                         .padding(vertical = 5.dp),
                                 )

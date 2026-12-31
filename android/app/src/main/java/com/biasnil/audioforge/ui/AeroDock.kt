@@ -82,9 +82,11 @@ fun AeroDock(
 
     Box(
         barModifier
-            .clip(shape)
-            .background(glass)
-            .border(0.6.dp, Color.White.copy(alpha = 0.20f), shape)
+            .crystalGlass(
+                corner = if (taskbar) 16.dp else DockMetrics.dockCornerRadius,
+                reflectionStrength = 0.45f,
+                borderAlpha = 0.70f,
+            )
             .then(if (taskbar) Modifier.navigationBarsPadding() else Modifier)
     ) {
         Row(
@@ -127,12 +129,13 @@ fun AeroDock(
                                 Modifier
                                     .background(
                                         if (glassy) {
-                                            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color(0xFFA8EBFF).copy(alpha = 0.08f)))
+                                            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color(0xFFA8EBFF).copy(alpha = 0.05f)))
                                         } else {
-                                            Brush.verticalGradient(listOf(scheme.primary.copy(alpha = 0.30f), scheme.primary.copy(alpha = 0.12f)))
+                                            Brush.verticalGradient(listOf(scheme.primary.copy(alpha = 0.22f), scheme.primary.copy(alpha = 0.08f)))
                                         }
                                     )
-                                    .border(0.7.dp, Color.White.copy(alpha = if (glassy) 0.28f else 0.0f), pill)
+                                    .crystalSmallReflection(corner = if (taskbar) 8.dp else 22.dp, strength = 0.55f)
+                                    .border(0.7.dp, Color.White.copy(alpha = if (glassy) 0.26f else 0.18f), pill)
                             } else {
                                 Modifier
                             }
