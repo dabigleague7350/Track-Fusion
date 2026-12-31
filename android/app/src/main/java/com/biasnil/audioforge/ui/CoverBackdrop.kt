@@ -118,3 +118,6 @@ private fun CoverShader(track: Track, dark: Boolean, page: Color) {
         }
     }
 }
+
+/** Richer cover colours, for a player that looks lit by its artwork. */
+internal val LightingBoost = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.5f) })

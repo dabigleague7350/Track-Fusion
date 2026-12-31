@@ -1,4 +1,5 @@
 package com.biasnil.audioforge.ui
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.platform.LocalContext
 
@@ -46,7 +47,7 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifier, album: String = "", showNote: Boolean = true, autoSearch: Boolean = false) {
+fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifier, album: String = "", showNote: Boolean = true, autoSearch: Boolean = false, onUse: ((com.biasnil.audioforge.data.FoundInfo) -> Unit)? = null) {
     val container = LocalAppContainer.current
     val scope = rememberCoroutineScope()
     var results by remember(title, artist) { mutableStateOf<List<com.biasnil.audioforge.data.FoundInfo>?>(null) }
@@ -191,12 +192,16 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                 SimpleResults(
                     videos.map { Triple(it.title, listOf(it.channel, it.duration).filter { part -> part.isNotBlank() }.joinToString(" · "), "https://www.youtube.com/watch?v=${it.videoId}") },
                     none = stringResource(R.string.source_no_youtube),
+                    infos = videos.map { infoFromVideo(it.title, it.channel, cleanTrackTitle(searchTitle)) },
+                    onUse = onUse,
                 )
             } else if (tab == 2) {
                 SimpleResults(
                     bandcamp.map { Triple(it.title, listOf(it.artist, it.album).filter { part -> part.isNotBlank() }.joinToString(" · "),
                         it.url.ifBlank { "https://bandcamp.com/search?q=" + android.net.Uri.encode("${it.artist} ${it.title}") }) },
                     none = stringResource(R.string.source_no_bandcamp),
+                    infos = bandcamp.map { com.biasnil.audioforge.data.FoundInfo(title = it.title, artist = it.artist, album = it.album) },
+                    onUse = onUse,
                 )
             } else if (matches.isEmpty()) {
                 Text(stringResource(R.string.source_no_matches),
@@ -320,6 +325,7 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                                     )
                                 }
                             }
+                            if (onUse != null) TextButton(onClick = { onUse(match) }) { Text("Use info") }
                         }
                     }
                 }
@@ -339,7 +345,10 @@ private suspend fun <T> quietly(block: suspend () -> List<T>): List<T> = try {
 
 /** A scrolling list of (title, detail) cards. */
 @Composable
-private fun SimpleResults(items: List<Triple<String, String, String>>, none: String) {
+private fun SimpleResults(
+    items: List<Triple<String, String, String>>, none: String,
+    infos: List<com.biasnil.audioforge.data.FoundInfo> = emptyList(), onUse: ((com.biasnil.audioforge.data.FoundInfo) -> Unit)? = null,
+) {
     val colors = androidx.compose.material3.MaterialTheme.colorScheme
     val type = androidx.compose.material3.MaterialTheme.typography
     if (items.isEmpty()) {
@@ -350,7 +359,7 @@ private fun SimpleResults(items: List<Triple<String, String, String>>, none: Str
         Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        items.forEach { (title, detail, url) ->
+        items.forEachIndexed { index, (title, detail, url) ->
             Column(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(15.dp))
@@ -361,7 +370,37 @@ private fun SimpleResults(items: List<Triple<String, String, String>>, none: Str
             ) {
                 Text(title, fontWeight = FontWeight.SemiBold, color = colors.onSurface, maxLines = 2)
                 if (detail.isNotBlank()) Text(detail, color = colors.onSurfaceVariant, style = type.bodySmall)
+                if (onUse != null && index < infos.size) TextButton(onClick = { onUse(infos[index]) }) { Text("Use info") }
             }
         }
     }
+}
+
+/** Reads title, album and artist out of a video's name; the song's own title tells the parts apart. */
+private fun infoFromVideo(name: String, channel: String, known: String): com.biasnil.audioforge.data.FoundInfo {
+    fun key(v: String) = v.lowercase().filter { it.isLetterOrDigit() }
+    val byline = Regex("(?i)\\s+by\\s+(.+)$")
+    val parts = name.replace(byline, "").replace(Regex("[\\[(].*?[\\])]"), "")
+        .split(" - ", " – ", " | ").map { it.trim() }.filter { it.isNotEmpty() }
+    val title = parts.firstOrNull { key(it).contains(key(known)) } ?: parts.lastOrNull() ?: name
+    val album = parts.firstOrNull { it != title }.orEmpty()
+        .replace(Regex("(?i)\\s*\\b(remastered|music|ost|soundtrack)\\b"), "").trim()
+    val artist = byline.find(name)?.groupValues?.get(1)?.trim()
+        ?: channel.takeIf { it.endsWith(" - Topic") }?.removeSuffix(" - Topic").orEmpty()
+    return com.biasnil.audioforge.data.FoundInfo(title = title, artist = artist, album = album)
+}
+
+/** Info picked from a search result, waiting for that song's tag editor. */
+internal var pickedInfo: Pair<String, com.biasnil.audioforge.data.FoundInfo>? = null
+
+internal fun List<Pair<String, String>>.withPickedInfo(uri: String): List<Pair<String, String>> {
+    val info = pickedInfo?.takeIf { it.first == uri }?.second ?: return this
+    pickedInfo = null
+    val found = linkedMapOf(
+        "TITLE" to info.title, "ARTIST" to info.artist, "ALBUM" to info.album, "ALBUM_ARTIST" to info.albumArtist,
+        "GENRE" to info.genre, "YEAR" to if (info.year > 0) "${info.year}" else "",
+        "TRACK" to if (info.trackNumber > 0) "${info.trackNumber}" else "",
+    )
+    found.values.removeAll { it.isBlank() }
+    return map { (key, value) -> key to (found.remove(key) ?: value) } + found.toList()
 }

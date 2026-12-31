@@ -563,9 +563,10 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         filterQuality = FilterQuality.Low,
+                        colorFilter = LightingBoost,
                         modifier = Modifier
                             .fillMaxSize()
-                            .alpha(if (npDark) 0.50f else 0.22f),
+                            .alpha(0.66f),
                     )
                 }
             }
@@ -617,8 +618,8 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     Brush.verticalGradient(
                         0.0f to topWash,
                         0.42f to Color.Transparent,
-                        0.72f to baseBottom.copy(alpha = if (npDark) 0.72f else 0.86f),
-                        1f to baseBottom.copy(alpha = if (npDark) 0.94f else 0.96f),
+                        0.72f to baseBottom.copy(alpha = 0.66f),
+                        1f to baseBottom.copy(alpha = 0.92f),
                     ),
                 ),
             )
@@ -628,7 +629,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     Brush.verticalGradient(
                         0f to Color.Transparent,
                         0.82f to Color.Transparent,
-                        1f to Color.Black.copy(alpha = if (npDark) 0.38f else 0.18f),
+                        1f to Color.Black.copy(alpha = 0.38f),
                     ),
                 )
             })
@@ -1065,6 +1066,11 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                         album = track.album,
                         autoSearch = true,
                         modifier = Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                        onUse = if (track.isRadio) null else ({ info ->
+                            pickedInfo = track.uri to info
+                            showSourceLinks = false
+                            onOpenPage(Page.SongEditor(track.uri))
+                        }),
                     )
                 },
                 confirmButton = { TextButton(onClick = { showSourceLinks = false }) { Text("Done") } },

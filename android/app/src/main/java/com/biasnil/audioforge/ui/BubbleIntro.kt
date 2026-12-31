@@ -1,5 +1,7 @@
 package com.biasnil.audioforge.ui
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
@@ -189,9 +191,9 @@ fun BubbleIntroOverlay() {
         // Far ones first, so the near, big ones are drawn on top.
         list.sortedBy { it.depth }
     }
-    // Match the intro glass to both the chosen visual theme and the current Day/Night phase.
+    // The chosen theme's own bubble colours; the time of day does not recolour them.
     // This is intentionally a soft tint, not a flat recolour: the bubbles remain translucent.
-    val phasePalette = dayBubblePalette()
+    val phasePalette = defaultBubblePalette
     val themeTint = when (AeroBubbles.skin) {
         1 -> Color(0xFFDCCBFF) // Aurora
         2 -> Color(0xFFC7DFFF) // Metro
@@ -233,7 +235,7 @@ fun BubbleIntroOverlay() {
             return@LaunchedEffect
         }
         var waited = 0
-        while (AeroSounds.introStartMs == 0L && waited < SOUND_WAIT_MS) {
+        while (!done && AeroSounds.introStartMs == 0L && waited < SOUND_WAIT_MS) {
             delay(50)
             waited += 50
         }
@@ -243,7 +245,7 @@ fun BubbleIntroOverlay() {
         while (true) {
             withFrameNanos { }
             val elapsed = SystemClock.uptimeMillis() - started
-            if (elapsed >= INTRO_MS) break
+            if (done || elapsed >= INTRO_MS) break
             // Eased out: the stream is already climbing in the first frames instead of easing in from
             // a standstill, which is what made the start feel slow.
             val raw = (elapsed.toFloat() / INTRO_MS).coerceIn(0f, 1f)
@@ -254,7 +256,16 @@ fun BubbleIntroOverlay() {
         done = true
     }
     if (done) return
-    Canvas(Modifier.fillMaxSize()) {
+    // A tap anywhere skips the intro and its sound.
+    Canvas(
+        Modifier.fillMaxSize().pointerInput(Unit) {
+            detectTapGestures {
+                AeroSounds.skipIntro()
+                UiReveal.introHolding = false
+                done = true
+            }
+        },
+    ) {
         val p = progress
         if (p <= 0f) return@Canvas
         val w = size.width

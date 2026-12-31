@@ -100,7 +100,7 @@ fun TagEditorPage(trackUri: String, onBack: () -> Unit) {
             val read = container.tagEditor.read(track)
             original = read.values
             addableKeys = read.addableKeys
-            if (fields == null) fields = read.values.toList()
+            fields = (fields ?: read.values.toList()).withPickedInfo(trackUri)
         } catch (e: Exception) {
             loadError = errorMessage(context, e)
         }

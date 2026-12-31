@@ -589,7 +589,7 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
         else -> Color(0xFF2A7FB5)
     }
     // Sync every bubble's glass body, rim glow, and edge contour with the active 7-phase Day/Night sky.
-    val dayPal = dayBubblePalette()
+    val dayPal = defaultBubblePalette
     val tint = lerp(baseTint, dayPal.tint, dayPal.blend)
     val rim = lerp(baseRim, dayPal.rim, dayPal.blend)
     val line = lerp(baseLine, dayPal.line, dayPal.blend)
@@ -772,7 +772,7 @@ internal fun DrawScope.drawPop(c: Offset, r: Float, p: Float, theme: Int = -1) {
     val fade = 1f - p
     drawCircle(Color.White.copy(alpha = 0.45f * fade), radius = r * (1f + 0.30f * p), center = c, style = Stroke(3.dp.toPx() * fade + 0.5f))
     drawCircle(Color.White.copy(alpha = 0.28f * fade), radius = r * (0.7f + 0.9f * p), center = c, style = Stroke(2.dp.toPx() * fade + 0.5f))
-    val popPal = dayBubblePalette()
+    val popPal = defaultBubblePalette
     drawCircle(popPal.popGlow.copy(alpha = 0.24f * fade), radius = r * (1f + 0.15f * p), center = c)
     // The torn film: short streaks racing away from where the rim was.
     for (k in 0 until 22) {

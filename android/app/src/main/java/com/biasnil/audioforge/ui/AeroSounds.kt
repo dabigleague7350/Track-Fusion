@@ -89,8 +89,18 @@ object AeroSounds {
             introPending = false
             if (enabled && !musicNow()) {
                 introStartMs = SystemClock.uptimeMillis()
-                p.play(id, 0.92f, 0.92f, 1, 0, 1f)
+                introStream = p.play(id, 0.92f, 0.92f, 1, 0, 1f)
             }
+        }
+    }
+
+    @Volatile private var introStream = 0
+
+    /** Cuts the intro sound when the person taps past the intro, and stops a late one from starting. */
+    fun skipIntro() {
+        synchronized(introLock) {
+            introPending = false
+            pool?.stop(introStream)
         }
     }
 

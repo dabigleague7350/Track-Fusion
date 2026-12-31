@@ -259,6 +259,10 @@ internal fun DrawScope.daylight(light: Boolean) {
 }
 
 /** Colour tint synced with the active 10-phase Day/Night cycle for ambient & game bubbles. */
+/** Bubbles' own colours at any hour; a blend of 0 leaves the theme's colours untouched. */
+internal val defaultBubblePalette: DayBubblePalette
+    get() = DayBubblePalette(Color(0xFFD8F3FF), Color(0xFF78E2FF), Color(0xFF146BB5), Color(0xFFB3F0FF), 0f)
+
 internal data class DayBubblePalette(
     val tint: Color,
     val rim: Color,
