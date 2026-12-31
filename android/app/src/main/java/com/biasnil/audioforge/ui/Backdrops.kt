@@ -11,6 +11,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -99,79 +102,12 @@ fun AquaBackground(
     val animated = LocalBackdropAnimated.current
     val (clock, bubbleClock) = rememberSceneClocks("aqua")
 
-    // One complete underwater scene: the old picture and the new reef drawing used to double-paint.
     val phaseSpec = dayPhaseSpec()
-    val phaseSky = TimeOfDayState.dayCycleActive
+    val originalAqua = ImageBitmap.imageResource(R.drawable.bg_aqua)
     Canvas(modifier.fillMaxSize().cachedLayer()) {
-        val w = size.width
-        val h = size.height
-        val skyTop = if (phaseSky) phaseSpec.skyTop else if (light) Color(0xFFB9EAF7) else Color(0xFF062B62)
-        val skyMid = if (phaseSky) phaseSpec.skyMid else if (light) Color(0xFF67CBEA) else Color(0xFF0878B9)
-        val horizon = if (phaseSky) phaseSpec.skyHorizon else if (light) Color(0xFFD4F8F5) else Color(0xFF0B5795)
-        drawRect(Brush.verticalGradient(listOf(skyTop, skyMid, horizon, Color(0xFF07518A))))
-        drawRect(
-            Brush.verticalGradient(
-                0f to Color(0xFF52D6EE).copy(alpha = 0.07f),
-                0.30f to Color(0xFF19A0D8).copy(alpha = 0.08f),
-                0.70f to Color(0xFF0B64B0).copy(alpha = 0.08f),
-                1f to Color(0xFF07407F).copy(alpha = 0.10f),
-            ),
-        )
-        // One light source, where the artwork's rays already come from.
-        val sun = Offset(w * phaseSpec.sunX, h * phaseSpec.sunY)
-        val sunRadius = w * if (phaseSpec.moonAmount > 0.5f) 0.52f else 0.72f
-        drawCircle(
-            Brush.radialGradient(listOf(phaseSpec.sunColor.copy(alpha = 0.28f), phaseSpec.rayColor.copy(alpha = 0.10f), Color.Transparent), center = sun, radius = sunRadius),
-            radius = sunRadius,
-            center = sun,
-        )
-        // Open water fades over the artwork's painted blobs before the reef is drawn.
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF0A4A9A)), startY = h * 0.72f, endY = h * 0.81f), Offset(0f, h * 0.72f), Size(w, h * 0.28f))
-        for (k in 0 until 26) {
-            val r = (10 + k * 7 % 22).dp.toPx()
-            drawOval(Color(0x66083A72), Offset(w * ((k * 0.618f) % 1f) - r * 1.5f, h * 0.82f - r * 0.7f), Size(r * 3f, r * 2f))
-        }
-        fun branch(from: Offset, angle: Float, len: Float, width: Float, c: Color, depth: Int) {
-            val to = Offset(from.x + sin(angle) * len, from.y - cos(angle) * len)
-            drawLine(lerp(c, Color.Black, depth * 0.1f), from, to, width, StrokeCap.Round)
-            if (depth > 0) for (side in intArrayOf(-1, 1)) branch(to, angle * 0.7f + side * (0.42f + depth * 0.04f), len * 0.74f, width * 0.68f, c, depth - 1)
-            else drawCircle(lerp(c, Color.White, 0.4f), width * 0.7f, to)
-        }
-        val sand = listOf(listOf(Color(0xFF5E9DAE), Color(0xFF356F8E)), listOf(Color(0xFFE6D3A0), Color(0xFFA88A58)))
-        for (layer in 0 until 2) {
-            val dune = Path()
-            dune.moveTo(0f, h)
-            for (i in 0..56) dune.lineTo(i / 56f * w, aquaDune(layer, i / 56f) * h)
-            dune.lineTo(w, h)
-            dune.close()
-            drawPath(dune, Brush.verticalGradient(sand[layer], startY = (aquaDune(layer, 0.5f) - 0.04f) * h, endY = h))
-            for (k in 0 until 70) {
-                val u = (k * 0.618f) % 1f
-                val at = Offset(u * w, (aquaDune(layer, u) + 0.006f + 0.07f * ((k * 0.377f) % 1f)) * h)
-                drawArc(Color(0x2E3A2A10), 200f, 140f, false, at, Size((10 + k % 4 * 6).dp.toPx(), 5.dp.toPx()), style = Stroke(1.dp.toPx()))
-                if (k % 5 == 0) drawOval(Color(0x88705C45), at, Size((3 + k % 3 * 2).dp.toPx(), 3.dp.toPx()))
-            }
-            if (layer == 0) {
-                listOf(0.06f, 0.30f, 0.63f, 0.92f).forEachIndexed { i, x ->
-                    val r = (22 + i * 9 % 17).dp.toPx()
-                    val c = Offset(x * w, aquaDune(0, x) * h + r * 0.35f)
-                    drawOval(Color(0xFF27475A), Offset(c.x - r, c.y - r * 0.65f), Size(r * 2f, r * 1.2f))
-                    drawOval(Color(0xFF4A7080), Offset(c.x - r * 0.65f, c.y - r * 0.6f), Size(r * 1.1f, r * 0.5f))
-                }
-                listOf(0xFFE8617F, 0xFFE8893F, 0xFF9B6BD6, 0xFFD94F5C, 0xFFE0A13A).forEachIndexed { i, argb ->
-                    val x = 0.1f + i * 0.2f
-                    branch(Offset(x * w, aquaDune(0, x) * h + 5.dp.toPx()), 0f, (15 + i * 5 % 9).dp.toPx(), 6.dp.toPx(), Color(argb), 3)
-                }
-                listOf(0.19f, 0.78f).forEach { x ->
-                    val r = 19.dp.toPx()
-                    val c = Offset(x * w, aquaDune(0, x) * h + r * 0.4f)
-                    drawOval(Color(0xFF8C7A45), Offset(c.x - r, c.y - r * 0.8f), Size(r * 2f, r * 1.4f))
-                    for (k in 1..4) drawArc(Color(0xFFC9B56E), 190f, 160f, false, Offset(c.x - r * k / 4.5f, c.y - r * 0.16f * k), Size(r * k / 2.25f, r * k / 3f), style = Stroke(1.6.dp.toPx()))
-                }
-            }
-        }
-        if (tint != null) drawRect(tint.copy(alpha = 0.22f))
-        if (!light && dimBackground) drawRect(Color(0xFF021226).copy(alpha = 0.42f))
+        drawImage(originalAqua, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+        if (tint != null) drawRect(tint.copy(alpha = 0.10f))
+        if (!light && dimBackground) drawRect(Color(0xFF021226).copy(alpha = 0.12f))
     }
 
     // Layer 2: everything that moves.
@@ -506,37 +442,12 @@ fun EcoBackground(
     val animated = LocalBackdropAnimated.current
     val (clock, bubbleClock) = rememberSceneClocks("eco")
 
-    // One rolling valley, not the old valley image painted underneath a second hill set.
     val phaseSpec = dayPhaseSpec()
-    val phaseSky = TimeOfDayState.dayCycleActive
+    val originalEco = ImageBitmap.imageResource(R.drawable.bg_eco)
     Canvas(modifier.fillMaxSize().cachedLayer()) {
-        val w = size.width
-        val h = size.height
-        val skyTop = if (phaseSky) phaseSpec.skyTop else if (light) Color(0xFFB9E8F8) else Color(0xFF164A86)
-        val skyMid = if (phaseSky) phaseSpec.skyMid else if (light) Color(0xFFDAF5F2) else Color(0xFF6FB6D9)
-        val skyHorizon = if (phaseSky) phaseSpec.skyHorizon else if (light) Color(0xFFEAF4CB) else Color(0xFFB7D6C2)
-        drawRect(Brush.verticalGradient(listOf(skyTop, skyMid, skyHorizon)))
-        val sun = Offset(w * phaseSpec.sunX, h * phaseSpec.sunY)
-        val hillColours = listOf(
-            listOf(Color(0xFF8ED36F), Color(0xFF5DB85A)),
-            listOf(Color(0xFF58B94B), Color(0xFF2F9347)),
-            listOf(Color(0xFF3AA043), Color(0xFF1C6B34)),
-        )
-        // Draw only the far hill on layer 1; mid & front hills are painted over the turbine bases on layer 2.
-        val farHill = Path()
-        val steps = 56
-        farHill.moveTo(0f, h)
-        for (i in 0..steps) {
-            val u = i / steps.toFloat()
-            farHill.lineTo(u * w, ecoHill(0, u) * h)
-        }
-        farHill.lineTo(w, h)
-        farHill.close()
-        drawPath(farHill, Brush.verticalGradient(hillColours[0], startY = (ecoHill(0, 0.5f) - 0.06f) * h, endY = h))
-        
-        
-        if (tint != null) drawRect(tint.copy(alpha = 0.10f))
-        if (!light && dimBackground) drawRect(Color(0xFF020F1C).copy(alpha = 0.22f))
+        drawImage(originalEco, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+        if (tint != null) drawRect(tint.copy(alpha = 0.08f))
+        if (!light && dimBackground) drawRect(Color(0xFF020F1C).copy(alpha = 0.12f))
     }
 
     // Layer 2: everything that moves.
@@ -544,52 +455,6 @@ fun EcoBackground(
         Modifier.fillMaxSize().drawWithCache {
             val w = size.width
             val h = size.height
-            val fgHillColours = listOf(
-                listOf(Color(0xFF58B94B), Color(0xFF2F9347)),
-                listOf(Color(0xFF3AA043), Color(0xFF1C6B34)),
-            )
-            val fgHills = (1..2).map { layer ->
-                val steps = 56
-                val hill = Path().apply {
-                    moveTo(0f, h)
-                    for (i in 0..steps) {
-                        val u = i / steps.toFloat()
-                        lineTo(u * w, ecoHill(layer, u) * h)
-                    }
-                    lineTo(w, h)
-                    close()
-                }
-                val crest = Path().apply {
-                    for (i in 0..steps) {
-                        val u = i / steps.toFloat()
-                        if (i == 0) moveTo(0f, ecoHill(layer, 0f) * h) else lineTo(u * w, ecoHill(layer, u) * h)
-                    }
-                }
-                val brush = Brush.verticalGradient(fgHillColours[layer - 1], startY = (ecoHill(layer, 0.5f) - 0.06f) * h, endY = h)
-                Triple(hill, crest, brush)
-            }
-            val rayBrush = Brush.radialGradient(
-                listOf(phaseSpec.rayColor.copy(alpha = 0.14f), Color.Transparent),
-                center = Offset(w * phaseSpec.sunX, h * phaseSpec.sunY),
-                radius = h * 0.68f,
-            )
-            val haze = listOf(1, 2).map { Brush.verticalGradient(listOf(Color.Transparent, Color(0x66DDF3FF), Color.Transparent), startY = (ecoHill(it, 0.5f) - 0.08f) * h, endY = (ecoHill(it, 0.5f) + 0.02f) * h) }
-            val fgCrestStroke = Stroke(2.dp.toPx())
-            val petals = listOf(Color.White, Color(0xFFFFE45E), Color(0xFFFF8FB8))
-            val flowers = List(46) { i ->
-                val rng = kotlin.random.Random(2026 + i * 73)
-                val u = rng.nextFloat()
-                // Scatter across the entire rolling meadow (depth 0 = near crest, 1 = foreground)
-                val depth = rng.nextFloat() * rng.nextFloat() // more delicate blossoms toward background
-                val minY = ecoHill(2, u) + 0.02f
-                val maxY = 0.985f
-                val y = (minY + (maxY - minY) * (0.12f + 0.88f * (1f - depth))) * h
-                Triple(
-                    Offset(u * w, y),
-                    (1.8f + (1f - depth) * 2.8f + rng.nextFloat() * 0.8f).dp.toPx(),
-                    petals[i % 3],
-                )
-            }
             onDrawBehind {
                 val t = clock.value
                 val tb = bubbleClock.value
@@ -696,28 +561,6 @@ fun EcoBackground(
             }
             drawCircle(Color(0xFFC9D5DD), 3.5f * d, hub)
         }
-        // Each nearer ridge sits behind a little haze and carries clumps of sunlit trees.
-        fgHills.forEachIndexed { n, (hill, _, brush) ->
-            drawRect(haze[n])
-            drawPath(hill, brush)
-            for (q in 0 until 12) {
-                val u = ((q / 3) * 0.27f + (q % 3) * 0.035f + n * 0.13f + 0.04f) % 1f
-                val r = (5f + n * 3f + q % 3 * 2f).dp.toPx()
-                val foot = Offset(u * w, ecoHill(n + 1, u) * h + r * 0.6f)
-                val top = Offset(foot.x, foot.y - r * 1.6f)
-                drawLine(Color(0xFF4A3622), foot, top, r * 0.22f)
-                drawCircle(Color(0xFF1F5E2E), r, top)
-                drawCircle(Color(0xFF3E8F3B), r * 0.75f, top + Offset(r * 0.18f, -r * 0.2f))
-                drawCircle(Color(0x809BD65A), r * 0.4f, top + Offset(r * 0.35f, -r * 0.4f))
-            }
-        }
-        flowers.forEach { (c, r, col) ->
-            val petalCol = if (light) col else lerp(col, Color(0xFF1F2B44), 0.56f)
-            val centerCol = if (light) Color(0xFFFFB300) else Color(0xFF7D6333)
-            for (k in 0 until 5) drawCircle(petalCol, r, Offset(c.x + cos(k * 1.2566f) * r, c.y + sin(k * 1.2566f) * r))
-            drawCircle(centerCol, r * 0.65f, c)
-        }
-        if (!light && dimBackground) drawRect(Color(0xFF020F1C).copy(alpha = 0.16f))
         // Leaves drifting down, turning as they fall.
         leaves.forEach { leaf ->
             val fall = -0.05f + ((t * leaf.cycles + leaf.phase) % 1f) * 1.1f

@@ -928,7 +928,7 @@ private fun PageContent(page: Page, onOpenPage: (Page) -> Unit, onBack: () -> Un
         Page.BeatCatch -> BubbleOrbitPage(onBack = onBack)
         Page.GameHub -> GameHubPage(onBack = onBack, onOpenGame = onOpenPage)
         Page.SoundStudio -> SoundStudioPage(onBack = onBack, onOpenPage = onOpenPage)
-        Page.ListeningStats -> ListeningStatsPage(onBack = onBack)
+        Page.ListeningStats -> ListeningStatsPage(onBack = onBack, onOpenPage = onOpenPage)
         Page.CleanUpNames -> CleanUpNamesPage(onBack = onBack)
         Page.LeftOutByLength -> LeftOutByLengthPage(onBack = onBack)
         is Page.SettingsSectionPage -> SettingsSectionPage(page.key, page.focus, onBack = onBack, onOpenPage = onOpenPage)

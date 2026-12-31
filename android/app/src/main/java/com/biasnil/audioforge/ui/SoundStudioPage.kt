@@ -314,7 +314,7 @@ fun SoundStudioPage(
     val tracks by container.library.tracks.collectAsStateWithLifecycle()
     val playbackState by container.playback.state.collectAsStateWithLifecycle()
     val accent = MaterialTheme.colorScheme.primary
-    val ink = readableInk()
+    val ink = MaterialTheme.colorScheme.onSurface
     val dayPal = dayBubblePalette()
 
     var section by remember { mutableIntStateOf(0) } // 0 Soundscape, 1 Visualizer Toy, 2 Tempo & Goals
@@ -329,6 +329,7 @@ fun SoundStudioPage(
     var vinyl by remember { mutableFloatStateOf(AmbientMixerEngine.vinyl) }
     var pad by remember { mutableFloatStateOf(AmbientMixerEngine.pad) }
     var binaural by remember { mutableFloatStateOf(AmbientMixerEngine.binaural) }
+    var selectedPreset by remember { mutableStateOf<String?>(null) }
 
     // Sleep fade timer (0 = Off, else minutes)
     var sleepMinutes by remember { mutableIntStateOf(0) }
@@ -401,7 +402,15 @@ fun SoundStudioPage(
     }
 
     fun applyPreset(p: SoundPreset) {
+        selectedPreset = p.name
         rain = p.rain; ocean = p.ocean; wind = p.wind; vinyl = p.vinyl; pad = p.pad; binaural = p.binaural
+        // Set the engine first: starting the worker before the Compose effect runs used the previous mix.
+        AmbientMixerEngine.rain = p.rain
+        AmbientMixerEngine.ocean = p.ocean
+        AmbientMixerEngine.wind = p.wind
+        AmbientMixerEngine.vinyl = p.vinyl
+        AmbientMixerEngine.pad = p.pad
+        AmbientMixerEngine.binaural = p.binaural
         if (!mixerPlaying) {
             AmbientMixerEngine.start()
             mixerPlaying = true
@@ -447,8 +456,8 @@ fun SoundStudioPage(
     )
 
     val cardShape = RoundedCornerShape(24.dp)
-    val glassBg = glassColor().copy(alpha = 0.62f)
-    val glassBorder = Color.White.copy(alpha = 0.30f)
+    val glassBg = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+    val glassBorder = MaterialTheme.colorScheme.outline.copy(alpha = 0.34f)
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -556,8 +565,8 @@ fun SoundStudioPage(
                                 Box(
                                     Modifier
                                         .clip(RoundedCornerShape(50))
-                                        .background(accent.copy(alpha = 0.16f))
-                                        .border(1.dp, accent.copy(alpha = 0.36f), RoundedCornerShape(50))
+                                        .background(if (selectedPreset == preset.name) accent.copy(alpha = 0.30f) else accent.copy(alpha = 0.10f))
+                                        .border(1.dp, if (selectedPreset == preset.name) accent else accent.copy(alpha = 0.30f), RoundedCornerShape(50))
                                         .clickable { applyPreset(preset) }
                                         .padding(horizontal = 13.dp, vertical = 7.dp),
                                 ) {
@@ -566,13 +575,14 @@ fun SoundStudioPage(
                             }
                         }
 
-                        LayerSlider("Master level", masterVol, ink) { masterVol = it }
-                        LayerSlider("Rain & droplets", rain, ink) { rain = it }
-                        LayerSlider("Ocean surf", ocean, ink) { ocean = it }
-                        LayerSlider("Forest breeze", wind, ink) { wind = it }
-                        LayerSlider("Vinyl crackle", vinyl, ink) { vinyl = it }
-                        LayerSlider("Day-phase pad", pad, ink) { pad = it }
-                        LayerSlider("Binaural focus wave", binaural, ink) { binaural = it }
+                        Text("Selected: ${selectedPreset ?: "Custom mix"}", color = ink.copy(alpha = 0.72f), fontSize = 12.sp)
+                        LayerSlider("Master level", masterVol, ink) { masterVol = it; selectedPreset = null }
+                        LayerSlider("Rain & droplets", rain, ink) { rain = it; selectedPreset = null }
+                        LayerSlider("Ocean surf", ocean, ink) { ocean = it; selectedPreset = null }
+                        LayerSlider("Forest breeze", wind, ink) { wind = it; selectedPreset = null }
+                        LayerSlider("Vinyl crackle", vinyl, ink) { vinyl = it; selectedPreset = null }
+                        LayerSlider("Day-phase pad", pad, ink) { pad = it; selectedPreset = null }
+                        LayerSlider("Binaural focus wave", binaural, ink) { binaural = it; selectedPreset = null }
                     }
 
                     // Sleep Fade Timer card
@@ -689,12 +699,12 @@ fun SoundStudioPage(
                                 val h = size.height
                                 val spectrum = spectrumFrame.value.levels
                                 val bandCount = spectrum.size.coerceAtLeast(1)
-                                val spectrumEnergy = if (spectrum.isNotEmpty()) spectrum.average().toFloat() else 0.18f
+                                val spectrumEnergy = if (spectrum.isNotEmpty()) kotlin.math.sqrt(spectrum.average().toFloat().coerceAtLeast(0f)) else 0.18f
                                 val energy = (spectrumEnergy * (0.72f + 0.48f * vizSensitivity)).coerceIn(0.04f, 1.35f)
                                 fun bandLevel(position: Float): Float {
                                     if (spectrum.isEmpty()) return 0.12f
                                     val index = (position.coerceIn(0f, 1f) * (bandCount - 1)).toInt()
-                                    return spectrum[index].coerceIn(0f, 1f)
+                                    return kotlin.math.sqrt(spectrum[index].coerceIn(0f, 1f))
                                 }
                                 when (vizMode) {
                                     0 -> {
@@ -952,6 +962,9 @@ fun SoundStudioPage(
                                 Column(Modifier.weight(1f)) {
                                     Text(m.title, color = ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                     Text(m.metric, color = ink.copy(alpha = 0.7f), fontSize = 12.sp)
+                                    Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(ink.copy(alpha = 0.10f))) {
+                                        Box(Modifier.fillMaxWidth(m.progress.coerceIn(0f, 1f)).height(4.dp).clip(CircleShape).background(accent))
+                                    }
                                 }
                                 Text(
                                     if (m.unlocked) "Unlocked" else "${(m.progress * 100).roundToInt()}%",

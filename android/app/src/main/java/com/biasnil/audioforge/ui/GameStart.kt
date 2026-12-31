@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.biasnil.audioforge.R
+import com.biasnil.audioforge.audio.NoteMap
 
 /**
  * The start screen both minigames share: Bubbles Beat (mode 0) and Tiles Bubbles (mode 1) open on exactly the
@@ -82,8 +83,20 @@ fun GameStartScreen(
 ) {
     val container = LocalAppContainer.current
     val context = androidx.compose.ui.platform.LocalContext.current
-    androidx.compose.runtime.LaunchedEffect(Unit) { GameOptions.ensureLoaded(context) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        GameOptions.ensureLoaded(context)
+        MinigamePreviewAnalysis.preload(context.applicationContext)
+    }
     val settings by container.store.settings.collectAsStateWithLifecycle()
+    val previewNotes = MinigamePreviewAnalysis.notes
+    val previewLoading = MinigamePreviewAnalysis.loading
+    val previewAnalysis = remember(previewNotes, previewLoading, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, GameOptions.noHolds) {
+        previewNotes?.let { found ->
+            val chart = GameBalance.chart(NoteMap.pickForFlow(found, settings.beatTuneFocus, settings.beatDensity), settings.beatDifficulty, settings.beatDensity, GameOptions.noHolds)
+            val bpm = found.bpm?.let { " · %.0f BPM".format(it) }.orEmpty()
+            "${chart.timesMs.size} notes · ${chart.holdMs.count { it > 0 }} holds$bpm"
+        } ?: if (previewLoading) "Analyzing Audacity…" else "Analysis unavailable"
+    }
     val white = Color.White
     val soft = Color.White.copy(alpha = 0.72f)
     val card = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.09f)).padding(horizontal = 16.dp, vertical = 12.dp)
@@ -211,6 +224,7 @@ fun GameStartScreen(
                     )
                     Text("Audacity", color = white, fontSize = 30.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                     Text("dabigleague · 1:34", color = soft, fontSize = 14.sp, textAlign = TextAlign.Center)
+                    Text(previewAnalysis, color = lerp(accent, white, 0.55f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 }
                 Column(card, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

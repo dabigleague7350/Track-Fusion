@@ -72,7 +72,7 @@ fun TabBarSettings(modifier: Modifier = Modifier) {
     // regardless of the live wallpaper underneath (the old frosted glass let scenery compete).
     val cardBg = if (dark) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface
     val cardBorder = if (dark) MaterialTheme.colorScheme.outline.copy(alpha = 0.32f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.70f)
-    val ink = if (dark) Color.White else Color(0xFF102033)
+    val ink = if (cardBg.luminance() < 0.45f) Color.White else Color(0xFF102033)
 
     SettingAnchor("tabs.bar") {
         LazyColumn(

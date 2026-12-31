@@ -76,7 +76,6 @@ fun GameHubPage(onBack: () -> Unit, onOpenGame: (Page) -> Unit) {
             HubGame.values().forEach { game ->
                 HubCard(game, ink, Modifier.weight(1f, fill = false).height(118.dp)) { onOpenGame(game.page) }
             }
-            SoundStudioHubCard(ink, Modifier.weight(1f, fill = false).height(104.dp)) { onOpenGame(Page.SoundStudio) }
         }
     }
 }
@@ -110,10 +109,6 @@ fun MinigamesSheet(onDismiss: () -> Unit, onOpenGame: (Page) -> Unit) {
                         onDismiss()
                         onOpenGame(game.page)
                     }
-                }
-                SoundStudioHubCard(Color.White, Modifier.height(86.dp)) {
-                    onDismiss()
-                    onOpenGame(Page.SoundStudio)
                 }
             }
         }

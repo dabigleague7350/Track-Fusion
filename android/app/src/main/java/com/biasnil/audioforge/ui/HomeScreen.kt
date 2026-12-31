@@ -1194,6 +1194,9 @@ private fun MostPlayedSongRow(songs: List<Track>, index: Int) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        IconButton(onClick = { playback.playQueue(songs, index, from = "Most played songs") }) {
+            Icon(AppIcons.Play, contentDescription = "Play ${track.title}", tint = MaterialTheme.colorScheme.primary)
+        }
     }
 }
 

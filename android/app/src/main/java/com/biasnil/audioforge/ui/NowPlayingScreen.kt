@@ -370,14 +370,14 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     if (forward) playback.next() else playback.previous()
                     if (playback.state.value.current?.uri != leaving.track.uri) {
                         val outX = if (forward) -width * 1.1f else width * 1.1f
-                        coverSwipe.animateTo(outX, tween(150, easing = MotionTokens.crispExit))
-                        withTimeoutOrNull(700L) {
+                        coverSwipe.animateTo(outX, tween(220, easing = MotionTokens.crispExit))
+                        withTimeoutOrNull(900L) {
                             snapshotFlow { settledCover.value }.first { it.track.uri != leaving.track.uri }
                         }
                         swipeHold = null
                         coverSwipe.snapTo(if (forward) width * 1.1f else -width * 1.1f)
                     }
-                    coverSwipe.animateTo(0f, spring(dampingRatio = 0.76f, stiffness = 320f))
+                    coverSwipe.animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 260f))
                 } finally {
                     swipeHold = null
                     swiping = false
@@ -769,12 +769,12 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                 ) {
                     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         // Always a 1:1 square, as large as the stage allows, whatever the cover or video shape.
-                        val square = minOf(maxWidth - 56.dp, maxHeight) * frameScale
+                        val square = minOf(maxWidth, maxHeight) * frameScale
                         // Double tap swaps the square card for the picture's own shape: the video's if one is showing, else the cover's.
                         val ratio = videoAspect.takeIf { videoShowing && it > 0f }
                             ?: cover?.let { it.width.toFloat() / it.height.coerceAtLeast(1) } ?: 1f
                         val original = showOriginalShape && !showVisualizer
-                        val fullW = (maxWidth - 24.dp) * frameScale
+                        val fullW = maxWidth * frameScale
                         val fullH = maxHeight * frameScale
                         val boxW by animateDpAsState(if (original) minOf(fullW, fullH * ratio) else square, MotionTokens.contentTween(), label = "frameW")
                         val boxH by animateDpAsState(if (original) minOf(fullW / ratio, fullH) else square, MotionTokens.contentTween(), label = "frameH")
@@ -877,16 +877,16 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                                                     if (playback.state.value.current?.uri != leaving.track.uri) {
                                                         // The old cover leaves the screen, the new one springs in from the other side.
                                                         val outX = if (forward) -width * 1.1f else width * 1.1f
-                                                        coverSwipe.animateTo(outX, tween(150, easing = MotionTokens.crispExit))
+                                                        coverSwipe.animateTo(outX, tween(220, easing = MotionTokens.crispExit))
                                                         // The next cover is normally ready by now; a slow one gets a moment.
-                                                        withTimeoutOrNull(700L) {
+                                                        withTimeoutOrNull(900L) {
                                                             snapshotFlow { settledCover.value }.first { it.track.uri != leaving.track.uri }
                                                         }
                                                         swipeHold = null
                                                         coverSwipe.snapTo(if (forward) width * 1.1f else -width * 1.1f)
                                                     }
                                                     // Springs in. Still the same song (rewound, or the last one): the card just comes back.
-                                                    coverSwipe.animateTo(0f, spring(dampingRatio = 0.76f, stiffness = 320f))
+                                                    coverSwipe.animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 260f))
                                                 } finally {
                                                     swipeHold = null
                                                     swiping = false

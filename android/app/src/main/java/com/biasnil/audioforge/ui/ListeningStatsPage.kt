@@ -3,6 +3,7 @@ package com.biasnil.audioforge.ui
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -75,12 +76,13 @@ private enum class PeriodKind { Month, Year, AllTime }
  * an image ("Track Fusion Year in Review"). Everything stays on the phone.
  */
 @Composable
-fun ListeningStatsPage(onBack: () -> Unit) {
+fun ListeningStatsPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val scope = rememberCoroutineScope()
     val entries by container.playLog.entries.collectAsStateWithLifecycle()
+    val tracks by container.library.tracks.collectAsStateWithLifecycle()
     val genres by container.genres.genres.collectAsStateWithLifecycle()
     val zone = remember { ZoneId.systemDefault() }
     val now = remember { System.currentTimeMillis() }
@@ -177,10 +179,13 @@ fun ListeningStatsPage(onBack: () -> Unit) {
                 )
             } else {
                 Summary(stats, locale)
-                TopList(stringResource(R.string.stats_top_songs), stats.songs)
-                TopList(stringResource(R.string.stats_top_artists), stats.artists)
-                TopList(stringResource(R.string.stats_top_albums), stats.albums)
-                TopList(stringResource(R.string.stats_top_genres), stats.genres)
+                TopList(stringResource(R.string.stats_top_songs), stats.songs) { item ->
+                    val matches = tracks.filter { it.title.equals(item.name, true) && (item.detail.isBlank() || it.artist.equals(item.detail, true)) }
+                    if (matches.isNotEmpty()) container.playback.playQueue(matches, 0, from = "Listening stats")
+                }
+                TopList(stringResource(R.string.stats_top_artists), stats.artists) { item -> onOpenPage(Page.ArtistDetail(item.name)) }
+                TopList(stringResource(R.string.stats_top_albums), stats.albums) { item -> onOpenPage(Page.AlbumDetail(item.name)) }
+                TopList(stringResource(R.string.stats_top_genres), stats.genres) { item -> onOpenPage(Page.GenreDetail(item.name)) }
                 if (stats.genres.isEmpty() && stats.plays > 0) Hint(stringResource(R.string.stats_genres_hint))
 
                 if (period is StatsPeriod.Year && stats.plays > 0) {
@@ -262,7 +267,7 @@ private fun Summary(stats: ListeningStats, locale: Locale) {
 }
 
 @Composable
-private fun TopList(title: String, items: List<RankedItem>) {
+private fun TopList(title: String, items: List<RankedItem>, onItemClick: (RankedItem) -> Unit) {
     if (items.isEmpty()) return
     SectionHeader(title)
     Column(
@@ -275,7 +280,8 @@ private fun TopList(title: String, items: List<RankedItem>) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = 56.dp)
+                    .clickable { onItemClick(item) }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -303,6 +309,7 @@ private fun TopList(title: String, items: List<RankedItem>) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
             }
             if (index < items.lastIndex) HorizontalDivider(Modifier.padding(start = 48.dp))
         }

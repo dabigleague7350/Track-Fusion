@@ -712,9 +712,13 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                                         drawLine(colour.copy(alpha = 0.48f), p, tp, strokeWidth = r * 1.05f, cap = StrokeCap.Round)
                                         drawLine(Color.White.copy(alpha = 0.72f), p, tp, strokeWidth = r * 0.34f, cap = StrokeCap.Round)
                                     }
-                                    drawCircle(Brush.radialGradient(0f to colour.copy(alpha = 0.06f), 0.65f to colour.copy(alpha = 0.20f), 1f to colour.copy(alpha = 0.55f), center = p, radius = r), radius = r, center = p)
-                                    drawGlassBubble(p, r, now / 1000f, i * 0.17f)
-                                    drawCircle(colour.copy(alpha = 0.95f), radius = r, center = p, style = Stroke(2.5.dp.toPx()))
+                                    if (holdLen > 0) {
+                                        drawHoldMark(p, r, false, 0f, holdLen, colour, gold, now)
+                                    } else {
+                                        drawCircle(Brush.radialGradient(0f to colour.copy(alpha = 0.06f), 0.65f to colour.copy(alpha = 0.20f), 1f to colour.copy(alpha = 0.55f), center = p, radius = r), radius = r, center = p)
+                                        drawGlassBubble(p, r, now / 1000f, i * 0.17f)
+                                        drawCircle(colour.copy(alpha = 0.95f), radius = r, center = p, style = Stroke(2.5.dp.toPx()))
+                                    }
                                     if (speed) {
                                         val s = r * 0.30f
                                         for (k in 0..1) {
@@ -749,10 +753,10 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                             val tDist = ringR + (outer - ringR) * tq
                             val tp = Offset(c.x + dirX * tDist, c.y + dirY * tDist)
                             val holdCol = if (nova || live.inFlow) gold else lerp(accent, Color.White, 0.35f)
+                            val holdProgress = ((pos - (live.plan.times[i] + sync)).toFloat() / holdLen).coerceIn(0f, 1f)
                             drawLine(holdCol.copy(alpha = 0.72f), onRing, tp, strokeWidth = baseR * 1.15f, cap = StrokeCap.Round)
                             drawLine(Color.White.copy(alpha = 0.90f), onRing, tp, strokeWidth = baseR * 0.38f, cap = StrokeCap.Round)
-                            val glow = 0.6f + 0.4f * sin(now / 70f)
-                            drawCircle(holdCol.copy(alpha = 0.65f + 0.3f * glow), radius = baseR * (0.9f + 0.25f * glow), center = onRing)
+                            drawHoldMark(onRing, baseR, true, holdProgress, holdLen, holdCol, gold, now)
                         }
                         else -> {
                             val p = (now - live.doneAt[i]) / 450f
@@ -826,6 +830,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     val cue = when {
                         playback.positionMs() < live.novaUntil -> "NOVA \u00D72"
+                        live.holdActiveIdx >= 0 -> "HOLD · KEEP AIMING"
                         live.meter >= 1f -> "TAP THE STAR!"
                         else -> null
                     }

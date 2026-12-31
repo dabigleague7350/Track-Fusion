@@ -54,6 +54,8 @@ object AeroSounds {
     }
 
     private var pool: SoundPool? = null
+    private val uiStreamLock = Any()
+    private var uiStreamId = 0
     private val ids = ConcurrentHashMap<Kind, Int>()
     @Volatile private var introId = -1
     @Volatile private var keypadId = -1
@@ -299,17 +301,21 @@ object AeroSounds {
     private fun playId(id: Int, volume: Float, rate: Float, gameplay: Boolean = false) {
         if (id <= 0 || id !in loaded || !enabled) return
         val music = musicNow()
-        if (music && !gameplay) {
-            if (muteWhilePlaying) return
-            val effective = (volume * 0.42f).coerceIn(0f, 1f)
-            if (effective <= 0.004f) return
-            pool?.play(id, effective, effective, 1, 0, rate.coerceIn(0.5f, 2f))
-            return
+        if (music && !gameplay && muteWhilePlaying) return
+        val musicFactor = when {
+            music && !gameplay -> 0.42f
+            music -> 0.36f
+            else -> 1f
         }
-        val musicFactor = if (music) 0.36f else 1f
         val effective = (volume * musicFactor).coerceIn(0f, 1f)
         if (effective <= 0.004f) return
-        pool?.play(id, effective, effective, 1, 0, rate.coerceIn(0.5f, 2f))
+        val player = pool ?: return
+        if (gameplay) {
+            player.play(id, effective, effective, 1, 0, rate.coerceIn(0.5f, 2f))
+        } else synchronized(uiStreamLock) {
+            if (uiStreamId != 0) player.stop(uiStreamId)
+            uiStreamId = player.play(id, effective, effective, 1, 0, rate.coerceIn(0.5f, 2f))
+        }
     }
 
     private fun synth(kind: Kind): ShortArray = when (kind) {
