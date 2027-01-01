@@ -121,6 +121,7 @@ internal fun MicroscopeBackground(
                 for (k in listOf(-0.28f, 0.24f, 0.34f)) drawCircle(colour.copy(alpha = 0.5f), wide * 0.10f, c + Offset(long * k, wide * (if (k > 0.3f) -0.12f else 0.1f)), style = Stroke(1.5.dp.toPx()))
             }
         }
+        daylight(light, 0.35f)
         if (tint != null) drawRect(tint.copy(alpha = 0.06f))
         if (showBubbles) drawBubbleField(AERO_BUBBLES, bubbleClock.value, animated)
         if (showTouchEffects) {

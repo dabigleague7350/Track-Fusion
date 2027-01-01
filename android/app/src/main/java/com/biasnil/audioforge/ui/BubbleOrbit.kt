@@ -757,8 +757,30 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                             // A dodged bomb (kind 0) just disappears.
                             if (p in 0f..1f && live.kind[i] > 0) {
                                 drawPop(onRing, baseR, p)
-                                val k = when (live.kind[i]) { 3 -> Color(0xFF6BE4FF); 2 -> Color(0xFF9CFF8A); else -> Color(0xFFFFD54F) }
+                                val k = when {
+                                    live.plan.gold[i] -> Color(0xFFFFE27A)
+                                    live.kind[i] == 3 -> Color(0xFF6BE4FF)
+                                    live.kind[i] == 2 -> Color(0xFF9CFF8A)
+                                    else -> Color(0xFFFFD54F)
+                                }
                                 drawCircle(k.copy(alpha = 0.85f * (1f - p)), radius = baseR * (1f + 1.6f * p), center = onRing, style = Stroke(4.dp.toPx() * (1f - p) + 1f))
+                                if (live.plan.gold[i]) {
+                                    drawCircle(
+                                        Color(0xFFFFE27A).copy(alpha = 0.78f * (1f - p)),
+                                        radius = baseR * (1.1f + 3.2f * p),
+                                        center = onRing,
+                                        style = Stroke(3.dp.toPx() * (1f - p) + 0.8f.dp.toPx()),
+                                    )
+                                    val secondRing = ((p - 0.18f) / 0.82f).coerceIn(0f, 1f)
+                                    if (p >= 0.18f) {
+                                        drawCircle(
+                                            Color.White.copy(alpha = 0.72f * (1f - secondRing)),
+                                            radius = baseR * (1.1f + 2.8f * secondRing),
+                                            center = onRing,
+                                            style = Stroke(2.dp.toPx() * (1f - secondRing) + 0.6f.dp.toPx()),
+                                        )
+                                    }
+                                }
                                 val sparks = if (live.plan.gold[i] || live.plan.bomb[i]) 16 else 8
                                 for (n in 0 until sparks) {
                                     val ang = a + n * TAU_F / sparks

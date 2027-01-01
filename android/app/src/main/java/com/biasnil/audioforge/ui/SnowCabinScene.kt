@@ -137,6 +137,7 @@ internal fun SnowCabinBackground(
             val x = w * ((i * 0.618f) % 1f) + sin(SNOW_TAU * (t * (6 + layer) + i * 0.21f)) * w * 0.02f
             drawCircle(flake.copy(alpha = 0.45f + 0.18f * layer), (1.1f + 0.8f * layer).dp.toPx(), Offset(x, p * (h + 20.dp.toPx()) - 10.dp.toPx()))
         }
+        daylight(light, 0.4f)
         if (showBubbles) drawBubbleField(AERO_BUBBLES, bubbleClock.value, animated)
         if (showTouchEffects) {
             BackdropTouch.version

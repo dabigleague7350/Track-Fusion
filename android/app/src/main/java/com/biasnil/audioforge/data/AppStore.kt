@@ -137,7 +137,10 @@ data class AppSettings(
     val frutigerAero: Boolean = true,
     /** The Aqua look: an underwater world. */
     val aquaLook: Boolean = false,
-    /** One of the four extra Frutiger looks on top of Aero: 0 none, 1 Aurora, 2 Metro, 3 Dark Aero, 4 Technozen. */
+    /**
+     * Selected Aero-derived scene: 0 Aero, 1 Aurora, 2 Metro, 3 Dark Aero, 4 Technozen, 6 Cosmos,
+     * 7 Synthwave, 8 Koi, 9 Lanterns, 10 Snow Cabin, 11 Ant Farm, 12 Microscope. ID 5 was Neo.
+     */
     val extraLook: Int = 0,
     /** The Eco look: green hills, wind turbines and a blue sky. */
     val ecoLook: Boolean = false,

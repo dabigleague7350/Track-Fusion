@@ -362,12 +362,6 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
         // The app stays in portrait, also when the phone is turned. Only Now Playing lies on its side, and only
         // while its rotate button is on. The minigames are built around one upright field and never do.
         val top = stack.lastOrNull()
-        androidx.compose.runtime.SideEffect {
-            BackdropPolicy.albumPage = top is Page.AlbumDetail
-            BackdropPolicy.coverPage = top is Page.AlbumDetail || top is Page.ArtistDetail || top is Page.GenreDetail || top is Page.PlaylistDetail
-            BackdropPolicy.nowPlayingPage = top == Page.NowPlaying
-            BackdropPolicy.minigamePage = top == Page.BeatGame || top == Page.BeatTiles || top == Page.BeatCatch
-        }
         val sideways = top == Page.NowPlaying && !UiReveal.cleanScreen && NowPlayingRotation.landscape
         androidx.compose.runtime.SideEffect { UiReveal.fullPage = top == Page.NowPlaying || top == Page.BeatGame || top == Page.BeatTiles || top == Page.BeatCatch }
         val hostContext = androidx.compose.ui.platform.LocalContext.current
@@ -565,6 +559,16 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
                 )
                 // Read through derivedStateOf and graphicsLayer, so the fade doesn't recompose the app each frame.
                 val backdropShowing by remember { derivedStateOf { backdropAlpha.value > 0.001f } }
+                val coverPageTop = top is Page.AlbumDetail || top is Page.ArtistDetail ||
+                    top is Page.GenreDetail || top is Page.PlaylistDetail
+                val coverPageLeaving = shownPage is Page.AlbumDetail || shownPage is Page.ArtistDetail ||
+                    shownPage is Page.GenreDetail || shownPage is Page.PlaylistDetail
+                androidx.compose.runtime.SideEffect {
+                    BackdropPolicy.albumPage = top is Page.AlbumDetail
+                    BackdropPolicy.coverPage = coverPageTop || (backdropShowing && coverPageLeaving)
+                    BackdropPolicy.nowPlayingPage = top == Page.NowPlaying
+                    BackdropPolicy.minigamePage = top == Page.BeatGame || top == Page.BeatTiles || top == Page.BeatCatch
+                }
                 if (backdropOn || backdropShowing) {
                     Box(Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlpha.value }) {
                         val key: Any = when (val p = shownPage) {
@@ -808,6 +812,9 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
             settings.frutigerAero && settings.extraLook == 7 -> SynthwaveBackground(light = light, veil = veil, tint = tint)
             settings.frutigerAero && settings.extraLook == 8 -> KoiPondBackground(light = light, tint = tint)
             settings.frutigerAero && settings.extraLook == 9 -> LanternNightBackground(light = light, tint = tint)
+            settings.frutigerAero && settings.extraLook == 10 -> SnowCabinBackground(light = light, tint = tint)
+            settings.frutigerAero && settings.extraLook == 11 -> AntFarmBackground(light = light, tint = tint)
+            settings.frutigerAero && settings.extraLook == 12 -> MicroscopeBackground(light = light, tint = tint)
             settings.frutigerAero -> FrutigerAeroBackground(light = light, veil = veil, tint = tint)
             settings.colourfulBackground -> CoverBackdrop(playback.current, Modifier.fillMaxSize())
             ownColour -> ColourBackdrop(accent, light)
@@ -825,6 +832,9 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
             settings.extraLook == 7 -> 3 // Synthwave borrows Dark Aero's glass
             settings.extraLook == 8 -> 6 // Koi Pond borrows Aqua's glass
             settings.extraLook == 9 -> 1 // Lanterns borrow Aurora's glass
+            settings.extraLook == 10 -> 3 // Snow Cabin borrows the cool chrome glass
+            settings.extraLook == 11 -> 5 // Ant Farm borrows Eco's leaf glass
+            settings.extraLook == 12 -> 6 // Microscope borrows Aqua's caustic glass
             settings.extraLook > 0 -> settings.extraLook
             else -> 0
         }
@@ -832,18 +842,18 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
         // Only the detailed Aurora and Dark Aero scenes draw their own bubble field.
         // The other special scenes share the lightweight seven-bubble layer here.
         val sceneHasBubbles = settings.ecoLook || settings.aquaLook ||
-            (settings.frutigerAero && (settings.extraLook == 0 || settings.extraLook == 1 || settings.extraLook == 3 || settings.extraLook == 4 || settings.extraLook == 8 || settings.extraLook == 9))
+            (settings.frutigerAero && (settings.extraLook == 0 || settings.extraLook == 1 || settings.extraLook == 3 || settings.extraLook == 4 || settings.extraLook in 8..12))
         if (!sceneHasBubbles && !BackdropPolicy.albumPage && !BackdropPolicy.nowPlayingPage && !BackdropPolicy.minigamePage) {
             BubbleField(Modifier.fillMaxSize())
         }
         LivingAccent(
             when {
-                !settings.frutigerAero -> ThemeObjectKind.NONE
-                // Aurora, Metro, Dark Aero and Technozen already carry their own living scenery.
-                (settings.extraLook in 1..4 || settings.extraLook == 7 || settings.extraLook == 8 || settings.extraLook == 9) && !settings.ecoLook && !settings.aquaLook -> ThemeObjectKind.NONE
-                settings.extraLook == 6 && !settings.ecoLook && !settings.aquaLook -> ThemeObjectKind.AURORA
                 settings.ecoLook -> ThemeObjectKind.ECO
                 settings.aquaLook -> ThemeObjectKind.AQUA
+                !settings.frutigerAero -> ThemeObjectKind.NONE
+                // Aurora, Metro, Dark Aero and Technozen already carry their own living scenery.
+                settings.extraLook in 1..4 || settings.extraLook in 7..12 -> ThemeObjectKind.NONE
+                settings.extraLook == 6 -> ThemeObjectKind.AURORA
                 else -> ThemeObjectKind.AERO
             },
         )

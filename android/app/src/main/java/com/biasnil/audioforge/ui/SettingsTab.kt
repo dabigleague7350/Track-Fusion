@@ -602,7 +602,7 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
     SettingsPanel("Effects") {
         SettingAnchor("appearance.neo_light") {
             SettingsSwitchRow(
-                label = "3D Glass",
+                label = "Atmospheric lighting",
                 checked = settings.neoLight,
                 onCheckedChange = { on -> store.update { it.copy(neoLight = on) } },
             )
@@ -613,14 +613,14 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
-                Text("LARP ray tracing quality", style = MaterialTheme.typography.titleSmall)
+                Text("Ray-traced lighting quality", style = MaterialTheme.typography.titleSmall)
                 SettingsSegments(
                     options = listOf("Low", "Balanced", "High", "Ultra"),
                     selected = settings.rayQuality.coerceIn(0, 3),
                     onSelect = { quality -> store.update { it.copy(rayQuality = quality.coerceIn(0, 3)) } },
                 )
                 Text(
-                    "Lightweight OpenGL ES 2.0 lighting; compatible with Android 10+.",
+                    "OpenGL ES 2.0 atmospheric lighting follows the selected day/night phase; compatible with Android 10+.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -645,7 +645,7 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
         val bubblesAvailable = lookIndex != 0 && !metro
         SettingAnchor("appearance.glass3d") {
             SettingsSwitchRow(
-                label = "3D glass (graphics)",
+                label = "3D bubble reflections",
                 checked = settings.glass3d,
                 onCheckedChange = { on -> store.update { it.copy(glass3d = on) } },
             )

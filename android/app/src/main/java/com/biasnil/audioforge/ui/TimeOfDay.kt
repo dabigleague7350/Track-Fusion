@@ -181,9 +181,9 @@ internal fun DrawScope.daylight(light: Boolean, amount: Float = 1f) {
     val spec = dayPhaseSpec(phase)
     val active = TimeOfDayState.dayCycleActive || TimeOfDayState.selectedMode > 0
     val strength = amount * when {
-        active -> if (spec.isNight) 0.56f else 0.44f
-        light -> 0.16f
-        else -> 0.22f
+        active -> if (spec.isNight) 0.36f else 0.30f
+        light -> 0.09f
+        else -> 0.11f
     }
     val w = size.width
     val h = size.height
@@ -215,16 +215,14 @@ internal fun DrawScope.daylight(light: Boolean, amount: Float = 1f) {
         blendMode = BlendMode.Screen,
     )
 
-    // No daytime sun or rays painted over scenes; night keeps its soft moon glow.
-    if (!spec.isNight) return
-
-    // Luminous celestial sun/moon halo anchored to this phase's real sky position.
+    // Day cycle gets a sunlit halo and rays; night phases use the same pass for moonlight.
     val origin = Offset(w * spec.sunX, h * spec.sunY)
     val haloR = w * (if (spec.moonAmount > 0.5f) 0.58f else 0.82f)
+    val haloAlpha = if (spec.isNight) 0.36f else 0.28f
     drawCircle(
         Brush.radialGradient(
-            0f to spec.sunColor.copy(alpha = if (spec.isNight) 0.36f else 0.42f),
-            0.22f to spec.rayColor.copy(alpha = 0.20f),
+            0f to spec.sunColor.copy(alpha = haloAlpha),
+            0.22f to spec.rayColor.copy(alpha = if (spec.isNight) 0.20f else 0.16f),
             0.65f to spec.skyHorizon.copy(alpha = 0.08f),
             1f to Color.Transparent,
             center = origin,
@@ -250,7 +248,7 @@ internal fun DrawScope.daylight(light: Boolean, amount: Float = 1f) {
         drawPath(
             shaft,
             Brush.radialGradient(
-                0f to spec.rayColor.copy(alpha = 0.15f * spec.rayStrength),
+                0f to spec.rayColor.copy(alpha = (if (spec.isNight) 0.15f else 0.11f) * spec.rayStrength),
                 0.55f to spec.sunColor.copy(alpha = 0.05f * spec.rayStrength),
                 1f to Color.Transparent,
                 center = origin,

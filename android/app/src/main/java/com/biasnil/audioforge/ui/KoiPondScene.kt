@@ -91,6 +91,7 @@ internal fun KoiPondBackground(
                 drawOval(Color(0xFFFFA9C8).copy(alpha = 0.9f), Offset(c.x - 5.dp.toPx(), c.y - 3.dp.toPx()), Size(10.dp.toPx(), 6.dp.toPx()))
             }
         }
+        daylight(light, 0.35f)
         if (showBubbles) drawBubbleField(AERO_BUBBLES, bubbleClock.value, animated)
         if (showTouchEffects) {
             BackdropTouch.version

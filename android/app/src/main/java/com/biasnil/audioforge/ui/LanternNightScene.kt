@@ -124,6 +124,7 @@ internal fun LanternNightBackground(
                 drawLine(Color(0xFFFFB347).copy(alpha = 0.55f * fade * (1f - p)), Offset(x - half, mirror + n * 5.dp.toPx()), Offset(x + half, mirror + n * 5.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
             }
         }
+        daylight(light, 0.35f)
         if (showBubbles) drawBubbleField(AERO_BUBBLES, bubbleClock.value, animated)
         if (showTouchEffects) {
             BackdropTouch.version

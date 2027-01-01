@@ -31,7 +31,7 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
- * The four extra Frutiger sub-looks, picked in Settings -> Appearance (AppSettings.extraLook):
+ * The original four Frutiger sub-looks, picked in Settings -> Appearance (AppSettings.extraLook):
  * 1 Frutiger Aurora, 2 Metro, 3 Dark Aero, 4 Technozen. Each is drawn here from the reference wallpapers
  * (no pictures): a layer that never changes and a layer that moves with a 60 second clock (the glass
  * bubbles on a 4 minute one), so nothing recomposes while it plays. Every cycle count is a whole number,

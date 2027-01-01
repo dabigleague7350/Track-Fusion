@@ -98,6 +98,7 @@ internal fun AntFarmBackground(
             val bend = sin(tau * t * 10f + i * 0.7f) * 4.dp.toPx()
             drawLine(grass, Offset(x, ground), Offset(x + bend, ground - (10 + i * 7 % 18).dp.toPx()), 3.dp.toPx(), StrokeCap.Round)
         }
+        daylight(light, 0.4f)
         if (tint != null) drawRect(tint.copy(alpha = 0.06f))
         if (showBubbles) drawBubbleField(AERO_BUBBLES, bubbleClock.value, animated)
         if (showTouchEffects) {

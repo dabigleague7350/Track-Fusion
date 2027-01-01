@@ -164,7 +164,7 @@ fun ThemeSettings() {
     // -----------------------------------------------------------------------------------------
     // Round 11: a theme of your own.
     //
-    // The swatches above pick one colour out of ten. These two blocks go further: six whole themes
+    // The swatches above pick one colour out of ten. These two blocks go further: fourteen whole themes
     // (accent + look + black/soft, in one tap) and a real colour wheel for anything else, so the app
     // can look like nothing else on the phone without editing a file.
     // -----------------------------------------------------------------------------------------
