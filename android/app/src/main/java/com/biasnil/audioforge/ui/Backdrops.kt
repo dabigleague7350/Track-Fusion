@@ -384,13 +384,14 @@ fun EcoBackground(
     if (listenToTouch) BackdropTouchTimer()
     val turbines = remember {
         listOf(
-            Turbine(0.23f, 0f, 0.18f, 7.4f, 0.12f),
-            Turbine(0.78f, 0f, 0.24f, 9.1f, 0.58f),
+            Turbine(0.18f, 0.665f, 0.20f, 1.0f, 0.0f),
+            Turbine(0.52f, 0.690f, 0.26f, 1.3f, 0.3f),
+            Turbine(0.82f, 0.700f, 0.17f, 0.8f, 0.6f),
         )
     }
     val leaves = remember {
         val random = Random(12)
-        List(6) {
+        List(9) {
             Leaf(
                 x = random.nextFloat(),
                 size = 9f + random.nextFloat() * 9f,
@@ -401,34 +402,19 @@ fun EcoBackground(
             )
         }
     }
-    val clouds = remember {
-        listOf(
-            Puff(0.10f, 52f, 0.08f, 0.32f),
-            Puff(0.18f, 44f, 0.40f, 0.26f),
-            Puff(0.24f, 38f, 0.72f, 0.22f),
-        )
+    val puffs = remember {
+        val random = Random(23)
+        List(3) { Puff(0.10f + random.nextFloat() * 0.30f, 70f + random.nextFloat() * 60f, random.nextFloat(), 0.20f + random.nextFloat() * 0.12f) }
     }
     val pollen = remember {
         val random = Random(77)
-        List(14) { Riser(random.nextFloat(), 1.8f + random.nextFloat() * 2.6f, 1 + random.nextInt(2), random.nextFloat()) }
+        List(18) { Riser(random.nextFloat(), 2f + random.nextFloat() * 3f, 1 + random.nextInt(2), random.nextFloat()) }
     }
-    val seeds = remember {
-        val random = Random(9)
-        List(7) { Riser(random.nextFloat(), 6f + random.nextFloat() * 6f, 1, random.nextFloat()) }
-    }
-    val blades = remember {
+    val daisies = remember {
         val random = Random(5)
-        val greens = listOf(Color(0x664BB552), Color(0x706FD163), Color(0x553A9F4B), Color(0x668CE07A))
-        List(52) { Blade(random.nextFloat(), 34f + random.nextFloat() * 52f, random.nextFloat(), greens[random.nextInt(greens.size)]) }
+        List(46) { Offset(random.nextFloat(), random.nextFloat()) }
     }
-    val frond = remember {
-        Path().apply {
-            moveTo(0f, 0f)
-            quadraticBezierTo(0.8f, -0.45f, 0f, -1f)
-            quadraticBezierTo(-0.8f, -0.45f, 0f, 0f)
-            close()
-        }
-    }
+    val bubbles = AERO_BUBBLES
     val unitLeaf = remember {
         Path().apply {
             moveTo(0f, -1f)
@@ -437,129 +423,131 @@ fun EcoBackground(
             close()
         }
     }
-    val shape = remember { Path() }
     val rayPath = remember { Path() }
+    val hillPath = remember { Path() }
+    val shape = remember { Path() }
     val animated = LocalBackdropAnimated.current
     val (clock, bubbleClock) = rememberSceneClocks("eco")
 
-    val phaseSpec = dayPhaseSpec()
-    val originalEco = ImageBitmap.imageResource(R.drawable.bg_eco)
+    // Layer 1, never redrawn: sky, sun, skyline, hills and daisies.
     Canvas(modifier.fillMaxSize().cachedLayer()) {
-        drawImage(originalEco, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
-        if (tint != null) drawRect(tint.copy(alpha = 0.08f))
-        if (!light && dimBackground) drawRect(Color(0xFF020F1C).copy(alpha = 0.12f))
+        val w = size.width
+        val h = size.height
+        val sky = if (light) {
+            listOf(Color(0xFF3A9BEF), Color(0xFF7CC6F7), Color(0xFFC5ECFA))
+        } else {
+            listOf(Color(0xFF0A2F66), Color(0xFF135A9E), Color(0xFF2E88B8))
+        }
+        drawRect(Brush.verticalGradient(0f to tintColour(sky[0], tint), 0.45f to tintColour(sky[1], tint), 0.70f to tintColour(sky[2], tint), 1f to tintColour(sky[2], tint)))
+        // The sun in the top right with rays and a lens flare.
+        val sun = Offset(w * 0.82f, h * 0.06f)
+        drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent), center = sun, radius = w * 1.0f))
+        val reach = h * 1.0f
+        listOf(95f to 0.09f, 112f to 0.06f, 130f to 0.08f, 148f to 0.05f, 165f to 0.07f).forEach { (deg, alpha) ->
+            val a0 = Math.toRadians((deg - 4.0))
+            val a1 = Math.toRadians((deg + 4.0))
+            rayPath.reset()
+            rayPath.moveTo(sun.x, sun.y)
+            rayPath.lineTo(sun.x + cos(a0).toFloat() * reach, sun.y + sin(a0).toFloat() * reach)
+            rayPath.lineTo(sun.x + cos(a1).toFloat() * reach, sun.y + sin(a1).toFloat() * reach)
+            rayPath.close()
+            drawPath(rayPath, Brush.radialGradient(listOf(Color.White.copy(alpha = alpha), Color.Transparent), center = sun, radius = reach))
+        }
+        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.95f), Color.Transparent), center = sun, radius = w * 0.18f), radius = w * 0.18f, center = sun)
+        val toCentre = Offset(w * 0.5f - sun.x, h * 0.40f - sun.y)
+        listOf(0.30f to 0.06f, 0.55f to 0.04f, 0.80f to 0.08f).forEach { (at, radius) ->
+            val c = Offset(sun.x + toCentre.x * at, sun.y + toCentre.y * at)
+            drawCircle(Color(0xFFD8F8FF).copy(alpha = 0.12f), radius = w * radius, center = c)
+            drawCircle(Color.White.copy(alpha = 0.20f), radius = w * radius, center = c, style = Stroke(1.5.dp.toPx()))
+        }
+        // A glass city on the horizon.
+        val buildings = Random(17)
+        val horizon = h * 0.67f
+        var bx = -w * 0.02f
+        while (bx < w) {
+            val bw = w * (0.03f + buildings.nextFloat() * 0.045f)
+            val bh = h * (0.05f + buildings.nextFloat() * 0.14f)
+            drawRect(
+                Brush.verticalGradient(
+                    listOf(Color(0xFFEAF8FF).copy(alpha = 0.55f), Color(0xFF9FD8F5).copy(alpha = 0.25f)),
+                    startY = horizon - bh,
+                    endY = horizon,
+                ),
+                topLeft = Offset(bx, horizon - bh),
+                size = Size(bw, bh),
+            )
+            drawRect(Color.White.copy(alpha = 0.40f), topLeft = Offset(bx, horizon - bh), size = Size(bw * 0.16f, bh))
+            bx += bw + w * 0.004f
+        }
+        // Three rolling hills of grass, far to near.
+        listOf(
+            Triple(0.66f, Color(0xFF8FDB5E), Color(0xFF58C23E)),
+            Triple(0.72f, Color(0xFF5FC83F), Color(0xFF34A133)),
+            Triple(0.82f, Color(0xFF3DB43A), Color(0xFF1F7F2C)),
+        ).forEachIndexed { index, (top, near, far) ->
+            hillPath.reset()
+            hillPath.moveTo(0f, h)
+            val steps = 28
+            for (i in 0..steps) {
+                val u = i.toFloat() / steps
+                hillPath.lineTo(w * u, h * top + sin(2.0 * PI * (u * 0.9 + index * 0.31)).toFloat() * h * 0.018f)
+            }
+            hillPath.lineTo(w, h)
+            hillPath.close()
+            drawPath(hillPath, Brush.verticalGradient(listOf(tintColour(near, tint), tintColour(far, tint)), startY = h * top, endY = h))
+        }
+        // Daisies in the near grass.
+        daisies.forEach { d ->
+            val c = Offset(d.x * w, h * (0.84f + d.y * 0.15f))
+            drawCircle(Color.White.copy(alpha = 0.85f), radius = 2.5.dp.toPx(), center = c)
+            drawCircle(Color(0xFFFFD54F), radius = 1.dp.toPx(), center = c)
+        }
     }
 
     // Layer 2: everything that moves.
-    Spacer(
-        Modifier.fillMaxSize().drawWithCache {
-            val w = size.width
-            val h = size.height
-            onDrawBehind {
-                val t = clock.value
-                val tb = bubbleClock.value
-        val sun = Offset(w * phaseSpec.sunX, h * phaseSpec.sunY)
-        // Soft phase-coloured sunlight or moonlight bloom + feathered beams.
-        if (light) {
-            val haloOuter = h * 0.52f
-            drawCircle(
-                Brush.radialGradient(
-                    0f to phaseSpec.sunColor.copy(alpha = 0.36f),
-                    0.18f to phaseSpec.rayColor.copy(alpha = 0.16f),
-                    0.50f to phaseSpec.mistColor.copy(alpha = 0.05f),
-                    1f to Color.Transparent,
-                    center = sun,
-                    radius = haloOuter,
-                ),
-                radius = haloOuter,
-                center = sun,
-            )
-            rotate(degrees = t * 24f, pivot = sun) {
-                for (k in 0 until 6) {
-                    val angle = (k * 60f) * (PI / 180f).toFloat()
-                    val end = Offset(sun.x + cos(angle) * h * 0.58f, sun.y + sin(angle) * h * 0.58f)
-                    drawLine(
-                        brush = Brush.linearGradient(
-                            0f to phaseSpec.rayColor.copy(alpha = 0.09f),
-                            0.45f to phaseSpec.sunColor.copy(alpha = 0.04f),
-                            1f to Color.Transparent,
-                            start = sun,
-                            end = end,
-                        ),
-                        start = sun,
-                        end = end,
-                        strokeWidth = 34.dp.toPx(),
-                        cap = StrokeCap.Round,
-                    )
-                }
-            }
-        }
-        // Layered, elongated cloud banks: broad soft bases with offset cumulus crowns and a
-        // gently shaded underside. This avoids the old three-perfect-circles / cartoon-puff look.
-        clouds.forEach { cloud ->
+    Canvas(Modifier.fillMaxSize()) {
+        val t = if (animated) clock.value else 0.3f
+        val tb = if (animated) bubbleClock.value else 0.2f
+        val w = size.width
+        val h = size.height
+        // Clouds drifting across.
+        puffs.forEach { cloud ->
             val r = cloud.size.dp.toPx()
-            val span = w + r * 8f
-            val x = ((cloud.phase + t * 0.22f) % 1f) * span - r * 4f
+            val x = ((cloud.phase + t) % 1f) * (w + 2f * r) - r
             val y = cloud.y * h
-            val softAlpha = cloud.alpha * 0.62f
-            val cloudWhite = if (light) Color(0xFFFFFEFA) else Color(0xFFE6F2FF)
-            val cloudShade = if (light) Color(0xFFB8D0D4) else Color(0xFF7892B4)
-            drawOval(
-                brush = Brush.verticalGradient(
-                    0f to cloudWhite.copy(alpha = softAlpha * 0.64f),
-                    0.58f to cloudWhite.copy(alpha = softAlpha * 0.82f),
-                    1f to cloudShade.copy(alpha = softAlpha * 0.42f),
-                ),
-                topLeft = Offset(x - r * 2.45f, y - r * 0.16f),
-                size = Size(r * 4.9f, r * 0.78f),
-            )
-            val crowns = listOf(
-                Triple(-1.55f, 0.04f, 0.92f),
-                Triple(-0.72f, -0.34f, 1.14f),
-                Triple(0.08f, -0.45f, 1.34f),
-                Triple(0.91f, -0.25f, 1.02f),
-                Triple(1.63f, 0.02f, 0.72f),
-            )
-            crowns.forEachIndexed { puffIndex, (dx, dy, scale) ->
-                val pr = r * scale
-                val center = Offset(x + dx * r, y + dy * r)
-                val opacity = softAlpha * (0.82f - puffIndex * 0.055f)
-                drawOval(
-                    brush = Brush.radialGradient(
-                        0f to cloudWhite.copy(alpha = opacity),
-                        0.62f to cloudWhite.copy(alpha = opacity * 0.74f),
-                        1f to Color.Transparent,
-                        center = center,
-                        radius = pr * 1.42f,
-                    ),
-                    topLeft = Offset(center.x - pr * 1.14f, center.y - pr * 0.62f),
-                    size = Size(pr * 2.28f, pr * 1.24f),
+            listOf(Offset(x - r * 0.7f, y + r * 0.1f) to 0.75f, Offset(x, y) to 1f, Offset(x + r * 0.8f, y + r * 0.15f) to 0.7f).forEach { (c, scale) ->
+                drawCircle(
+                    Brush.radialGradient(listOf(Color.White.copy(alpha = cloud.alpha), Color.Transparent), center = c, radius = r * scale),
+                    radius = r * scale,
+                    center = c,
                 )
             }
         }
-        // Turbines stand on the far ridge: tapered towers, nacelles, curved aerofoil blades.
-        turbines.forEach { m ->
-            val x = m.x * w
-            val base = (ecoHill(0, m.x) + 0.075f) * h
-            val len = m.height * h
-            val hub = Offset(x, base - len)
-            val d = 1.dp.toPx() * (m.height / 0.2f)
+        // Wind turbines turning.
+        turbines.forEach { turbine ->
+            val baseX = turbine.x * w
+            val baseY = turbine.ground * h
+            val height = turbine.height * h
+            val hub = Offset(baseX, baseY - height)
             shape.reset()
-            shape.moveTo(x - 3.5f * d, base); shape.lineTo(x - 1.5f * d, hub.y)
-            shape.lineTo(x + 1.5f * d, hub.y); shape.lineTo(x + 3.5f * d, base); shape.close()
-            drawPath(shape, Color(0xFFE9EEF2))
-            drawLine(Color(0xFFAEBFCA), Offset(x - 2f * d, base), Offset(x - 0.8f * d, hub.y), 1.6f * d)
-            drawLine(Color(0xFFD3DEE5), hub, Offset(x + 9f * d, hub.y), 7f * d, StrokeCap.Round)
-            val blade = len * 0.52f
-            for (k in 0 until 3) rotate((t * m.speed + m.phase) * 360f + k * 120f, hub) {
-                shape.reset()
-                shape.moveTo(x - 1.5f * d, hub.y)
-                shape.cubicTo(x - 5f * d, hub.y - blade * 0.22f, x - 2f * d, hub.y - blade * 0.7f, x, hub.y - blade)
-                shape.quadraticBezierTo(x + 1.5f * d, hub.y - blade * 0.4f, x + 1.5f * d, hub.y)
-                shape.close()
-                drawPath(shape, Color(0xFFF7FAFC))
+            shape.moveTo(baseX - 3.dp.toPx(), baseY)
+            shape.lineTo(baseX + 3.dp.toPx(), baseY)
+            shape.lineTo(baseX + 1.5.dp.toPx(), hub.y)
+            shape.lineTo(baseX - 1.5.dp.toPx(), hub.y)
+            shape.close()
+            drawPath(shape, Color.White.copy(alpha = 0.95f))
+            val blade = height * 0.55f
+            for (k in 0 until 3) {
+                val angle = 2.0 * PI * (t * 6f * turbine.speed + turbine.phase + k / 3.0)
+                drawLine(
+                    Color.White.copy(alpha = 0.95f),
+                    hub,
+                    Offset(hub.x + cos(angle).toFloat() * blade, hub.y + sin(angle).toFloat() * blade),
+                    strokeWidth = 3.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
             }
-            drawCircle(Color(0xFFC9D5DD), 3.5f * d, hub)
+            drawCircle(Color(0xFFE6F2F7), radius = 4.dp.toPx(), center = hub)
         }
         // Leaves drifting down, turning as they fall.
         leaves.forEach { leaf ->
@@ -568,15 +556,15 @@ fun EcoBackground(
             val cy = h * fall
             val s = leaf.size.dp.toPx()
             translate(cx, cy) {
-                rotate(degrees = (t * 360f * leaf.spin.toInt() + leaf.phase * 360f), pivot = Offset.Zero) {
+                rotate(degrees = (t * 360f * leaf.spin + leaf.phase * 360f), pivot = Offset.Zero) {
                     scale(s * 0.5f, s, pivot = Offset.Zero) {
-                        drawPath(unitLeaf, Brush.verticalGradient(listOf(lerp(leaf.green, Color.White, 0.40f), leaf.green, lerp(leaf.green, Color.Black, 0.35f)), startY = -1f, endY = 1f), alpha = 0.95f)
+                        drawPath(unitLeaf, leaf.green.copy(alpha = 0.92f))
                     }
                     drawLine(Color(0xFFE9FFD0).copy(alpha = 0.7f), Offset(0f, -s), Offset(0f, s), strokeWidth = 1.dp.toPx())
                 }
             }
         }
-        // Pollen glowing in the sunlight, and dandelion seeds drifting sideways with their tiny parasols.
+        // Pollen glowing in the sunlight.
         pollen.forEach { p ->
             val rise = 1f - ((t * p.cycles + p.phase) % 1f)
             val c = Offset(w * (p.x + sin(2.0 * PI * (t * 3 + p.phase)).toFloat() * 0.02f), h * rise)
@@ -584,98 +572,14 @@ fun EcoBackground(
             drawCircle(Color(0xFFFFF6B0).copy(alpha = 0.16f), radius = r * 3f, center = c)
             drawCircle(Color.White.copy(alpha = 0.7f), radius = r * 0.7f, center = c)
         }
-        seeds.forEach { sd ->
-            val u = (t * 2f * sd.cycles + sd.phase) % 1f
-            val c = Offset(w * (u * 1.2f - 0.1f), h * (0.45f + sd.x * 0.3f) + sin(2.0 * PI * (u * 3 + sd.phase)).toFloat() * 14.dp.toPx())
-            val r = sd.size.dp.toPx()
-            val a = sin(PI * u).toFloat()
-            drawLine(Color.White.copy(alpha = 0.8f * a), c, Offset(c.x - r * 0.4f, c.y + r), strokeWidth = 1.dp.toPx())
-            for (k in -2..2) {
-                drawLine(Color.White.copy(alpha = 0.75f * a), c, Offset(c.x + k * r * 0.35f, c.y - r * 0.55f), strokeWidth = 0.8.dp.toPx(), cap = StrokeCap.Round)
-            }
-        }
-        // Grass in the foreground, leaning one way and the other in the wind.
-        blades.forEach { b ->
-            val baseX = b.x * w
-            val baseY = ecoHill(2, b.x) * h + 6.dp.toPx()
-            val len = b.length.dp.toPx()
-            val lean = (0.35f * sin(2.0 * PI * (t * 20f + b.phase)).toFloat() + 0.18f) * len * 0.5f
-            val d = 1.8.dp.toPx()
-            shape.reset()
-            shape.moveTo(baseX - d, baseY)
-            shape.quadraticBezierTo(baseX - d * 0.5f, baseY - len * 0.65f, baseX + lean, baseY - len)
-            shape.quadraticBezierTo(baseX + d, baseY - len * 0.55f, baseX + d, baseY)
-            shape.close()
-            drawPath(shape, b.colour)
-        }
-        // Big fern leaves from the two bottom corners, swaying a little.
-        for (corner in 0 until 2) {
-            val cx = if (corner == 0) -6.dp.toPx() else w + 6.dp.toPx()
-            val dir = if (corner == 0) 1f else -1f
-            for (k in 0 until 5) {
-                val sway = 4f * sin(2.0 * PI * (t * 10f + k * 0.13f + corner * 0.4f)).toFloat()
-                val deg = dir * (18f + k * 17f) + sway
-                val colour = lerp(Color(0xFF2E8B3E), Color(0xFF6CCB52), k / 5f)
-                translate(cx, h + 4.dp.toPx()) {
-                    rotate(degrees = deg, pivot = Offset.Zero) {
-                        val len = (120f + k * 14f).dp.toPx()
-                        drawLine(colour, Offset.Zero, Offset(0f, -len), 2.dp.toPx())
-                        for (q in 1..10) {
-                            val f = q / 11f
-                            val leaf = 20.dp.toPx() * (1f - f * 0.65f)
-                            for (side in intArrayOf(-1, 1)) translate(0f, -len * f) {
-                                rotate(side * 55f, Offset.Zero) {
-                                    translate(0f, -leaf) { scale(leaf * 0.32f, leaf, Offset.Zero) { drawPath(unitLeaf, colour) } }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
         ecoVisitors(t)
         ecoRare(t)
-        if (!light) {
-            nightfall(t, Offset(size.width * 0.82f, size.height * 0.048f), true, Color(0xFFFFE27A), 0.74f, 0.97f)
-            // Warm scattered lit building windows along the dark city skyline silhouette.
-            val winColumns = listOf(0.06f, 0.14f, 0.22f, 0.30f, 0.38f, 0.48f, 0.58f, 0.68f, 0.77f, 0.87f, 0.94f)
-            winColumns.forEachIndexed { bi, bx ->
-                val towerTop = 0.48f + ((bi * 37) % 11) * 0.012f
-                val rows = 4 + (bi * 13) % 5
-                for (r in 0 until rows) {
-                    for (c in 0 until 2) {
-                        val litSeed = (bi * 17 + r * 31 + c * 11) % 7
-                        if (litSeed <= 3) {
-                            val wx = (bx + (c - 0.5f) * 0.018f) * size.width
-                            val wy = (towerTop + r * 0.018f) * size.height
-                            val shimmer = 0.72f + 0.28f * sin(2.0 * PI * (t * (0.4f + litSeed * 0.1f) + bi * 0.17f)).toFloat()
-                            val winCol = if ((bi + r) % 4 == 0) Color(0xFFCDE9FF) else Color(0xFFFFDC88)
-                            drawCircle(winCol.copy(alpha = 0.16f * shimmer), 5.dp.toPx(), Offset(wx, wy))
-                            drawRect(
-                                color = winCol.copy(alpha = 0.78f * shimmer),
-                                topLeft = Offset(wx - 1.6.dp.toPx(), wy - 2.1.dp.toPx()),
-                                size = androidx.compose.ui.geometry.Size(3.2.dp.toPx(), 4.2.dp.toPx()),
-                            )
-                        }
-                    }
-                }
-            }
-            // Red aircraft-warning lamps blink on the turbines.
-            turbines.forEach { m ->
-                val hub = Offset(m.x * size.width, (ecoHill(0, m.x) + 0.075f - m.height) * size.height)
-                val blink = if ((t * 40f + m.phase) % 1f < 0.5f) 1f else 0.15f
-                drawCircle(Color(0xFFFF3B30).copy(alpha = 0.3f * blink), 8.dp.toPx(), hub)
-                drawCircle(Color(0xFFFF6A5F).copy(alpha = blink), 2.5.dp.toPx(), hub)
-            }
-        }
         daylight(light)
         drawRect(veil)
-        if (showBubbles) drawBubbleField(AERO_BUBBLES, tb, animated)
+        if (showBubbles) drawBubbleField(bubbles, tb, animated)
         if (showTouchEffects) {
             BackdropTouch.version
             drawBackdropTouchEffect()
         }
-            }
-        },
-    )
+    }
 }

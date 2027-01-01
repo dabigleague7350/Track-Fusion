@@ -96,16 +96,15 @@ internal fun DrawScope.nightfall(t: Float, moon: Offset?, stars: Boolean, glow: 
 internal fun DrawScope.daySky(t: Float) {
     val w = size.width
     val h = size.height
-    val sun = Offset(w * 0.78f, h * 0.14f)
-    drawCircle(Brush.radialGradient(listOf(Color(0xAAFFF0B0), Color(0x33FFF0B0), Color.Transparent), center = sun, radius = w * 0.48f), w * 0.48f, sun)
-    drawCircle(Color(0xFFFFF6CC), 22.dp.toPx(), sun)
-    val cloud = Path()
+    // Soft, feathered clouds rather than hard-edged cartoon puffs.
     for (i in 0 until 4) {
-        val x = ((i * 0.29f + t * (1 + i % 2)) % 1f) * w * 1.5f - w * 0.25f
+        val r = (46 + i * 8).dp.toPx()
+        val x = ((i * 0.29f + t * (1 + i % 2)) % 1f) * (w + r * 4f) - r * 2f
         val y = h * (0.20f + i * 0.085f)
-        val r = (24 + i * 5).dp.toPx()
-        cloud.reset()
-        for (k in -2..2) cloud.addOval(Rect(Offset(x + k * r * 0.85f, y + abs(k) * r * 0.2f), r * (1f - 0.18f * abs(k))))
-        drawPath(cloud, Color.White.copy(alpha = 0.65f))
+        for (k in -2..2) {
+            val c = Offset(x + k * r * 0.6f, y + abs(k) * r * 0.12f)
+            val pr = r * (1f - 0.2f * abs(k))
+            drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.5f), Color.Transparent), center = c, radius = pr), pr, c)
+        }
     }
 }

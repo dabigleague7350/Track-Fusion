@@ -57,6 +57,9 @@ fun CoverThemed(content: @Composable () -> Unit) {
         extra == 6 -> CosmosAccent
         extra == 8 -> Color(0xFFFF7A45)
         extra == 9 -> Color(0xFFFFA23A)
+        extra == 10 -> Color(0xFF7FB2FF)
+        extra == 11 -> Color(0xFFE8A33D)
+        extra == 12 -> Color(0xFF2FAE8F)
         settings.frutigerAero -> AeroAccent
         else -> null
     }

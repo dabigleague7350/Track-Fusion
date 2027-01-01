@@ -397,11 +397,8 @@ fun FrutigerAeroBackground(
         List(9) { Bokeh(random.nextFloat(), random.nextFloat(), 16f + random.nextFloat() * 30f, 1 + random.nextInt(3), random.nextFloat()) }
     }
     val clouds = remember {
-        listOf(
-            Cloud(0.11f, 54f, 0.10f, 0.34f),
-            Cloud(0.19f, 46f, 0.46f, 0.28f),
-            Cloud(0.25f, 40f, 0.80f, 0.24f),
-        )
+        val random = Random(23)
+        List(3) { Cloud(0.05f + random.nextFloat() * 0.6f, 60f + random.nextFloat() * 70f, random.nextFloat(), 0.08f + random.nextFloat() * 0.08f) }
     }
     val ribbons = remember {
         listOf(
@@ -411,16 +408,97 @@ fun FrutigerAeroBackground(
         )
     }
     val ribbonPath = remember { Path() }
+    val rayPath = remember { Path() }
+    val hillPath = remember { Path() }
     val animated = LocalBackdropAnimated.current
     val (clock, bubbleClock) = rememberSceneClocks("aero")
 
-    val originalAero = ImageBitmap.imageResource(R.drawable.bg_aero)
+    // Layer 1, never redrawn: sky, sun, light rays, lens flare and the glowing green hills.
     Canvas(modifier.fillMaxSize().cachedLayer()) {
-        drawImage(originalAero, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
-        if (tint != null) drawRect(tint.copy(alpha = 0.10f))
-        if (!light && dimBackground) drawRect(Color(0xFF03122A).copy(alpha = 0.18f))
+        val w = size.width
+        val h = size.height
+        // The sky takes on part of the chosen colour, so the Colours settings are visible in the glass looks too.
+        fun tinted(c: Color): Color = if (tint == null) c else androidx.compose.ui.graphics.lerp(c, tint, 0.42f)
+        val sky = if (light) {
+            arrayOf(0f to Color(0xFF3F96E6), 0.4f to Color(0xFF6CC4F4), 0.75f to Color(0xFFA9E7F4), 1f to Color(0xFFB8EBCF))
+        } else {
+            arrayOf(0f to Color(0xFF071F45), 0.4f to Color(0xFF0B4778), 0.75f to Color(0xFF0B6E80), 1f to Color(0xFF127A78))
+        }
+        drawRect(Brush.verticalGradient(*sky.map { it.first to tinted(it.second) }.toTypedArray()))
+        // Sun glow.
+        val sun = Offset(w * 0.2f, h * 0.05f)
+        drawRect(
+            Brush.radialGradient(
+                listOf(Color(0xFF7FD6FF).copy(alpha = 0.34f), Color.Transparent),
+                center = sun,
+                radius = w * 1.0f,
+            )
+        )
+        // Light rays fanning out from the sun.
+        val reach = h * 1.1f
+        listOf(12f to 0.07f, 28f to 0.05f, 44f to 0.06f, 60f to 0.04f, 76f to 0.05f).forEach { (deg, alpha) ->
+            val a0 = Math.toRadians((deg - 4.0))
+            val a1 = Math.toRadians((deg + 4.0))
+            rayPath.reset()
+            rayPath.moveTo(sun.x, sun.y)
+            rayPath.lineTo(sun.x + cos(a0).toFloat() * reach, sun.y + sin(a0).toFloat() * reach)
+            rayPath.lineTo(sun.x + cos(a1).toFloat() * reach, sun.y + sin(a1).toFloat() * reach)
+            rayPath.close()
+            drawPath(
+                rayPath,
+                Brush.radialGradient(listOf(Color.White.copy(alpha = alpha), Color.Transparent), center = sun, radius = reach),
+            )
+        }
+        // The sun's bright core and a lens flare: soft rings on the line towards the middle of the screen.
+        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.85f), Color.Transparent), center = sun, radius = w * 0.16f), radius = w * 0.16f, center = sun)
+        val toCentre = Offset(w * 0.5f - sun.x, h * 0.45f - sun.y)
+        listOf(0.30f to 0.07f, 0.52f to 0.045f, 0.78f to 0.09f).forEach { (at, radius) ->
+            val c = Offset(sun.x + toCentre.x * at, sun.y + toCentre.y * at)
+            val r = w * radius
+            drawCircle(Color(0xFFBDF1FF).copy(alpha = 0.10f), radius = r, center = c)
+            drawCircle(Color.White.copy(alpha = 0.18f), radius = r, center = c, style = Stroke(1.5.dp.toPx()))
+        }
+        // Windows 7's burst of light rising from the bottom left, under the hills (the mix of the two looks).
+        val burstOrigin = Offset(w * 0.18f, h * 1.02f)
+        drawRect(
+            Brush.radialGradient(
+                listOf(Color(0xFFB9F4FF).copy(alpha = 0.30f), Color(0xFF3FC6F5).copy(alpha = 0.10f), Color.Transparent),
+                center = burstOrigin,
+                radius = h * 0.8f,
+            )
+        )
+        val burstReach = h * 1.3f
+        listOf(-150f to 0.05f, -122f to 0.04f, -98f to 0.06f, -72f to 0.04f, -46f to 0.05f).forEach { (deg, alpha) ->
+            val a0 = Math.toRadians((deg - 5.0))
+            val a1 = Math.toRadians((deg + 5.0))
+            rayPath.reset()
+            rayPath.moveTo(burstOrigin.x, burstOrigin.y)
+            rayPath.lineTo(burstOrigin.x + cos(a0).toFloat() * burstReach, burstOrigin.y + sin(a0).toFloat() * burstReach)
+            rayPath.lineTo(burstOrigin.x + cos(a1).toFloat() * burstReach, burstOrigin.y + sin(a1).toFloat() * burstReach)
+            rayPath.close()
+            drawPath(rayPath, Brush.radialGradient(listOf(Color.White.copy(alpha = alpha), Color.Transparent), center = burstOrigin, radius = burstReach))
+        }
+        // Rolling hills glowing green at the bottom: the grass of the classic Aero wallpapers.
+        listOf(
+            Triple(0.86f, Color(0xFF38C46B), 0.34f),
+            Triple(0.92f, Color(0xFF8AE04C), 0.30f),
+        ).forEachIndexed { index, (top, grass, alpha) ->
+            hillPath.reset()
+            hillPath.moveTo(0f, h)
+            val steps = 24
+            for (i in 0..steps) {
+                val u = i.toFloat() / steps
+                val y = h * top + sin(2.0 * PI * (u * 1.1 + index * 0.37)).toFloat() * h * 0.022f
+                hillPath.lineTo(w * u, y)
+            }
+            hillPath.lineTo(w, h)
+            hillPath.close()
+            drawPath(
+                hillPath,
+                Brush.verticalGradient(listOf(grass.copy(alpha = alpha), grass.copy(alpha = 0.04f)), startY = h * top - h * 0.03f, endY = h),
+            )
+        }
     }
-
 
     // Layer 2: everything that moves.
     Spacer(
@@ -452,26 +530,18 @@ fun FrutigerAeroBackground(
                 val t = clock.value
                 val tb = bubbleClock.value
                 clouds.forEach { cloud ->
-                    val r = cloud.size.dp.toPx()
-                    val span = w + r * 5.2f
-                    val x = ((cloud.phase + t * 0.6f) % 1f) * span - r * 2.6f
-                    val y = cloud.y * h
-                    val puffs = arrayOf(
-                        Triple(x - r * 1.1f, y + r * 0.16f, r * 0.62f),
-                        Triple(x - r * 0.45f, y - r * 0.10f, r * 0.78f),
-                        Triple(x + r * 0.25f, y - r * 0.20f, r * 0.90f),
-                        Triple(x + r * 0.95f, y + r * 0.04f, r * 0.70f),
-                        Triple(x + r * 1.45f, y + r * 0.22f, r * 0.52f),
-                    )
-                    puffs.forEach { (px, py, pr) ->
-                        translate(px, py) {
-                            scale(pr, pr * 0.68f, pivot = Offset.Zero) {
-                                drawCircle(unitCloudBrush, radius = 1f, center = Offset.Zero, alpha = cloud.alpha)
-                            }
-                        }
-                    }
-                }
-                ribbons.forEachIndexed { index, ribbon ->
+            val r = cloud.size.dp.toPx()
+            val x = ((cloud.phase + t) % 1f) * (w + 2f * r) - r
+            val y = cloud.y * h
+            listOf(Offset(x - r * 0.7f, y + r * 0.1f) to 0.75f, Offset(x, y) to 1f, Offset(x + r * 0.8f, y + r * 0.15f) to 0.7f).forEach { (c, scale) ->
+                drawCircle(
+                    Brush.radialGradient(listOf(Color.White.copy(alpha = cloud.alpha), Color.Transparent), center = c, radius = r * scale),
+                    radius = r * scale,
+                    center = c,
+                )
+            }
+        }
+        ribbons.forEachIndexed { index, ribbon ->
                     ribbonPath.reset()
                     val steps = 28
                     val topY = ribbon.y * h
@@ -512,7 +582,6 @@ fun FrutigerAeroBackground(
                     ribbonPath.quadraticBezierTo(x + span * 0.5f, y - span * 0.35f - lift * 0.4f, x + span, y - lift)
                     drawPath(ribbonPath, Color(0xCC1D4F7A), style = thinStroke)
                 }
-                if (!light) nightfall(t, Offset(size.width * 0.2f, size.height * 0.064f), true, Color(0xFFFFE27A), 0.74f, 0.97f)
                 aeroVisitors(t, light)
         aeroRare(t, light)
                 daylight(light)
@@ -525,8 +594,8 @@ fun FrutigerAeroBackground(
                 sparks.forEach { s ->
                     val twinkle = 0.5f + 0.5f * sin(2.0 * PI * (t * s.cycles + s.phase)).toFloat()
                     val alpha = twinkle * twinkle * 0.9f
-                    val r = s.size.dp.toPx() * 0.55f
-                    val c = Offset(s.x * w, (0.86f + s.y * 0.13f) * h)
+                    val r = s.size.dp.toPx()
+                    val c = Offset(s.x * w, s.y * h)
                     drawCircle(Color.White.copy(alpha = alpha), radius = r * 0.45f, center = c)
                     drawLine(Color.White.copy(alpha = alpha * 0.8f), Offset(c.x - r, c.y), Offset(c.x + r, c.y), strokeWidth = oneDp)
                     drawLine(Color.White.copy(alpha = alpha * 0.8f), Offset(c.x, c.y - r), Offset(c.x, c.y + r), strokeWidth = oneDp)

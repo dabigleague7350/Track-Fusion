@@ -233,8 +233,6 @@ data class AppSettings(
     val neoLightPercent: Int = 60,
     /** How many rays, reflections and flare ghosts are traced: 0 Low, 1 Medium, 2 High, 3 Ultra. */
     val rayQuality: Int = 1,
-    /** Graphics option: glossy 3D glass on bubbles and cards; off paints them flat. */
-    val glass3d: Boolean = false,
     /** Song rows: 0 compact, 1 comfortable, 2 large. */
     val rowSize: Int = 1,
     /** Album pages: the song's number in front of each row. */
@@ -459,7 +457,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
                 frutigerAero = root.optBoolean("frutigerAero", true) ||
                     root.optBoolean("windows7Look", false) || root.optBoolean("aeroSeven", false),
                 aquaLook = root.optBoolean("aquaLook", false),
-                extraLook = when (val saved = root.optInt("extraLook", 0)) { 5 -> 1; in 0..4, 6, 7, 8, 9 -> saved; else -> 0 }, // Neo (5) is gone: fall back to Aurora
+                extraLook = when (val saved = root.optInt("extraLook", 0)) { 5 -> 1; in 0..4, 6, 7, 8, 9, 10, 11, 12 -> saved; else -> 0 }, // Neo (5) is gone: fall back to Aurora
                 ecoLook = root.optBoolean("ecoLook", false),
                 bubblesPopped = root.optInt("bubblesPopped", 0).coerceAtLeast(0),
                 goldenBubbles = root.optInt("goldenBubbles", 0).coerceAtLeast(0),
@@ -504,7 +502,6 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
                 neoLight = root.optBoolean("neoLight", true),
                 neoLightPercent = root.optInt("neoLightPercent", 60).coerceIn(0, 100),
                 rayQuality = root.optInt("rayQuality", 1).coerceIn(0, 3),
-                glass3d = root.optBoolean("glass3d", false),
                 rowSize = root.optInt("rowSize", 1).coerceIn(0, 2),
                 showTrackNumbers = root.optBoolean("showTrackNumbers", true),
                 stripTrackNumbers = root.optBoolean("stripTrackNumbers", true),
@@ -661,7 +658,6 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
             .put("neoLight", settings.neoLight)
             .put("neoLightPercent", settings.neoLightPercent)
             .put("rayQuality", settings.rayQuality)
-            .put("glass3d", settings.glass3d)
             .put("rowSize", settings.rowSize)
             .put("showTrackNumbers", settings.showTrackNumbers)
             .put("stripTrackNumbers", settings.stripTrackNumbers)

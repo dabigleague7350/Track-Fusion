@@ -197,6 +197,9 @@ internal fun FirstRunSetupWizard(
         draft.frutigerAero && draft.extraLook == 7 -> Color(0xFFFF3D9A) // Synthwave
         draft.frutigerAero && draft.extraLook == 8 -> Color(0xFFFF7A45) // Koi Pond
         draft.frutigerAero && draft.extraLook == 9 -> Color(0xFFFFA23A) // Lanterns
+        draft.frutigerAero && draft.extraLook == 10 -> Color(0xFF7FB2FF) // Snow Cabin
+        draft.frutigerAero && draft.extraLook == 11 -> Color(0xFFE8A33D) // Ant Farm
+        draft.frutigerAero && draft.extraLook == 12 -> Color(0xFF2FAE8F) // Microscope
         draft.frutigerAero -> Color(0xFF5FD9F0)                         // Aero
         else -> accent
     }

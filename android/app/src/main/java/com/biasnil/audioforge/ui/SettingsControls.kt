@@ -57,8 +57,27 @@ internal val LocalInSettingsPanel = staticCompositionLocalOf { false }
  * (flowers, rings, bubbles) stops competing with the words.
  */
 @Composable
-internal fun settingsSurface(): Modifier =
-    Modifier.padding(horizontal = 12.dp, vertical = 5.dp).crystalCard(RoundedCornerShape(22.dp))
+internal fun settingsSurface(): Modifier {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val shape = RoundedCornerShape(22.dp)
+    val glassFill = Brush.verticalGradient(
+        listOf(
+            Color.White.copy(alpha = if (dark) 0.10f else 0.28f),
+            Color.White.copy(alpha = if (dark) 0.035f else 0.12f),
+        ),
+    )
+    val glassRim = Brush.linearGradient(
+        0f to Color.White.copy(alpha = if (dark) 0.34f else 0.62f),
+        0.52f to Color.White.copy(alpha = if (dark) 0.10f else 0.24f),
+        1f to Color.White.copy(alpha = if (dark) 0.22f else 0.44f),
+    )
+    return Modifier
+        .padding(horizontal = 12.dp, vertical = 5.dp)
+        .clip(shape)
+        .background(glassFill)
+        .crystalReflection(22.dp, if (dark) 0.58f else 0.42f)
+        .border(0.9.dp, glassRim, shape)
+}
 
 /** A faint white wash on dark looks instead of a black slab; light looks keep their pale card. */
 private fun panelFill(surface: androidx.compose.ui.graphics.Color) =
@@ -70,7 +89,13 @@ private fun panelFill(surface: androidx.compose.ui.graphics.Color) =
 internal fun SettingsPanel(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().then(settingsSurface()).padding(vertical = 6.dp)) {
         if (title != null) {
-            SectionHeader(title)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
+            )
         }
         CompositionLocalProvider(LocalInSettingsPanel provides true) { content() }
     }
@@ -87,7 +112,20 @@ internal fun SettingsRowDivider() {
 
 /** A heading that sits on the scenery, on its own small pill so it can be read. */
 @Composable
-internal fun SettingsGroupLabel(text: String) = SectionHeader(text)
+internal fun SettingsGroupLabel(text: String) {
+    val scheme = MaterialTheme.colorScheme
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = scheme.onSurface,
+        maxLines = 1,
+        modifier = Modifier
+            .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 3.dp)
+            .clip(RoundedCornerShape(50))
+            .background(panelFill(scheme.surface))
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+    )
+}
 
 /** Switches that stay readable when off or unavailable (no more black pills). */
 @Composable
@@ -128,7 +166,7 @@ internal fun SettingsSegments(
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .clip(pill)
-            .background(scheme.surfaceVariant.copy(alpha = 0.40f))
+            .background(scheme.surfaceVariant.copy(alpha = 0.94f))
             .selectableGroup()
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -182,6 +220,9 @@ private enum class LookTile(val label: String, val look: Int, val extra: Int) {
     Synthwave("Synthwave", 1, 7),
     KoiPond("Koi Pond", 1, 8),
     LanternNight("Lanterns", 1, 9),
+    SnowCabin("Snow Cabin", 1, 10),
+    AntFarm("Ant Farm", 1, 11),
+    Microscope("Microscope", 1, 12),
 }
 
 /** Every look at once, each with a small picture of its scenery. Nothing scrolls out of sight. */
@@ -294,6 +335,23 @@ private fun DrawScope.drawLook(tile: LookTile) {
             drawCircle(Color(0xFFFFF1C9), w * 0.11f, Offset(w * 0.76f, h * 0.22f))
             drawOval(Color(0xFFFFA23A), Offset(w * 0.22f, h * 0.30f), Size(w * 0.24f, h * 0.30f))
             drawOval(Color(0xFFFFC96B), Offset(w * 0.56f, h * 0.56f), Size(w * 0.15f, h * 0.19f))
+        }
+        LookTile.SnowCabin -> {
+            sky(0xFF102046, 0xFF3A3F72)
+            drawOval(Color(0xFFDCE6F8), Offset(-w * 0.2f, h * 0.68f), Size(w * 1.4f, h * 0.6f))
+            drawRect(Color(0xFF6B4334), Offset(w * 0.34f, h * 0.48f), Size(w * 0.34f, h * 0.26f))
+            drawRect(Color(0xFFFFD77E), Offset(w * 0.42f, h * 0.55f), Size(w * 0.10f, h * 0.11f))
+        }
+        LookTile.AntFarm -> {
+            sky(0xFF8A5E3C, 0xFF170D08)
+            drawLine(Color(0xFF0B0503), Offset(w * 0.5f, h * 0.10f), Offset(w * 0.5f, h * 0.55f), w * 0.14f)
+            drawOval(Color(0xFF0B0503), Offset(w * 0.18f, h * 0.48f), Size(w * 0.64f, h * 0.30f))
+            drawOval(Color(0xFFE0844A), Offset(w * 0.34f, h * 0.58f), Size(w * 0.32f, h * 0.10f))
+        }
+        LookTile.Microscope -> {
+            sky(0xFF0A322E, 0xFF020B10)
+            drawCircle(Color(0xFF2FAE8F), w * 0.30f, Offset(w * 0.5f, h * 0.5f), style = Stroke(w * 0.05f))
+            drawOval(Color(0xFFE0558F), Offset(w * 0.30f, h * 0.40f), Size(w * 0.40f, h * 0.18f))
         }
         LookTile.Aurora -> {
             sky(0xFF081029, 0xFF1A2E4D)

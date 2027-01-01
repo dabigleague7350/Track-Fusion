@@ -204,6 +204,9 @@ internal val THEME_PACKS = listOf(
     ThemePack("Technozen", 0xFF9BE03A.toInt(), 0xFFF2FFD6.toInt(), look = 1, extraLook = 4, pureBlack = false, description = "Lime crystal, circuits and calm"),
     ThemePack("Koi Pond", 0xFFFF7A45.toInt(), 0xFFFFEBDD.toInt(), look = 1, extraLook = 8, pureBlack = false, description = "Koi, lily pads and falling petals"),
     ThemePack("Lanterns", 0xFFFFA23A.toInt(), 0xFFFFD9A0.toInt(), look = 1, extraLook = 9, pureBlack = false, description = "Rising lanterns over a moonlit river"),
+    ThemePack("Snow Cabin", 0xFF7FB2FF.toInt(), 0xFFFFE2B0.toInt(), look = 1, extraLook = 10, pureBlack = false, description = "Falling snow and warm windows"),
+    ThemePack("Ant Farm", 0xFFE8A33D.toInt(), 0xFFFFE6C2.toInt(), look = 1, extraLook = 11, pureBlack = false, description = "A busy colony under the grass"),
+    ThemePack("Microscope", 0xFF2FAE8F.toInt(), 0xFFFFE6C2.toInt(), look = 1, extraLook = 12, pureBlack = false, description = "A drop of pond water, magnified"),
     ThemePack("Cosmos", 0xFFB07CFF.toInt(), 0xFF5CE1E6.toInt(), look = 1, extraLook = 6, pureBlack = true, description = "Nebula glow and star dust"),
     ThemePack("Synthwave", 0xFFFF3D9A.toInt(), 0xFF3DE3FF.toInt(), look = 1, extraLook = 7, pureBlack = true, description = "Neon dusk and retro glow"),
     ThemePack("Aqua", 0xFF2FD3E6.toInt(), 0xFFB5F3FA.toInt(), look = 2, extraLook = 0, pureBlack = true, description = "Water caustics and clear blue"),
@@ -222,6 +225,9 @@ private fun nativeAccentOf(settings: com.biasnil.audioforge.data.AppSettings): I
     settings.frutigerAero && settings.extraLook == 7 -> 0xFFFF3D9A.toInt()
     settings.frutigerAero && settings.extraLook == 8 -> 0xFFFF7A45.toInt()
     settings.frutigerAero && settings.extraLook == 9 -> 0xFFFFA23A.toInt()
+    settings.frutigerAero && settings.extraLook == 10 -> 0xFF7FB2FF.toInt()
+    settings.frutigerAero && settings.extraLook == 11 -> 0xFFE8A33D.toInt()
+    settings.frutigerAero && settings.extraLook == 12 -> 0xFF2FAE8F.toInt()
     settings.frutigerAero -> 0xFF5FD9F0.toInt()
     else -> 0xFF0A84FF.toInt()
 }

@@ -215,6 +215,9 @@ internal fun DrawScope.daylight(light: Boolean, amount: Float = 1f) {
         blendMode = BlendMode.Screen,
     )
 
+    // No daytime sun or rays painted over scenes; night keeps its soft moon glow.
+    if (!spec.isNight) return
+
     // Luminous celestial sun/moon halo anchored to this phase's real sky position.
     val origin = Offset(w * spec.sunX, h * spec.sunY)
     val haloR = w * (if (spec.moonAmount > 0.5f) 0.58f else 0.82f)
