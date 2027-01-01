@@ -732,19 +732,56 @@ private fun DrawScope.drawCascade(
                     }
                     drawCircle(accent.copy(alpha = if (inWindow) 0.34f else 0.16f), radius = r, center = c)
                     drawGlassBubble(c, r, now / 1000f, i * 0.17f)
-                    drawCircle((if (holdLen > 0) gold else accent).copy(alpha = 0.92f), radius = r, center = c, style = Stroke(3.dp.toPx()))
-                    if (run.plan.isSpeed(i)) {
-                        // Speed tile: a gold rim and a double chevron, like a speed bubble.
-                        drawCircle(gold.copy(alpha = 0.85f), radius = r + 2.dp.toPx(), center = c, style = Stroke(2.dp.toPx()))
+                    val isSpeed = run.plan.isSpeed(i)
+                    drawCircle((if (holdLen > 0) gold else accent).copy(alpha = 0.88f), radius = r, center = c, style = Stroke(2.6.dp.toPx()))
+                    if (inWindow || fever || isSpeed) {
+                        // Crisp electric rim arcs instead of stacked golden rings (matches Beat Bubbles).
+                        val boltColor = when {
+                            inWindow -> Color(0xFFE6FAFF)
+                            isSpeed -> Color(0xFF8BE9FF)
+                            else -> androidx.compose.ui.graphics.lerp(accent, Color(0xFFC5F4FF), 0.55f)
+                        }
+                        val arcCount = if (inWindow) 3 else 2
+                        val tick = (now / 55L).toInt()
+                        for (b in 0 until arcCount) {
+                            val baseAngle = tick * 0.83f + i * 1.9f + b * (6.2831855f / arcCount)
+                            val arcR = r + 3.dp.toPx()
+                            var prev = Offset(
+                                c.x + kotlin.math.cos(baseAngle) * arcR,
+                                c.y + kotlin.math.sin(baseAngle) * arcR,
+                            )
+                            for (s in 1..4) {
+                                val ang = baseAngle + s * 0.24f
+                                val jitter = if (s == 4) 0f else ((((tick * 31 + b * 17 + s * 13 + i * 7) and 7) - 3.5f) * 1.25.dp.toPx())
+                                val next = Offset(
+                                    c.x + kotlin.math.cos(ang) * (arcR + jitter),
+                                    c.y + kotlin.math.sin(ang) * (arcR + jitter),
+                                )
+                                drawLine(
+                                    boltColor.copy(alpha = if (inWindow) 0.40f else 0.25f),
+                                    prev, next,
+                                    strokeWidth = 4.2.dp.toPx(),
+                                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                                )
+                                drawLine(
+                                    Color.White.copy(alpha = if (inWindow) 0.90f else 0.70f),
+                                    prev, next,
+                                    strokeWidth = 1.5.dp.toPx(),
+                                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                                )
+                                prev = next
+                            }
+                        }
+                    }
+                    if (isSpeed) {
+                        val badgeColor = Color(0xFFA8F1FF)
                         val a = r * 0.28f
                         for (k in 0..1) {
                             val ox = c.x + (k - 0.5f) * a * 1.1f
-                            drawLine(gold, Offset(ox - a * 0.5f, c.y - a), Offset(ox + a * 0.4f, c.y), strokeWidth = 2.2.dp.toPx())
-                            drawLine(gold, Offset(ox + a * 0.4f, c.y), Offset(ox - a * 0.5f, c.y + a), strokeWidth = 2.2.dp.toPx())
+                            drawLine(badgeColor, Offset(ox - a * 0.5f, c.y - a), Offset(ox + a * 0.4f, c.y), strokeWidth = 2.2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                            drawLine(badgeColor, Offset(ox + a * 0.4f, c.y), Offset(ox - a * 0.5f, c.y + a), strokeWidth = 2.2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         }
                     }
-                    if (inWindow) drawCircle(Color.White.copy(alpha = 0.85f), radius = r + 3.dp.toPx(), center = c, style = Stroke(2.5.dp.toPx()))
-                    if (fever) drawCircle(gold.copy(alpha = 0.9f), radius = r + 6.dp.toPx(), center = c, style = Stroke(2.dp.toPx()))
                 }
             }
             1 -> {

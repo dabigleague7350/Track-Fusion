@@ -67,11 +67,11 @@ fun AquaBackground(
     if (listenToTouch) BackdropTouchTimer()
     val fishes = remember {
         listOf(
-            Fish(0.34f, 26f, 1, 0.10f, Color(0xFFFFD23F), Color(0xFF1B1B1B), true),
-            Fish(0.44f, 20f, 1, 0.55f, Color(0xFFFF8A2B), Color.White, false),
-            Fish(0.55f, 30f, 1, 0.80f, Color(0xFF2E6BFF), Color(0xFFFFD23F), true),
-            Fish(0.64f, 18f, 2, 0.30f, Color(0xFFFFC857), Color(0xFF1B1B1B), false),
-            Fish(0.72f, 24f, 1, 0.95f, Color(0xFFFF6B8B), Color.White, true),
+            Fish(0.24f, 22f, 1, 0.08f, Color(0xFFFFD23F), Color(0xFF1B1B1B), true),
+            Fish(0.38f, 19f, 1, 0.52f, Color(0xFFFF8A2B), Color.White, false),
+            Fish(0.52f, 28f, 1, 0.78f, Color(0xFF2E6BFF), Color(0xFFFFD23F), true),
+            Fish(0.66f, 17f, 2, 0.28f, Color(0xFFFFC857), Color(0xFF1B1B1B), false),
+            Fish(0.79f, 23f, 1, 0.92f, Color(0xFFFF6B8B), Color.White, true),
         )
     }
     val risers = remember {
@@ -91,9 +91,9 @@ fun AquaBackground(
     }
     val jellies = remember {
         listOf(
-            Jelly(0.16f, 0.30f, 20f, 0.10f, Color(0xFFFF9BD2)),
-            Jelly(0.62f, 0.46f, 28f, 0.55f, Color(0xFFB8A2FF)),
-            Jelly(0.86f, 0.24f, 16f, 0.85f, Color(0xFF9FF0FF)),
+            Jelly(0.14f, 0.26f, 20f, 0.10f, Color(0xFFFF9BD2)),
+            Jelly(0.56f, 0.44f, 26f, 0.55f, Color(0xFFB8A2FF)),
+            Jelly(0.86f, 0.20f, 16f, 0.85f, Color(0xFF9FF0FF)),
         )
     }
     val bubbles = AERO_BUBBLES
@@ -104,10 +104,25 @@ fun AquaBackground(
 
     val phaseSpec = dayPhaseSpec()
     val originalAqua = ImageBitmap.imageResource(R.drawable.bg_aqua)
+    val aquaDay = dayBubblePalette()
     Canvas(modifier.fillMaxSize().cachedLayer()) {
         drawImage(originalAqua, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
-        if (tint != null) drawRect(tint.copy(alpha = 0.10f))
-        if (!light && dimBackground) drawRect(Color(0xFF021226).copy(alpha = 0.12f))
+        // Rich ocean depth gradient (luminous turquoise surface down to serene deep abyss).
+        drawRect(
+            Brush.verticalGradient(
+                if (light) listOf(
+                    Color(0xFF39C8E6).copy(alpha = 0.24f),
+                    Color(0xFF147BA8).copy(alpha = 0.18f),
+                    Color(0xFF06324E).copy(alpha = 0.42f),
+                ) else listOf(
+                    Color(0xFF0D4E78).copy(alpha = 0.34f),
+                    Color(0xFF052748).copy(alpha = 0.38f),
+                    Color(0xFF020F24).copy(alpha = 0.62f),
+                ),
+            ),
+        )
+        if (tint != null) drawRect(tint.copy(alpha = 0.12f))
+        drawRect(aquaDay.tint.copy(alpha = if (light) 0.06f else 0.04f))
     }
 
     // Layer 2: everything that moves.
@@ -229,8 +244,15 @@ fun AquaBackground(
         }
         aquaVisitors(t)
         aquaRare(t)
-        if (!light) nightfall(t, null, false, Color(0xFF5CFFE0), 0.25f, 0.95f)
-        daylight(light)
+        // Soft bioluminescent deep-water plankton motes drifting upward
+        for (i in 0 until 22) {
+            val mp = (t * (1 + i % 2) + i * 0.193f) % 1f
+            val mx = w * ((i * 0.61803f) % 1f) + sin(2.0 * PI * (mp * 2f + i * 0.31f)).toFloat() * 14.dp.toPx()
+            val my = h * (0.98f - mp * 0.92f)
+            val ma = sin(mp * PI.toFloat()).coerceIn(0f, 1f) * (if (light) 0.36f else 0.56f)
+            drawCircle(Color(0xFF7CF4FF).copy(alpha = ma), (1.3f + (i % 3) * 0.7f).dp.toPx(), Offset(mx, my))
+        }
+        if (!light) nightfall(t, null, false, Color(0xFF5CFFE0), 0.20f, 0.95f)
         drawRect(veil)
         if (showBubbles) drawBubbleField(bubbles, tb, animated)
         if (showTouchEffects) {
@@ -390,7 +412,7 @@ fun EcoBackground(
     }
     val leaves = remember {
         val random = Random(12)
-        List(6) {
+        List(10) {
             Leaf(
                 x = random.nextFloat(),
                 size = 9f + random.nextFloat() * 9f,

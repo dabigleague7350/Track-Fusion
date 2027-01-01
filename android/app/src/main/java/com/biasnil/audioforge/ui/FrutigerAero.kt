@@ -414,13 +414,127 @@ fun FrutigerAeroBackground(
     val animated = LocalBackdropAnimated.current
     val (clock, bubbleClock) = rememberSceneClocks("aero")
 
-    val originalAero = ImageBitmap.imageResource(R.drawable.bg_aero)
-    Canvas(modifier.fillMaxSize().cachedLayer()) {
-        drawImage(originalAero, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
-        if (tint != null) drawRect(tint.copy(alpha = 0.10f))
-        if (!light && dimBackground) drawRect(Color(0xFF03122A).copy(alpha = 0.18f))
-    }
+    val oldBackdrop = ImageBitmap.imageResource(R.drawable.bg_aero)
+    Spacer(
+        modifier.fillMaxSize().cachedLayer().drawWithCache {
+            val w = size.width
+            val h = size.height
+            val dstSize = IntSize(w.toInt(), h.toInt())
+            val skyOverlay = Brush.verticalGradient(
+                0f to Color(0xFF0847B8).copy(alpha = 0.16f),
+                0.34f to Color(0xFF2284E6).copy(alpha = 0.16f),
+                0.62f to Color(0xFF7CCBFF).copy(alpha = 0.13f),
+                0.80f to Color(0xFFD6F3FF).copy(alpha = 0.12f),
+                1f to Color(0xFFF2FFF2).copy(alpha = 0.14f),
+            )
+            val sun = Offset(w * 0.2f, h * 0.064f)
+            val sunRadius = w * 0.62f
+            val sunHalo = Brush.radialGradient(
+                listOf(Color.White.copy(alpha = 0.95f), Color(0xFFDDF6FF).copy(alpha = 0.50f), Color.Transparent),
+                center = sun,
+                radius = sunRadius,
+            )
+            val mid = Offset(w * 0.5f, h * 0.5f)
+            val flares = listOf(0.32f to 14f, 0.55f to 26f, 0.78f to 10f).mapIndexed { i, (k, r) ->
+                Triple(
+                    Offset(sun.x + (mid.x - sun.x) * k * 1.6f, sun.y + (mid.y - sun.y) * k * 1.6f),
+                    r.dp.toPx(),
+                    Color(if (i == 1) 0xFFBFF0FF else 0xFFFFFFFF).copy(alpha = 0.16f),
+                )
+            }
+            val hillColours = listOf(
+                listOf(Color(0xFF7FE0C4), Color(0xFF3FB59A)),
+                listOf(Color(0xFF5DD85A), Color(0xFF1F9A3C)),
+            )
+            val hills = (0 until 2).map { layer ->
+                val steps = 56
+                val hill = Path().apply {
+                    moveTo(0f, h)
+                    for (i in 0..steps) {
+                        val u = i / steps.toFloat()
+                        lineTo(u * w, aeroHill(layer, u) * h)
+                    }
+                    lineTo(w, h)
+                    close()
+                }
+                val crest = Path().apply {
+                    for (i in 0..steps) {
+                        val u = i / steps.toFloat()
+                        if (i == 0) moveTo(0f, aeroHill(layer, 0f) * h) else lineTo(u * w, aeroHill(layer, u) * h)
+                    }
+                }
+                val brush = Brush.verticalGradient(
+                    hillColours[layer],
+                    startY = (aeroHill(layer, 0.5f) - 0.06f) * h,
+                    endY = h,
+                )
+                Triple(hill, crest, brush)
+            }
+            val glossBrush = Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.30f), Color.Transparent),
+                startY = h * 0.86f,
+                endY = h * 0.99f,
+            )
+            val hazeBrush = Brush.verticalGradient(
+                listOf(Color.Transparent, Color.White.copy(alpha = 0.35f), Color.Transparent),
+                startY = h * 0.62f,
+                endY = h * 0.78f,
+            )
+            val sunCorePx = 22.dp.toPx()
+            val sunRingPx = 46.dp.toPx()
+            val sunRingStroke = Stroke(2.dp.toPx())
+            val flareStroke = Stroke(1.dp.toPx())
+            val crestStroke = Stroke(2.5.dp.toPx())
 
+            onDrawBehind {
+                drawImage(oldBackdrop, dstSize = dstSize)
+                drawRect(skyOverlay)
+                drawCircle(sunHalo, radius = sunRadius, center = sun)
+                flares.forEach { (c, r, col) ->
+                    drawCircle(col, radius = r, center = c)
+                    drawCircle(Color.White.copy(alpha = 0.22f), radius = r, center = c, style = flareStroke)
+                }
+                listOf(Triple(0.69f, 0xFF9CC4E8, 1.3f), Triple(0.73f, 0xFF6E9FC8, 4.1f)).forEach { (base, argb, p) ->
+                    val range = Path()
+                    range.moveTo(0f, h)
+                    for (i in 0..90) {
+                        val u = i / 90f
+                        val peak = 0.065f * (1f - abs(sin(u * 5.3f + p))) + 0.022f * (1f - abs(sin(u * 14f + p * 2f))) + 0.004f * sin(u * 61f)
+                        range.lineTo(u * w, (base - peak) * h)
+                    }
+                    range.lineTo(w, h)
+                    range.close()
+                    drawPath(range, Brush.verticalGradient(listOf(Color(argb), Color(0xFFCDE9F5)), startY = (base - 0.08f) * h, endY = (base + 0.02f) * h))
+                }
+                hills.forEachIndexed { layer, (hill, _, brush) ->
+                    drawPath(hill, brush)
+                    if (layer == 0) {
+                        for (q in 0 until 27) {
+                            val u = ((q / 3) * 0.117f + (q % 3) * 0.024f + 0.03f) % 1f
+                            val r = (4 + q * 5 % 6).dp.toPx()
+                            val top = Offset(u * w, aeroHill(0, u) * h - r * 0.7f)
+                            drawLine(Color(0xFF4A3622), top, Offset(top.x, top.y + r * 1.5f), r * 0.22f)
+                            drawCircle(Color(0xFF1F6B3A), r, top)
+                            drawCircle(Color(0xFF3E9A4A), r * 0.7f, top + Offset(-r * 0.22f, -r * 0.22f))
+                        }
+                    } else {
+                        for (q in 0 until 220) {
+                            val u = (q * 0.618f) % 1f
+                            val deep = (q * 0.377f) % 1f
+                            val foot = Offset(u * w, (aeroHill(1, u) + 0.004f + deep * 0.13f) * h)
+                            val len = (5f + deep * 12f).dp.toPx()
+                            val tip = Offset(foot.x + (q % 5 - 2) * len * 0.18f, foot.y - len)
+                            drawLine(Color(0xFF2C7A30), foot, tip, 1.4.dp.toPx(), StrokeCap.Round)
+                            if (q % 4 == 0) drawCircle(if (q % 8 == 0) Color.White else Color(0xFFFFE15A), (1.2f + deep * 2f).dp.toPx(), tip)
+                        }
+                    }
+                }
+                drawRect(hazeBrush, topLeft = Offset(0f, h * 0.62f), size = Size(w, h * 0.16f))
+                if (tint != null) drawRect(tint.copy(alpha = 0.22f))
+                if (!light && dimBackground) drawRect(Color(0xFF03122A).copy(alpha = 0.24f))
+            }
+        },
+    )
 
     // Layer 2: everything that moves.
     Spacer(
@@ -566,6 +680,9 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
         5 -> Color(0xFFDFF7D6)
         6 -> Color(0xFFD6FAFF)
         7 -> Color(0xFFEFF3F8)
+        8 -> Color(0xFFE0EFE4) // Koi Pond: soft jade water pearl
+        9 -> Color(0xFFFFD8A8) // Lanterns: warm silk ember
+        10 -> Color(0xFFCFC8FA) // Cosmos: stardust lavender
         else -> Color(0xFFD8F6FF)
     }
     val baseRim = when (skin) {
@@ -576,6 +693,9 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
         5 -> Color(0xFF8FE07B)
         6 -> Color(0xFF63D8F5)
         7 -> Color(0xFFB9C4D4)
+        8 -> Color(0xFF9ECDB2)
+        9 -> Color(0xFFFFB25E)
+        10 -> Color(0xFFA794FF)
         else -> Color(0xFF9ADFF5)
     }
     val baseLine = when (skin) {
@@ -586,6 +706,9 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
         5 -> Color(0xFF2E6B2E)
         6 -> Color(0xFF146A8C)
         7 -> Color(0xFF6B7787)
+        8 -> Color(0xFF3E6E58)
+        9 -> Color(0xFF9A4E22)
+        10 -> Color(0xFF4A3D8F)
         else -> Color(0xFF2A7FB5)
     }
     // Sync every bubble's glass body, rim glow, and edge contour with the active 7-phase Day/Night sky.
@@ -770,6 +893,39 @@ private fun DrawScope.skinMarks(skin: Int, c: Offset, r: Float, seconds: Float, 
         7 -> {
             // Classic: the plainest glass there is -- one thin ring and nothing else.
             drawCircle(line.copy(alpha = 0.32f), radius = r, center = c, style = Stroke(r * 0.035f))
+        }
+        8 -> {
+            // Koi Pond: delicate lotus petal crescent drifting softly inside the pearl.
+            val a = 210f + 35f * sin(t * 0.8f).toFloat()
+            drawArc(
+                Color(0xFFF6A8C0).copy(alpha = 0.28f),
+                startAngle = a,
+                sweepAngle = 72f,
+                useCenter = false,
+                topLeft = Offset(c.x - r * 0.62f, c.y - r * 0.62f),
+                size = Size(r * 1.24f, r * 1.24f),
+                style = Stroke(r * 0.055f, cap = StrokeCap.Round),
+            )
+            drawCircle(Color.White.copy(alpha = 0.24f), r * 0.14f, Offset(c.x - r * 0.25f, c.y - r * 0.25f))
+        }
+        9 -> {
+            // Lanterns: soft warm paper ember heart.
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color(0xFFFFF1BA).copy(alpha = 0.42f), Color(0xFFFF9840).copy(alpha = 0.18f), Color.Transparent),
+                    center = c,
+                    radius = r * 0.92f,
+                ),
+                radius = r * 0.92f,
+                center = c,
+            )
+        }
+        10 -> {
+            // Cosmos: tiny crisp 4-point star glint inside the orb.
+            val arm = r * 0.26f
+            val sc = Offset(c.x + r * 0.18f, c.y - r * 0.16f)
+            drawLine(Color.White.copy(alpha = 0.45f), Offset(sc.x - arm, sc.y), Offset(sc.x + arm, sc.y), strokeWidth = r * 0.03f, cap = StrokeCap.Round)
+            drawLine(Color.White.copy(alpha = 0.45f), Offset(sc.x, sc.y - arm), Offset(sc.x, sc.y + arm), strokeWidth = r * 0.03f, cap = StrokeCap.Round)
         }
         else -> {
             // Aero: clear glass (nothing added), with a hint of the album's colour on the rim.

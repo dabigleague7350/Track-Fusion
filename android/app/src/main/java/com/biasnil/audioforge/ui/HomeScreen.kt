@@ -99,6 +99,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -343,40 +344,58 @@ private fun ContinueListeningCard(
     onOpen: () -> Unit,
     onToggle: () -> Unit,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
+    val scheme = MaterialTheme.colorScheme
+    val accent = scheme.primary
+    val dark = scheme.surface.luminance() < 0.48f
+    val cardFill = if (dark) scheme.surface.copy(alpha = 0.56f) else Color.White.copy(alpha = 0.78f)
+    val ink = if (dark) Color.White else Color(0xFF102030)
     Row(
         modifier = Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.28f), glassColor(0.12f), accent.copy(alpha = 0.10f))))
-            .aeroGloss(22.dp, strength = 0.62f)
-            .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(22.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        cardFill,
+                        accent.copy(alpha = if (dark) 0.22f else 0.14f),
+                    )
+                )
+            )
+            .crystalReflection(22.dp, strength = if (dark) 0.26f else 0.34f)
+            .border(0.8.dp, (if (dark) Color.White else ink).copy(alpha = if (dark) 0.16f else 0.10f), RoundedCornerShape(22.dp))
             .clickable(onClick = onOpen)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        CoverImage(track, decodeSize = 64.dp, cornerRadius = 14.dp, modifier = Modifier.size(64.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        CoverImage(track, decodeSize = 60.dp, cornerRadius = 14.dp, modifier = Modifier.size(60.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 if (isPlaying) "NOW PLAYING" else "READY TO RESUME",
                 color = accent,
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 1.3.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 1.1.sp,
             )
-            Text(cleanTrackTitle(track.title, track.trackNumber), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold,
+            Text(cleanTrackTitle(track.title, track.trackNumber), color = ink, fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(track.artist.ifBlank { "Unknown artist" }, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Text(track.artist.ifBlank { "Unknown artist" }, color = ink.copy(alpha = 0.72f),
                 style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        IconButton(onClick = { AeroSounds.play(AeroSounds.Kind.Tap); onToggle() }) {
+        Box(
+            Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(accent)
+                .clickable { AeroSounds.play(AeroSounds.Kind.Tap); onToggle() },
+            contentAlignment = Alignment.Center,
+        ) {
             Icon(
                 if (isPlaying) AppIcons.Pause else AppIcons.Play,
                 contentDescription = if (isPlaying) "Pause" else "Play",
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(28.dp),
+                tint = Color.White,
+                modifier = Modifier.size(22.dp),
             )
         }
     }
@@ -1087,40 +1106,47 @@ internal fun PickerDialog(
 /** Icon on its own colour, name, and what a tap will get you. It dips a little when pressed. */
 @Composable
 private fun ShortcutCard(card: QuickPlay, modifier: Modifier = Modifier) {
-    val ink = MaterialTheme.colorScheme.onSurface
-    val tint = card.tint ?: MaterialTheme.colorScheme.primary
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.surface.luminance() < 0.48f
+    val ink = if (dark) Color.White else Color(0xFF102030)
+    val tint = card.tint ?: scheme.primary
+    val fill = if (dark) scheme.surface.copy(alpha = 0.50f) else Color.White.copy(alpha = 0.74f)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, MotionTokens.pressSpring(), label = "shortcutPress")
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(18.dp)
     Row(
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
-            .background(ink.copy(alpha = 0.09f))
-            .border(1.dp, ink.copy(alpha = 0.14f), shape)
+            .background(fill)
+            .crystalReflection(18.dp, strength = if (dark) 0.18f else 0.24f)
+            .border(0.7.dp, (if (dark) Color.White else ink).copy(alpha = if (dark) 0.13f else 0.09f), shape)
             .clickable(interactionSource = interaction, indication = null, onClick = card.action)
-            .padding(8.dp),
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(tint.copy(alpha = if (card.dim) 0.45f else 1f)),
+            Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(tint.copy(alpha = if (card.dim) 0.35f else if (dark) 0.88f else 0.92f)),
             contentAlignment = Alignment.Center,
-        ) { Icon(card.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp)) }
+        ) { Icon(card.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp)) }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 card.label,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = ink,
+                color = ink.copy(alpha = if (card.dim) 0.58f else 0.96f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (card.detail.isNotEmpty()) Text(
                 card.detail,
                 style = MaterialTheme.typography.labelSmall,
-                color = ink.copy(alpha = 0.72f),
+                color = ink.copy(alpha = if (card.dim) 0.45f else 0.66f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

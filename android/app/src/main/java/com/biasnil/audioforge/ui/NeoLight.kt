@@ -121,8 +121,19 @@ private fun NeoLightCanvasFallback(
         val w = size.width
         val h = size.height
         val pwr = strength.coerceIn(0f, 1f)
+        // 4-phase atmospheric sky glaze so the Canvas fallback matches the GLES shader.
+        drawRect(
+            Brush.verticalGradient(
+                0f to phase.skyTop.copy(alpha = (if (light) 0.14f else 0.22f) * pwr),
+                0.46f to phase.skyMid.copy(alpha = (if (light) 0.10f else 0.16f) * pwr),
+                0.86f to phase.skyHorizon.copy(alpha = (if (light) 0.18f else 0.24f) * pwr),
+                1f to phase.mistColor.copy(alpha = (if (light) 0.14f else 0.20f) * pwr),
+            ),
+            topLeft = Offset.Zero,
+            size = Size(w, h),
+        )
         val sun = Offset(w * phase.sunX, h * phase.sunY)
-        val halo = w * 0.72f
+        val halo = w * 0.78f
         drawCircle(
             Brush.radialGradient(
                 0f to phase.sunColor.copy(alpha = 0.27f * pwr),

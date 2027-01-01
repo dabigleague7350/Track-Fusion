@@ -162,38 +162,26 @@ internal fun DrawScope.aquaVisitors(t: Float) {
     }
 }
 
-/** A drifting astronaut, a saucer with its beam, and a comet. */
+/** A sleek drifting orbital satellite probe with solar wings and a distant meteor. */
 internal fun DrawScope.cosmosVisitors(t: Float) {
     val w = size.width
     val h = size.height
-    val at = Offset(w * (0.2f + 0.08f * sin(t * TURN * 2f)), h * (0.6f + 0.04f * cos(t * TURN * 3f)))
-    rotate(sin(t * TURN * 2f) * 35f, at) {
-        val s = 17.dp.toPx()
-        val suit = Color(0xFFE8ECF4)
-        for (side in intArrayOf(-1, 1)) {
-            drawLine(suit, at + Offset(side * s * 0.3f, s * 0.4f), at + Offset(side * s * 0.6f, s * 1.3f), s * 0.34f, StrokeCap.Round)
-            drawLine(suit, at + Offset(side * s * 0.3f, -s * 0.2f), at + Offset(side * s * 1.1f, side * s * 0.3f), s * 0.3f, StrokeCap.Round)
+    visit(t, 0.08f, 0.52f) { p ->
+        val u = Offset(w * (-0.12f + 1.24f * p), h * (0.58f - 0.14f * p + 0.018f * sin(p * 10f)))
+        val s = 10.dp.toPx()
+        rotate(-14f + 4f * sin(t * TURN * 2f), u) {
+            val wingBrush = Brush.linearGradient(listOf(Color(0xFF284888), Color(0xFF4A78C8)), u - Offset(s * 2.4f, 0f), u + Offset(s * 2.4f, 0f))
+            drawRoundRect(wingBrush, u + Offset(-s * 2.5f, -s * 0.42f), Size(s * 1.8f, s * 0.84f), CornerRadius(1.5.dp.toPx()))
+            drawRoundRect(wingBrush, u + Offset(s * 0.7f, -s * 0.42f), Size(s * 1.8f, s * 0.84f), CornerRadius(1.5.dp.toPx()))
+            drawLine(Color(0x99BBD8FF), u + Offset(-s * 1.6f, -s * 0.42f), u + Offset(-s * 1.6f, s * 0.42f), 0.7.dp.toPx())
+            drawLine(Color(0x99BBD8FF), u + Offset(s * 1.6f, -s * 0.42f), u + Offset(s * 1.6f, s * 0.42f), 0.7.dp.toPx())
+            drawRoundRect(Color(0xFFDCE4F2), u + Offset(-s * 0.55f, -s * 0.55f), Size(s * 1.1f, s * 1.1f), CornerRadius(2.dp.toPx()))
+            drawLine(Color(0xFF8EA4C8), u + Offset(0f, -s * 0.55f), u + Offset(0f, -s * 1.15f), 1.2.dp.toPx(), StrokeCap.Round)
+            val blink = 0.35f + 0.65f * abs(sin(t * TURN * 18f))
+            drawCircle(Color(0xFFFF8AA0).copy(alpha = blink), 1.9.dp.toPx(), u + Offset(0f, -s * 1.2f))
         }
-        drawRoundRect(suit, at + Offset(-s * 0.5f, -s * 0.45f), Size(s, s * 1.1f), CornerRadius(s * 0.3f, s * 0.3f))
-        drawCircle(suit, s * 0.52f, at + Offset(0f, -s * 0.8f))
-        drawOval(Color(0xFF2B4C8C), at + Offset(-s * 0.34f, -s * 1.08f), Size(s * 0.68f, s * 0.52f))
     }
-    visit(t, 0.15f, 0.3f) { p ->
-        val u = Offset(w * (-0.2f + 1.4f * p), h * (0.16f + 0.04f * sin(p * 18f)))
-        val s = 24.dp.toPx()
-        val beam = Path().apply {
-            moveTo(u.x - s * 0.3f, u.y)
-            lineTo(u.x - s, u.y + s * 3f)
-            lineTo(u.x + s, u.y + s * 3f)
-            lineTo(u.x + s * 0.3f, u.y)
-            close()
-        }
-        drawPath(beam, Color(0x2A7FFFD4))
-        drawOval(Color(0xFF7FE8FF), u + Offset(-s * 0.45f, -s * 0.5f), Size(s * 0.9f, s * 0.6f))
-        drawOval(Color(0xFFB9C4D6), u + Offset(-s, -s * 0.2f), Size(s * 2f, s * 0.5f))
-        for (k in -2..2) drawCircle(if (abs(k + (t * 240f).toInt()) % 2 == 0) Color(0xFFFFE16B) else Color(0xFFFF6BD0), s * 0.08f, u + Offset(k * s * 0.36f, s * 0.08f))
-    }
-    visit(t, 0.65f, 0.15f) { p -> meteor(Offset(w * 1.1f, h * 0.3f), Offset(-w * 0.1f, h * 0.55f), p) }
+    visit(t, 0.62f, 0.16f) { p -> meteor(Offset(w * 1.12f, h * 0.24f), Offset(-w * 0.10f, h * 0.50f), p) }
 }
 
 /** A skyline on the horizon and a sports car cruising the neon road. */

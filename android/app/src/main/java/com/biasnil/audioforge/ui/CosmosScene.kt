@@ -57,8 +57,8 @@ fun CosmosBackground(
         val w = size.width
         val h = size.height
         val sky = Brush.verticalGradient(
-            if (light) listOf(Color(0xFFD9C7FF), Color(0xFFC6DCFF), Color(0xFFF4D0F0))
-            else listOf(Color(0xFF04030D), Color(0xFF0C092A), Color(0xFF1F124C)),
+            if (light) listOf(Color(0xFF1E224A), Color(0xFF393673), Color(0xFF62508C), Color(0xFF8E74A6))
+            else listOf(Color(0xFF03020A), Color(0xFF0A0824), Color(0xFF191246), Color(0xFF2B195C)),
         )
         val clouds = listOf(cloudA, cloudB, cloudC)
         val cloudR = w * 0.62f
@@ -90,8 +90,17 @@ fun CosmosBackground(
             val r = w * (0.62f + 0.06f * wv(t, 3f, k * 0.5f))
             translate(cx, cy) { scale(r / cloudR, Offset.Zero) { drawCircle(cloudBrushes[k], cloudR, Offset.Zero) } }
         }
-        // The stars: each layer scrolls sideways at its own speed, and twinkles.
-        drawPoints(dust, androidx.compose.ui.graphics.PointMode.Points, Color.White.copy(alpha = 0.45f), 1.4.dp.toPx(), StrokeCap.Round)
+        val constPts = listOf(
+            Offset(w * 0.12f, h * 0.14f), Offset(w * 0.24f, h * 0.20f),
+            Offset(w * 0.34f, h * 0.13f), Offset(w * 0.44f, h * 0.24f),
+            Offset(w * 0.18f, h * 0.36f), Offset(w * 0.31f, h * 0.40f),
+        )
+        for (i in 0 until constPts.lastIndex) {
+            if (i == 3) continue
+            drawLine(Color(0xFFBBD4FF).copy(alpha = if (light) 0.22f else 0.16f), constPts[i], constPts[i + 1], 0.9.dp.toPx(), StrokeCap.Round)
+        }
+        constPts.forEach { cp -> drawCircle(Color.White.copy(alpha = 0.72f), 2.1.dp.toPx(), cp) }
+        drawPoints(dust, androidx.compose.ui.graphics.PointMode.Points, Color.White.copy(alpha = if (light) 0.55f else 0.48f), 1.5.dp.toPx(), StrokeCap.Round)
         val starColour = if (light) Color.White else Color(0xFFEFF3FF)
         stars.forEach { s ->
             val x = s.x * w
@@ -137,17 +146,17 @@ fun CosmosBackground(
             )
         }
         if (sin(orbit) >= 0f) drawCircle(moonColour, pr * 0.16f, moon)
-        // Glass ribbons, as in Aero: two soft aurora bands flowing across the lower sky.
-        for (k in 0 until 2) {
-            val y = h * (0.66f + 0.13f * k)
-            val sway = h * 0.05f * wv(t, 2f, k * 0.4f)
+        // Soft volumetric nebula veil across the lower sky.
+        for (k in 0 until 3) {
+            val y = h * (0.64f + 0.10f * k)
+            val sway = h * 0.035f * wv(t, 1.5f, k * 0.35f)
             ribbon.apply {
                 reset()
-                moveTo(0f, y)
-                cubicTo(w * 0.3f, y - h * 0.11f - sway, w * 0.65f, y + h * 0.09f + sway, w, y - h * 0.05f)
+                moveTo(-w * 0.05f, y)
+                cubicTo(w * 0.28f, y - h * 0.09f - sway, w * 0.68f, y + h * 0.08f + sway, w * 1.05f, y - h * 0.04f)
             }
-            drawPath(ribbon, clouds[k].copy(alpha = 0.20f), style = Stroke(34.dp.toPx(), cap = StrokeCap.Round))
-            drawPath(ribbon, Color.White.copy(alpha = 0.35f), style = Stroke(1.4.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(ribbon, clouds[k].copy(alpha = if (light) 0.20f else 0.16f), style = Stroke((42f - k * 8f).dp.toPx(), cap = StrokeCap.Round))
+            drawPath(ribbon, Color.White.copy(alpha = 0.12f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
         }
         // A comet, three times a minute: a bright head and a tail that fades.
         val pass = fract(t * 3f)

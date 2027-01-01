@@ -1207,21 +1207,58 @@ private fun DrawScope.drawBeatField(
                 // The glass takes the cover's colour; in the "right now" window it lights up.
                 drawCircle(accent.copy(alpha = if (inWindow) 0.34f else 0.16f), radius = r, center = c)
                 drawGlassBubble(c, r, now / 1000f, i * 0.17f)
-                drawCircle(accent.copy(alpha = 0.9f), radius = r, center = c, style = Stroke(3.dp.toPx()))
-                if (inWindow) drawCircle(Color.White.copy(alpha = 0.85f), radius = r + 3.dp.toPx(), center = c, style = Stroke(2.5.dp.toPx()))
-                if (fever) drawCircle(gold.copy(alpha = 0.9f), radius = r + 6.dp.toPx(), center = c, style = Stroke(2.dp.toPx()))
+                drawCircle(accent.copy(alpha = 0.88f), radius = r, center = c, style = Stroke(2.6.dp.toPx()))
+                if (inWindow || fever || fastBubble) {
+                    // Crisp electric rim arcs instead of stacked golden circles.
+                    val boltColor = when {
+                        inWindow -> Color(0xFFE6FAFF)
+                        fastBubble -> Color(0xFF8BE9FF)
+                        else -> lerp(accent, Color(0xFFC5F4FF), 0.55f)
+                    }
+                    val arcCount = if (inWindow) 3 else 2
+                    val tick = (now / 55L).toInt()
+                    for (b in 0 until arcCount) {
+                        val baseAngle = (tick * 0.83f + i * 1.9f + b * (6.2831855f / arcCount))
+                        val steps = 4
+                        val arcR = r + 3.dp.toPx()
+                        var prev = Offset(
+                            c.x + kotlin.math.cos(baseAngle) * arcR,
+                            c.y + kotlin.math.sin(baseAngle) * arcR,
+                        )
+                        for (s in 1..steps) {
+                            val a = baseAngle + s * 0.24f
+                            val jitter = if (s == steps) 0f else ((((tick * 31 + b * 17 + s * 13 + i * 7) and 7) - 3.5f) * 1.35.dp.toPx())
+                            val next = Offset(
+                                c.x + kotlin.math.cos(a) * (arcR + jitter),
+                                c.y + kotlin.math.sin(a) * (arcR + jitter),
+                            )
+                            drawLine(
+                                boltColor.copy(alpha = if (inWindow) 0.40f else 0.25f),
+                                prev, next,
+                                strokeWidth = 4.5.dp.toPx(),
+                                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                            )
+                            drawLine(
+                                Color.White.copy(alpha = if (inWindow) 0.92f else 0.72f),
+                                prev, next,
+                                strokeWidth = 1.6.dp.toPx(),
+                                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                            )
+                            prev = next
+                        }
+                    }
+                }
                 // A hold wears its own amber body, dashed track and pause bars, and fills clockwise while held.
                 if (isHold) drawHoldMark(c, r, held, if (held) BeatBubbles.holdProgress(i, now) else 0f, BeatBubbles.holdLen[i], accent, gold, now)
                 if (fastBubble) {
-                    // Speed bubble: a gold rim and a chevron badge near the top, so a stream reads as one
-                    // quick line while the number stays clear in the middle of the glass.
-                    drawCircle(gold.copy(alpha = 0.85f), radius = r + 2.dp.toPx(), center = c, style = Stroke(2.dp.toPx()))
+                    // Speed bubble: crisp cyan-white chevron badge near the top (no extra gold ring).
+                    val badgeColor = Color(0xFFA8F1FF)
                     val a = r * 0.17f
                     val badgeY = c.y - r * 0.55f
                     for (k in 0..1) {
                         val ox = c.x + (k - 0.5f) * a * 1.1f
-                        drawLine(gold, Offset(ox - a * 0.5f, badgeY - a), Offset(ox + a * 0.4f, badgeY), strokeWidth = 2.0.dp.toPx())
-                        drawLine(gold, Offset(ox + a * 0.4f, badgeY), Offset(ox - a * 0.5f, badgeY + a), strokeWidth = 2.0.dp.toPx())
+                        drawLine(badgeColor, Offset(ox - a * 0.5f, badgeY - a), Offset(ox + a * 0.4f, badgeY), strokeWidth = 2.0.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(badgeColor, Offset(ox + a * 0.4f, badgeY), Offset(ox - a * 0.5f, badgeY + a), strokeWidth = 2.0.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                     }
                 }
                 val label = numberLabels[(BeatBubbles.nums[i] - 1).coerceIn(0, 8)]
@@ -1267,9 +1304,9 @@ private fun DrawScope.drawBeatField(
                 center = ringAt,
             )
         }
-        drawCircle(colour.copy(alpha = 0.18f * reach), radius = base * (1f + 2.30f * ease), center = ringAt, style = Stroke(9.dp.toPx() * (1f - q) + 1.5f))
-        drawCircle(colour.copy(alpha = 0.62f * reach), radius = base * (1f + 1.80f * ease), center = ringAt, style = Stroke(3.6.dp.toPx() * (1f - q) + 1.2f))
-        drawCircle(Color.White.copy(alpha = 0.55f * reach), radius = base * (1f + 1.35f * ease), center = ringAt, style = Stroke(1.6.dp.toPx() * (1f - q) + 0.7f))
+        drawCircle(colour.copy(alpha = 0.22f * reach), radius = base * (1f + 1.85f * ease), center = ringAt, style = Stroke(5.5.dp.toPx() * (1f - q) + 1.2f))
+        drawCircle(colour.copy(alpha = 0.64f * reach), radius = base * (1f + 1.48f * ease), center = ringAt, style = Stroke(2.4.dp.toPx() * (1f - q) + 0.9f))
+        drawCircle(Color.White.copy(alpha = 0.58f * reach), radius = base * (1f + 1.15f * ease), center = ringAt, style = Stroke(1.2.dp.toPx() * (1f - q) + 0.5f))
         // The ticks: twelve short spokes on the outer ring, turning a little as the wave dies.
         val ticks = 12
         val tickR = base * (1f + 2.30f * ease)

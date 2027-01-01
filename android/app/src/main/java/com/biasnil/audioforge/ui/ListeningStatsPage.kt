@@ -280,29 +280,49 @@ private fun TopList(title: String, items: List<RankedItem>, verb: String = "Open
     SectionHeader(title)
     val most = items.maxOf { it.plays }.coerceAtLeast(1)
     val medals = listOf(Color(0xFFC99400), Color(0xFF7D8B96), Color(0xFFA9642F))
-    var open by remember(items) { mutableStateOf(-1) }
+    val ink = MaterialTheme.colorScheme.onSurface
+    val scheme = MaterialTheme.colorScheme
     items.forEachIndexed { index, item ->
-        Column(
+        val mins = item.listenedMs / 60000L
+        Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                .clip(RoundedCornerShape(18.dp)).background(crystalFill())
-                .clickable { open = if (open == index) -1 else index }
-                .padding(12.dp),
+                .clip(RoundedCornerShape(18.dp))
+                .background(scheme.surface.copy(alpha = 0.72f))
+                .clickable {
+                    AeroSounds.play(AeroSounds.Kind.Tap)
+                    onItemClick(item)
+                }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(34.dp).clip(CircleShape).background(medals.getOrElse(index) { MaterialTheme.colorScheme.primary }), contentAlignment = Alignment.Center) {
-                    Text("${index + 1}", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val detail = artistLine(splitArtistNames(item.detail))
-                    if (!detail.isNullOrBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    LinearProgressIndicator(progress = { item.plays.toFloat() / most }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-                }
-                Text(pluralStringResource(R.plurals.stats_plays, item.plays, item.plays), style = MaterialTheme.typography.bodySmall)
+            Box(Modifier.size(34.dp).clip(CircleShape).background(medals.getOrElse(index) { scheme.primary }), contentAlignment = Alignment.Center) {
+                Text("${index + 1}", color = Color.White, fontWeight = FontWeight.Bold)
             }
-            if (open == index) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${item.listenedMs / 60000} min listened", Modifier.weight(1f))
-                Button(onClick = { onItemClick(item) }) { Text(verb) }
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(item.name, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val detail = artistLine(splitArtistNames(item.detail))
+                if (!detail.isNullOrBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.74f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                LinearProgressIndicator(
+                    progress = { item.plays.toFloat() / most },
+                    modifier = Modifier.fillMaxWidth().height(3.dp).padding(top = 5.dp),
+                    color = scheme.primary,
+                    trackColor = ink.copy(alpha = 0.14f),
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    pluralStringResource(R.plurals.stats_plays, item.plays, item.plays),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ink,
+                )
+                if (mins > 0) {
+                    Text(
+                        "$mins min",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ink.copy(alpha = 0.65f),
+                    )
+                }
             }
         }
     }

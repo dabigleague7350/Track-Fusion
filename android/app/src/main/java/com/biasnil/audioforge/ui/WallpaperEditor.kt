@@ -73,7 +73,7 @@ fun WallpaperEditor(uri: Uri, onDone: (Uri?) -> Unit) {
                 Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("Edit wallpaper", style = MaterialTheme.typography.titleLarge)
+                Text("Edit wallpaper", style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 AndroidView(
                     factory = { c ->
                         VideoView(c).apply {

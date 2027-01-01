@@ -136,18 +136,26 @@ class PlayLogStore(context: Context, private val scope: CoroutineScope) {
     init {
         scope.launch(io) {
             val leftOver = readCurrent()
-            if (leftOver != null) {
+            if (leftOver != null && !isExcluded(leftOver)) {
                 appendLine(leftOver)
-                currentFile.delete()
             }
-            val loaded = readAll()
+            currentFile.delete()
+            val loaded = readAll().filterNot(::isExcluded)
             // Plays added while loading come after the saved ones.
-            _entries.update { loaded + it }
+            _entries.update { loaded + it.filterNot(::isExcluded) }
         }
     }
 
+    private fun isExcluded(entry: PlayEntry): Boolean =
+        MinigamePreview.isPreview(entry.uri) ||
+            (entry.title.equals("Audacity", ignoreCase = true) && entry.album.equals("Audacity", ignoreCase = true))
+
     /** A finished play: added to the log, and the saved current play cleared. */
     fun append(entry: PlayEntry) {
+        if (isExcluded(entry)) {
+            scope.launch(io) { currentFile.delete() }
+            return
+        }
         _entries.update { it + entry }
         scope.launch(io) {
             appendLine(entry)
@@ -157,9 +165,10 @@ class PlayLogStore(context: Context, private val scope: CoroutineScope) {
 
     /** Saves the play in progress (null clears it). */
     fun checkpoint(entry: PlayEntry?) {
+        val clean = entry?.takeUnless(::isExcluded)
         scope.launch(io) {
             try {
-                if (entry == null) currentFile.delete() else currentFile.writeText(entry.toJsonLine())
+                if (clean == null) currentFile.delete() else currentFile.writeText(clean.toJsonLine())
             } catch (e: Exception) {
                 Log.w(TAG, "Couldn't save $CURRENT_FILE_NAME", e)
             }
