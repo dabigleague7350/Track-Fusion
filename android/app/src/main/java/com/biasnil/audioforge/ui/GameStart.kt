@@ -99,7 +99,13 @@ fun GameStartScreen(
     }
     val white = Color.White
     val soft = Color.White.copy(alpha = 0.72f)
-    val card = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.09f)).crystalReflection(20.dp, 0.44f).padding(horizontal = 16.dp, vertical = 12.dp)
+    val card = Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(24.dp))
+        .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.07f))))
+        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(24.dp))
+        .crystalReflection(24.dp, 0.36f)
+        .padding(horizontal = 16.dp, vertical = 12.dp)
     val gameName = when (mode) {
         0 -> stringResource(R.string.game_name_beat)
         1 -> stringResource(R.string.game_name_tiles)
@@ -357,7 +363,14 @@ fun GameStartScreen(
 
 @Composable
 private fun GameStartTabs(selected: Int, accent: Color, onSelect: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).padding(4.dp)) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(50))
+            .background(Color.Black.copy(alpha = 0.18f))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(50))
+            .padding(4.dp),
+    ) {
         listOf(stringResource(R.string.game_tab_play), "Test song", stringResource(R.string.game_tab_settings)).forEachIndexed { index, label ->
             val isSelected = index == selected
             val tabFill by androidx.compose.animation.animateColorAsState(

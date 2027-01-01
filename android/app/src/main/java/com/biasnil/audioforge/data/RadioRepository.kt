@@ -30,7 +30,7 @@ import java.net.InetAddress
  *   docs ask), else the desktop's list of known mirrors.
  * - A request that fails on one mirror is retried on another, so one stalled
  *   server doesn't sink a long paged load.
- * - Every request says User-Agent: AudioForge/<version> (their request), and
+ * - Every request says User-Agent: TrackFusion/<version> (their request), and
  *   station lists hide broken stations.
  * - Playing a station tells /json/url/<uuid> (their click count).
  *

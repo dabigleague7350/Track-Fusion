@@ -362,7 +362,7 @@ private fun ecoHill(layer: Int, u: Float): Float = when (layer) {
  * Frutiger Eco, redone: a morning in a green valley, all drawn here (no picture). A sky that warms from
  * blue to pale gold with a sun whose rays turn slowly, drifting clouds, three layers of hills in
  * deepening green with wind turbines on the far one, grass that sways in the wind, big fern leaves in the
- * corners, leaves, pollen and dandelion seeds drifting by, and the seven glass dew-drop bubbles. Every
+ * corners, leaves, pollen and dandelion seeds drifting by. Every
  * finger that touches it grows a seedling (see [drawBackdropTouchEffect]). The sky and hills never change,
  * so they are drawn once; the moving parts read a 60 second clock while drawing, so nothing recomposes.
  */
@@ -372,8 +372,6 @@ fun EcoBackground(
     light: Boolean = false,
     veil: Color = Color.Black.copy(alpha = 0.12f),
     tint: Color? = null,
-    /** Hide the seven glass dew drops beneath the shared foreground bubble field. */
-    showBubbles: Boolean = true,
     /** Disable tap ripples for the frozen decorative underlay. */
     showTouchEffects: Boolean = true,
     /** Keep the dark contrast wash on normal backgrounds, but not on a rich underlay. */
@@ -414,7 +412,6 @@ fun EcoBackground(
         val random = Random(5)
         List(46) { Offset(random.nextFloat(), random.nextFloat()) }
     }
-    val bubbles = AERO_BUBBLES
     val unitLeaf = remember {
         Path().apply {
             moveTo(0f, -1f)
@@ -427,7 +424,7 @@ fun EcoBackground(
     val hillPath = remember { Path() }
     val shape = remember { Path() }
     val animated = LocalBackdropAnimated.current
-    val (clock, bubbleClock) = rememberSceneClocks("eco")
+    val clock = rememberAmbientClock(MotionTokens.ambientLoopMs)
 
     // Layer 1, never redrawn: sky, sun, skyline, hills and daisies.
     Canvas(modifier.fillMaxSize().cachedLayer()) {
@@ -507,7 +504,6 @@ fun EcoBackground(
     // Layer 2: everything that moves.
     Canvas(Modifier.fillMaxSize()) {
         val t = if (animated) clock.value else 0.3f
-        val tb = if (animated) bubbleClock.value else 0.2f
         val w = size.width
         val h = size.height
         // Clouds drifting across.
@@ -576,7 +572,6 @@ fun EcoBackground(
         ecoRare(t)
         daylight(light)
         drawRect(veil)
-        if (showBubbles) drawBubbleField(bubbles, tb, animated)
         if (showTouchEffects) {
             BackdropTouch.version
             drawBackdropTouchEffect()

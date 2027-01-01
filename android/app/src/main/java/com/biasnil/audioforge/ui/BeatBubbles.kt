@@ -75,7 +75,7 @@ import kotlin.random.Random
  * Beat bubbles, osu!-style: in Clean screen, while a song plays, a bubble appears on screen at every
  * beat or note the music hits (found live from the sound itself, so it also works for songs with no
  * steady tempo), with a ring closing in on it as the "hit now" cue. Tap it before it fades to pop it
- * (it counts like any other pop, golden chance included). Nothing is drawn while the song is paused.
+ * (it counts like any other pop). Nothing is drawn while the song is paused.
  */
 object BeatBubbles {
     private const val MAX = 48
@@ -231,28 +231,7 @@ object BeatBubbles {
     @Volatile internal var missFlashAt = 0L
 
     private fun burst(x: Float, y: Float, r: Float, kind: Int, now: Long) {
-        val n = when (kind) { 3 -> 18; 2 -> 12; else -> 7 }
-        val colourKind = if (fever) 4 else kind
-        for (k in 0 until n) {
-            val i = pNext
-            pNext = (pNext + 1) % PARTS
-            val angle = Random.nextFloat() * 6.2831855f
-            val speed = r * (1.8f + Random.nextFloat() * 3.4f)
-            pX[i] = x + kotlin.math.cos(angle) * r * 0.55f
-            pY[i] = y + kotlin.math.sin(angle) * r * 0.55f
-            pVx[i] = kotlin.math.cos(angle) * speed
-            pVy[i] = kotlin.math.sin(angle) * speed - r * 1.1f
-            pSize[i] = 1.6f + Random.nextFloat() * 3.2f
-            pBorn[i] = now
-            pKind[i] = colourKind
-        }
-        val j = ringNext
-        ringNext = (ringNext + 1) % RINGS
-        ringX[j] = x
-        ringY[j] = y
-        ringR[j] = r
-        ringBorn[j] = now
-        ringKind[j] = colourKind
+        // Particle and shockwave effects were removed; hits keep only the bubble feedback.
     }
 
     private fun milestoneFor(c: Int): String = when (c) {
@@ -1145,7 +1124,7 @@ private fun DrawScope.drawBeatField(
     // On fire: the edges of the screen glow gold and breathe.
     if (fever) {
         val breath = 0.5f + 0.5f * kotlin.math.sin(now / 260f)
-        drawRect(Brush.radialGradient(0.55f to Color.Transparent, 1f to gold.copy(alpha = 0.14f + 0.10f * breath), center = centre, radius = edge))
+        drawRect(Brush.radialGradient(0.55f to Color.Transparent, 1f to accent.copy(alpha = 0.14f + 0.10f * breath), center = centre, radius = edge))
     }
     // A missed bubble flashes the edges red for a moment.
     val missAge = now - BeatBubbles.missFlashAt
@@ -1209,19 +1188,19 @@ private fun DrawScope.drawBeatField(
                 drawGlassBubble(c, r, now / 1000f, i * 0.17f)
                 drawCircle(accent.copy(alpha = 0.9f), radius = r, center = c, style = Stroke(3.dp.toPx()))
                 if (inWindow) drawCircle(Color.White.copy(alpha = 0.85f), radius = r + 3.dp.toPx(), center = c, style = Stroke(2.5.dp.toPx()))
-                if (fever) drawCircle(gold.copy(alpha = 0.9f), radius = r + 6.dp.toPx(), center = c, style = Stroke(2.dp.toPx()))
+                if (fever) drawCircle(accent.copy(alpha = 0.9f), radius = r + 6.dp.toPx(), center = c, style = Stroke(2.dp.toPx()))
                 // A hold wears its own amber body, dashed track and pause bars, and fills clockwise while held.
                 if (isHold) drawHoldMark(c, r, held, if (held) BeatBubbles.holdProgress(i, now) else 0f, BeatBubbles.holdLen[i], accent, gold, now)
                 if (fastBubble) {
-                    // Speed bubble: a gold rim and a chevron badge near the top, so a stream reads as one
+                    // Speed bubble: a white rim and chevron badge near the top, so a stream reads as one
                     // quick line while the number stays clear in the middle of the glass.
-                    drawCircle(gold.copy(alpha = 0.85f), radius = r + 2.dp.toPx(), center = c, style = Stroke(2.dp.toPx()))
+                    drawCircle(Color.White.copy(alpha = 0.85f), radius = r + 2.dp.toPx(), center = c, style = Stroke(2.dp.toPx()))
                     val a = r * 0.17f
                     val badgeY = c.y - r * 0.55f
                     for (k in 0..1) {
                         val ox = c.x + (k - 0.5f) * a * 1.1f
-                        drawLine(gold, Offset(ox - a * 0.5f, badgeY - a), Offset(ox + a * 0.4f, badgeY), strokeWidth = 2.0.dp.toPx())
-                        drawLine(gold, Offset(ox + a * 0.4f, badgeY), Offset(ox - a * 0.5f, badgeY + a), strokeWidth = 2.0.dp.toPx())
+                        drawLine(Color.White, Offset(ox - a * 0.5f, badgeY - a), Offset(ox + a * 0.4f, badgeY), strokeWidth = 2.0.dp.toPx())
+                        drawLine(Color.White, Offset(ox + a * 0.4f, badgeY), Offset(ox - a * 0.5f, badgeY + a), strokeWidth = 2.0.dp.toPx())
                     }
                 }
                 val label = numberLabels[(BeatBubbles.nums[i] - 1).coerceIn(0, 8)]

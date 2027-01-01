@@ -198,11 +198,11 @@ private class RayGlRenderer(
             while (running) {
                 val current = frame
                 if (current.animate || dirty.getAndSet(false)) {
-                    if (current.animate) frameTime += 1f / 24f
+                    if (current.animate) frameTime += 1f / 15f
                     drawFrame(current)
                 }
                 if (current.animate) {
-                    try { sleep(41L) } catch (_: InterruptedException) { /* stop/update wakes the loop */ }
+                    try { sleep(66L) } catch (_: InterruptedException) { /* stop/update wakes the loop */ }
                 } else {
                     synchronized(wakeLock) {
                         if (running && !dirty.get()) {
@@ -331,13 +331,15 @@ private class RayGlRenderer(
         val w = viewWidth
         val h = viewHeight
         val scale = when (input.quality.coerceIn(0, 3)) {
-            0 -> 0.42f
-            1 -> 0.50f
-            2 -> 0.60f
-            else -> 0.68f
+            0 -> 0.28f
+            1 -> 0.34f
+            2 -> 0.42f
+            else -> 0.50f
         }
-        val renderWidth = (w * scale).toInt().coerceAtLeast(128)
-        val renderHeight = (h * scale).toInt().coerceAtLeast(128)
+        // Bound the long edge so shader cost does not grow with high-density display resolution.
+        val renderScale = minOf(scale, 960f / maxOf(w, h).toFloat())
+        val renderWidth = (w * renderScale).toInt().coerceAtLeast(128)
+        val renderHeight = (h * renderScale).toInt().coerceAtLeast(128)
         val useOffscreen = ensureSceneTarget(renderWidth, renderHeight)
 
         if (useOffscreen) {
@@ -382,7 +384,7 @@ private class RayGlRenderer(
 
         if (useOffscreen) {
             // Upscale the translucent scene in one cheap texture pass; the expensive shader
-            // runs at 42–68% of the display dimensions on mobile GPUs.
+            // runs at 28–50% of the display dimensions on mobile GPUs.
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
             GLES20.glViewport(0, 0, w, h)
             GLES20.glClearColor(0f, 0f, 0f, 0f)
@@ -523,7 +525,7 @@ private class RayGlRenderer(
                 float sum = 0.0;
                 float amp = 0.55;
                 float norm = 0.0;
-                int octaves = uQuality < 0.5 ? 2 : (uQuality < 1.5 ? 3 : 4);
+                int octaves = uQuality < 0.5 ? 1 : (uQuality < 1.5 ? 2 : 3);
                 for (int i = 0; i < 4; i++) {
                     if (i >= octaves) break;
                     sum += noise2(p) * amp;
@@ -566,14 +568,14 @@ private class RayGlRenderer(
                 // Atmospheric horizon: layered clouds are partially transparent so the theme below stays visible.
                 float horizonMask = smoothstep(0.36, 0.92, uv.y);
                 float cloudA = fbm(vec2(p.x * 3.4 + phaseW, (uv.y - 0.62) * 5.0));
-                float cloudB = fbm(vec2(p.x * 6.2 - phaseW * 0.62, (uv.y - 0.68) * 8.0 + cloudA));
+                float cloudB = noise2(vec2(p.x * 6.2 - phaseW * 0.62, (uv.y - 0.68) * 8.0 + cloudA));
                 float cloudDensity = smoothstep(0.43, 0.79, mix(cloudA, cloudB, 0.42)) * horizonMask;
                 float backLight = exp(-length(vec2(p.x - sunP.x, (uv.y - sunUv.y) * 0.8)) * 2.0);
                 float cloudEdge = smoothstep(0.43, 0.76, cloudB) * (1.0 - smoothstep(0.67, 0.96, cloudDensity));
                 vec3 cloudColor = mix(uCloudShade, uCloudLit, clamp(0.22 + backLight * 0.88 + cloudEdge * 0.5, 0.0, 1.0));
 
                 // Soft radial shafts with irregular noise modulation; not a flat gradient overlay.
-                float streakNoise = fbm(vec2(angle * 3.6 + phaseW, sunDist * 7.0 - phaseW));
+                float streakNoise = mix(cloudA, cloudB, 0.35);
                 float streakWave = 0.5 + 0.5 * sin(angle * 13.0 + streakNoise * 4.2 + uTime * 0.08);
                 float shafts = smoothstep(0.55, 0.94, streakWave) * exp(-sunDist * 1.55) * uRayPower;
                 float bloom = exp(-sunDist * 3.2) * 0.25 + exp(-sunDist * 12.0) * 0.45;

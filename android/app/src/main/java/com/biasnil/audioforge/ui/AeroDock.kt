@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -122,7 +121,6 @@ fun AeroDock(
                     label = "dockLift",
                 )
                 val pill = RoundedCornerShape(if (taskbar) 8.dp else 22.dp)
-                val orb = false // Home uses the same plain icon style as the other tabs
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -164,40 +162,16 @@ fun AeroDock(
                         },
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (orb) {
-                            Box(
-                                Modifier
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        Brush.radialGradient(
-                                            listOf(Color(0xFFB4F0FF), Color(0xFF1F8FE0), Color(0xFF0A3A86)),
-                                            center = Offset(30f, 22f),
-                                            radius = 70f,
-                                        )
-                                    )
-                                    .border(1.dp, Color.White.copy(alpha = 0.8f), CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(18.dp))
-                            }
-                        } else {
-                            Box(
-                                Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(scheme.surface.copy(alpha = if (isSelected) 0.24f else 0.12f))
-                                    .crystalReflection(999.dp, if (isSelected) 0.44f else 0.24f)
-                                    .border(0.7.dp, scheme.outline.copy(alpha = if (isSelected) 0.34f else 0.18f), CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    icon,
-                                    contentDescription = label,
-                                    tint = if (isSelected) accent else onBar.copy(alpha = if (glassy) 0.85f else 0.75f),
-                                    modifier = Modifier.size(26.dp),
-                                )
-                            }
+                        Box(
+                            Modifier.size(34.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                icon,
+                                contentDescription = label,
+                                tint = if (isSelected) accent else onBar.copy(alpha = if (glassy) 0.85f else 0.75f),
+                                modifier = Modifier.size(26.dp),
+                            )
                         }
                     }
                     Text(

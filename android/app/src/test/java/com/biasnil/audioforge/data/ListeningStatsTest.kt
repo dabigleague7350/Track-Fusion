@@ -92,6 +92,16 @@ class ListeningStatsTest {
         assertTrue(stats.songs.none { it.name == "Ep" })
     }
 
+    @Test fun audacityIsExcludedFromListeningStats() {
+        val stats = listeningStats(
+            listOf(play("Audacity"), play(" audacity "), play("Keep me")),
+            StatsPeriod.AllTime, zone, { null },
+        )
+        assertEquals(1, stats.plays)
+        assertEquals(60_000L, stats.listenedMs)
+        assertEquals(listOf("Keep me"), stats.songs.map { it.name })
+    }
+
     @Test fun radioSeparately() {
         val stats = listeningStats(
             listOf(play("A"), play("Jazz FM", kind = PlayKind.Radio, listened = 3_600_000)),

@@ -55,7 +55,7 @@ enum class SurroundPreset { Off, Room, Hall, Stadium }
 /** Effects page -> Reverb, separate from (and stacking with) the surround. */
 enum class ReverbPreset { Off, SmallRoom, LargeRoom, Hall, Plate }
 
-/** Everything the app remembers between launches (the desktop's AudioForge.ini). */
+/** Everything the app remembers between launches. */
 data class AppSettings(
     val appearance: Appearance = Appearance.System,
     /** Dark mode on true black (OLED); off = a soft dark grey. On by default: the look until now. */
@@ -226,15 +226,11 @@ data class AppSettings(
      * switch, so a left-handed layout is there when you want it and gone when you do not.
      */
     val mirrorLayout: Boolean = false,
-    /**
-     * Round 8: Neo, done properly. Not a theme and not a background any more -- a lighting pass drawn
-     * over the look that is on: soft volumetric shafts, drifting caustics and a slow specular sweep.
-     * One GPU shader on Android 13+, the same light drawn on the canvas on Android 10 to 12.
-     */
-    val neoLight: Boolean = true,
-    /** How strong the ray-traced light is, 0..100 (a slider in Settings -> Appearance -> Special themes). */
+    /** Optional atmospheric lighting overlay; disabled by default to avoid extra rendering cost. */
+    val neoLight: Boolean = false,
+    /** How strong the atmospheric lighting is, 0..100. */
     val neoLightPercent: Int = 60,
-    /** How many rays, reflections and flare ghosts are traced: 0 Low, 1 Medium, 2 High, 3 Ultra. */
+    /** Shader detail: 0 Low, 1 Balanced, 2 High, 3 Ultra. */
     val rayQuality: Int = 1,
     val glass3d: Boolean = false,
     /** Song rows: 0 compact, 1 comfortable, 2 large. */
@@ -503,7 +499,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
                 slowedReverb = root.optBoolean("slowedReverb", true),
                 colourfulBackground = root.optBoolean("colourfulBackground", true),
                 mirrorLayout = root.optBoolean("mirrorLayout", false),
-                neoLight = root.optBoolean("neoLight", true),
+                neoLight = root.optBoolean("neoLight", false),
                 neoLightPercent = root.optInt("neoLightPercent", 60).coerceIn(0, 100),
                 rayQuality = root.optInt("rayQuality", 1).coerceIn(0, 3),
                 glass3d = root.optBoolean("glass3d", false),

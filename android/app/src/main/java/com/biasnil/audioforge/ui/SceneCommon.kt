@@ -45,8 +45,8 @@ object SceneLife {
 /** One thing in a scene: where (fractions of the screen), how big, how many times it loops per minute and its phase. */
 internal class Mote(val x: Float, val y: Float, val size: Float, val cycles: Int, val phase: Float)
 
-/** One step of the scenery clock: about 30 a second is smooth for motion this slow. */
-private const val AMBIENT_STEP_MS = 33L
+/** One step of the scenery clock: 20 updates per second is enough for slow ambient motion. */
+private const val AMBIENT_STEP_MS = 50L
 
 /**
  * Calls [onStep] at a restrained ambient rate, and only while the owning screen is visible and

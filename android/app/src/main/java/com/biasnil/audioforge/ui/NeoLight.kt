@@ -3,14 +3,13 @@ package com.biasnil.audioforge.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -22,15 +21,17 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * 3D Glass is a lighting pass, not a separate background. Android 10+ uses the same
- * OpenGL ES 2.0 ray-intersection shader so the visual effect is not limited to AGSL/API 33.
- * If a device's EGL driver cannot create a transparent TextureView surface, a small Canvas
- * fallback is used instead. Appearance settings control its intensity and four quality tiers.
+ * 3D Glass is an optional lighting pass, not a separate background. Android 10+ uses a
+ * procedural OpenGL ES 2.0 shader; a small Canvas fallback is used if EGL is unavailable.
+ * Appearance settings control its intensity and four quality tiers.
  */
 @Composable
 fun NeoLightOverlay(
@@ -42,7 +43,18 @@ fun NeoLightOverlay(
 ) {
     if (strength <= 0.01f) return
 
-    val animate = LocalBackdropAnimated.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var started by remember(lifecycle) {
+        mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            started = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    val animate = LocalBackdropAnimated.current && started
     val phase = currentDayPhase()
     val spec = dayPhaseSpec(phase)
     val touchRevision = BackdropTouch.version
@@ -106,16 +118,7 @@ private fun NeoLightCanvasFallback(
     modifier: Modifier,
 ) {
     var time by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(animate) {
-        var last = 0L
-        while (animate) withFrameNanos { now ->
-            if (last == 0L) last = now
-            if (now - last >= 41_000_000L) {
-                time += (now - last) / 1e9f
-                last = now
-            }
-        }
-    }
+    if (animate) DriftLoop { elapsed -> time += elapsed / 1000f }
     val rayPath = remember { Path() }
     Canvas(modifier) {
         val w = size.width
@@ -174,7 +177,7 @@ private fun NeoLightCanvasFallback(
             blendMode = BlendMode.Screen,
         )
 
-        // Two glass lenses are enough for the fallback; the GLES path traces three spheres.
+        // A pair of glass glints adds a little depth without multiplying fallback draw calls.
         for (i in 0..1) {
             val x = w * (if (i == 0) 0.22f else 0.78f) + sin(time * 0.22f + i * 1.6f) * w * 0.012f
             val y = h * (if (i == 0) 0.34f else 0.58f) + cos(time * 0.27f + i) * h * 0.012f

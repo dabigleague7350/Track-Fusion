@@ -29,13 +29,11 @@ internal fun KoiPondBackground(
     modifier: Modifier = Modifier,
     light: Boolean = false,
     tint: Color? = null,
-    showBubbles: Boolean = true,
     showTouchEffects: Boolean = true,
     listenToTouch: Boolean = true,
 ) {
     if (listenToTouch) BackdropTouchTimer()
-    val (clock, bubbleClock) = rememberSceneClocks("koiPond")
-    val animated = LocalBackdropAnimated.current
+    val clock = rememberAmbientClock(MotionTokens.ambientLoopMs)
     val path = remember { Path() }
     Canvas(modifier.fillMaxSize()) {
         val t = clock.value
@@ -49,21 +47,54 @@ internal fun KoiPondBackground(
             val c = Offset(w * (0.5f + 0.42f * sin(KOI_TAU * (t * (1 + i % 2) + i * 0.17f))), h * (i + 0.5f) / 6f)
             drawCircle(Brush.radialGradient(listOf(tinted(Color(0xFF6FF2D8)).copy(alpha = if (light) 0.30f else 0.13f), Color.Transparent), center = c, radius = w * 0.5f), w * 0.5f, c)
         }
-        for (i in 0 until 26) {
-            val r = (8 + (i * 7) % 20).dp.toPx()
-            drawOval(Color.Black.copy(alpha = if (light) 0.06f else 0.22f), Offset(w * ((i * 0.618f) % 1f) - r, h * ((i * 0.377f + 0.1f) % 1f)), Size(r * 2f, r * 1.4f))
+        val pondTopLeft = Offset(w * 0.055f, h * 0.68f)
+        val pondSize = Size(w * 0.89f, h * 0.29f)
+        val pondCenter = Offset(pondTopLeft.x + pondSize.width / 2f, pondTopLeft.y + pondSize.height / 2f)
+        drawOval(Color.Black.copy(alpha = if (light) 0.10f else 0.42f), pondTopLeft + Offset(0f, 6.dp.toPx()), pondSize)
+        drawOval(
+            Brush.verticalGradient(
+                listOf(tinted(Color(0xFF59C9BC)), tinted(Color(0xFF146C74)), tinted(Color(0xFF07343F))),
+                startY = pondTopLeft.y,
+                endY = pondTopLeft.y + pondSize.height,
+            ),
+            pondTopLeft,
+            pondSize,
+        )
+        drawOval(
+            Color(0xFFB6F3DF).copy(alpha = if (light) 0.82f else 0.38f),
+            pondTopLeft,
+            pondSize,
+            style = Stroke(2.dp.toPx()),
+        )
+        for (i in 0 until 18) {
+            val angle = KOI_TAU * i / 18f
+            val c = Offset(
+                pondCenter.x + cos(angle) * pondSize.width * 0.49f,
+                pondCenter.y + sin(angle) * pondSize.height * 0.46f,
+            )
+            val r = (4 + i % 4).dp.toPx()
+            drawCircle(if (i % 3 == 0) Color(0xFFD8CBB0) else Color(0xFF59665B), r, c)
+            drawCircle(Color.White.copy(alpha = 0.18f), r * 0.42f, c + Offset(-r * 0.2f, -r * 0.25f))
         }
         for (k in 0 until 5) drawKoi(path, t, k, w, h)
         for (i in 0 until 5) {
             val p = (t * 12f + i * 0.2f) % 1f
-            val c = Offset(w * ((i * 0.43f + 0.2f) % 1f), h * ((i * 0.29f + 0.15f) % 1f))
+            val c = Offset(w * (0.25f + 0.12f * (i % 4)), h * (0.74f + 0.035f * (i % 3)))
             for (n in 0..1) {
                 val q = p - n * 0.14f
-                if (q > 0f) drawCircle(Color.White.copy(alpha = (if (light) 0.8f else 0.35f) * (1f - q)), q * w * 0.24f, c, style = Stroke(1.5.dp.toPx()))
+                if (q > 0f) {
+                    val ring = q * w * 0.22f
+                    drawOval(
+                        Color.White.copy(alpha = (if (light) 0.8f else 0.35f) * (1f - q)),
+                        Offset(c.x - ring, c.y - ring * 0.32f),
+                        Size(ring * 2f, ring * 0.64f),
+                        style = Stroke(1.5.dp.toPx()),
+                    )
+                }
             }
         }
-        listOf(0.10f to 0.09f, 0.93f to 0.24f, 0.05f to 0.57f, 0.91f to 0.72f, 0.20f to 0.93f).forEachIndexed { i, (px, py) ->
-            val r = w * (0.10f + 0.025f * (i % 3))
+        listOf(0.18f to 0.76f, 0.77f to 0.73f, 0.84f to 0.86f, 0.30f to 0.89f, 0.58f to 0.70f).forEachIndexed { i, (px, py) ->
+            val r = w * (0.055f + 0.015f * (i % 3))
             val c = Offset(w * px, h * py + sin(KOI_TAU * (t * 8f + i * 0.2f)) * 3.dp.toPx())
             val turn = i * 77f + sin(KOI_TAU * (t * 3f + i * 0.31f)) * 8f
             val corner = Offset(c.x - r, c.y - r)
@@ -84,7 +115,29 @@ internal fun KoiPondBackground(
                 drawCircle(Color(0xFFFFD54A), r * 0.09f, c)
             }
         }
-        for (i in 0 until 14) {
+        for (side in listOf(0.04f, 0.96f)) {
+            val sway = sin(KOI_TAU * (t * 2f + side)) * w * 0.012f
+            val base = Offset(w * side, h * 0.83f)
+            for (i in 0 until 4) {
+                val x = base.x + (i - 1.5f) * w * 0.018f
+                val top = Offset(x + sway, h * (0.59f + (i % 2) * 0.055f))
+                path.reset()
+                path.moveTo(x, base.y)
+                path.quadraticTo(x + sway * 0.4f, top.y + h * 0.14f, top.x, top.y)
+                drawPath(path, Color(0xFF9BCB79).copy(alpha = 0.82f), style = Stroke(2.dp.toPx()))
+                for (leafSide in listOf(-1f, 1f)) {
+                    val leafBase = Offset(x + sway * 0.35f, top.y + h * (0.10f + i * 0.018f))
+                    val leafTip = leafBase + Offset(leafSide * w * 0.035f, h * 0.035f)
+                    path.reset()
+                    path.moveTo(leafBase.x, leafBase.y)
+                    path.quadraticTo(leafBase.x + leafSide * w * 0.01f, leafBase.y - h * 0.045f, leafTip.x, leafTip.y)
+                    path.quadraticTo(leafBase.x + leafSide * w * 0.004f, leafBase.y - h * 0.012f, leafBase.x, leafBase.y)
+                    path.close()
+                    drawPath(path, Color(0xFF4F9B68))
+                }
+            }
+        }
+        for (i in 0 until 9) {
             val p = (t * (1 + i % 3) + i * 0.113f) % 1f
             val c = Offset(w * ((i * 0.618f) % 1f) + sin(KOI_TAU * (p * 2f + i * 0.3f)) * w * 0.05f, p * h * 1.1f - h * 0.05f)
             rotate(p * 720f + i * 40f, c) {
@@ -92,7 +145,6 @@ internal fun KoiPondBackground(
             }
         }
         daylight(light, 0.35f)
-        if (showBubbles) drawBubbleField(AERO_BUBBLES, bubbleClock.value, animated)
         if (showTouchEffects) {
             BackdropTouch.version
             drawBackdropTouchEffect()
@@ -105,10 +157,10 @@ private fun DrawScope.drawKoi(path: Path, t: Float, k: Int, w: Float, h: Float) 
     val body = listOf(cream, Color(0xFFFF7A2F), cream, Color(0xFF2B2833), Color(0xFFFFC640))[k]
     val patch = listOf(Color(0xFFFF6A2B), cream, Color(0xFFE23B3B), Color(0xFFFFB02E), cream)[k]
     val dir = if (k % 2 == 0) 1f else -1f
-    val rx = w * (0.28f + 0.06f * (k % 3))
-    val ry = h * (0.10f + 0.025f * (k % 2))
-    val home = Offset(w * (0.5f + 0.16f * ((k % 3) - 1)), h * (0.18f + 0.16f * k))
-    val long = w * (0.25f + 0.025f * (k % 3))
+    val rx = w * (0.13f + 0.025f * (k % 3))
+    val ry = h * (0.028f + 0.006f * (k % 2))
+    val home = Offset(w * (0.5f + 0.13f * ((k % 3) - 1)), h * (0.77f + 0.025f * ((k % 3) - 1)))
+    val long = w * (0.20f + 0.018f * (k % 3))
     val half = long * 0.13f
     val step = long / 10f / ((rx + ry) / 2f)
     val lead = dir * KOI_TAU * (t * (2 + k % 2) + k * 0.23f)

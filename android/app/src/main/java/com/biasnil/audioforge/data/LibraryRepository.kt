@@ -407,7 +407,7 @@ class LibraryRepository(
     }
 
     /**
-     * A track's path inside its storage, as other apps (and AudioForge on the
+     * A track's path inside its storage, as other apps (and Track Fusion on the
      * desktop and iOS) would write it in a playlist: "Music/Rock/a.mp3".
      */
     fun trackPath(track: Track): String {
@@ -437,7 +437,7 @@ class LibraryRepository(
     // --- Importing and deleting songs -----------------------------------------------
 
     /**
-     * Copies picked audio files into Music/AudioForge on the phone, where the
+     * Copies picked audio files into Music/Track Fusion on the phone, where the
      * phone's music library picks them up. Returns how many were copied.
      */
     suspend fun importFiles(uris: List<Uri>): Int {

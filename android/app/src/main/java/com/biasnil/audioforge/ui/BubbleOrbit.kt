@@ -101,7 +101,7 @@ private const val NOVA_MS = 7000L
  * two notes. Notes in a fast passage form a sweep: small bubbles on neighbouring angles, tighter on Hard.
  */
 private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, density: Int, seed: Int, noHolds: Boolean): OrbitPlan {
-    // The original movement and pacing, with holds, bombs, spirals and golden bubbles on top.
+    // The original movement and pacing, with holds, bombs and spirals.
     val level = difficulty.coerceIn(0, 3)
     val picked = GameBalance.chart(NoteMap.pickForFlow(notes, focus, density), level, noHolds = noHolds)
     val minGap = when (level) { 0 -> 300L; 1 -> 220L; 2 -> 160L; else -> 120L }
@@ -574,11 +574,6 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                 val sinceHit = now - live.lastAt
                 val pulse = if (live.lastAt != 0L && sinceHit in 0L..220L) 1f - sinceHit / 220f else 0f
 
-                for (k in 0 until 60) {
-                    val twinkle = 0.5f + 0.5f * sin(now / 900f + k)
-                    drawCircle(Color.White.copy(alpha = 0.05f + 0.15f * twinkle), radius = (0.7f + (k % 3) * 0.45f).dp.toPx(),
-                        center = Offset((k * 0.754877f) % 1f * w, (k * 0.569840f + 0.13f) % 1f * h))
-                }
                 // Layered radial lighting: a broad ambient halo, a glass edge and a slow breathing inner glow.
                 val breathing = 0.5f + 0.5f * sin(now / 1450f)
                 drawCircle(
@@ -764,29 +759,6 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
                                     else -> Color(0xFFFFD54F)
                                 }
                                 drawCircle(k.copy(alpha = 0.85f * (1f - p)), radius = baseR * (1f + 1.6f * p), center = onRing, style = Stroke(4.dp.toPx() * (1f - p) + 1f))
-                                if (live.plan.gold[i]) {
-                                    drawCircle(
-                                        Color(0xFFFFE27A).copy(alpha = 0.78f * (1f - p)),
-                                        radius = baseR * (1.1f + 3.2f * p),
-                                        center = onRing,
-                                        style = Stroke(3.dp.toPx() * (1f - p) + 0.8f.dp.toPx()),
-                                    )
-                                    val secondRing = ((p - 0.18f) / 0.82f).coerceIn(0f, 1f)
-                                    if (p >= 0.18f) {
-                                        drawCircle(
-                                            Color.White.copy(alpha = 0.72f * (1f - secondRing)),
-                                            radius = baseR * (1.1f + 2.8f * secondRing),
-                                            center = onRing,
-                                            style = Stroke(2.dp.toPx() * (1f - secondRing) + 0.6f.dp.toPx()),
-                                        )
-                                    }
-                                }
-                                val sparks = if (live.plan.gold[i] || live.plan.bomb[i]) 16 else 8
-                                for (n in 0 until sparks) {
-                                    val ang = a + n * TAU_F / sparks
-                                    val d = baseR * (1f + 3.2f * p)
-                                    drawCircle(k.copy(alpha = 1f - p), radius = 4.dp.toPx() * (1f - p), center = Offset(onRing.x + cos(ang) * d, onRing.y + sin(ang) * d))
-                                }
                             }
                         }
                         3 -> {

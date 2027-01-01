@@ -189,7 +189,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** A link shared to the app ("Share" -> AudioForge, GitHub version only) goes to Download from link. */
+    /** A link shared to the app ("Share" -> Track Fusion, GitHub version only) goes to Download from link. */
     private fun shareLink(intent: Intent?) {
         if (!LinkDownloadFeature.AVAILABLE || intent?.action != Intent.ACTION_SEND) return
         val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return

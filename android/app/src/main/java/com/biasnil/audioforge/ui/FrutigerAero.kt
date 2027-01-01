@@ -66,7 +66,6 @@ fun Modifier.aeroGloss(corner: Dp, strength: Float = 1f): Modifier {
 }
 
 internal class Bubble(val size: Float, val xPhase: Float, val yPhase: Float, val xCycles: Int, val yCycles: Int, val wobble: Float)
-private class Bokeh(val x: Float, val y: Float, val size: Float, val cycles: Int, val phase: Float)
 private class Spark(val x: Float, val y: Float, val size: Float, val cycles: Int, val phase: Float)
 private class Ribbon(val y: Float, val thick: Float, val waves: Float, val speed: Int, val phase: Float, val slope: Float, val alpha: Float)
 private class Cloud(val y: Float, val size: Float, val phase: Float, val alpha: Float)
@@ -362,11 +361,9 @@ internal fun DrawScope.drawBubbleField(bubbles: List<Bubble>, tb: Float, animate
 
 /**
  * Frutiger Aero: a glossy sky fading from blue to aqua, a bright sun with light rays and lens
- * flare, slow clouds, glowing green hills, soft bokeh, twinkling sparkles and a few huge glass
- * bubbles that drift very slowly and bounce off the screen edges now and then. The sky, rays and
- * hills never change, so they are drawn once; a 60 second clock drives the moving parts and a 4
- * minute one the bubbles (each repeats a whole number of times, so both loop without a jump).
- * They are read only while drawing, so nothing recomposes.
+ * flare, slow clouds, glowing green hills, drifting glassy light trails and twinkling sparkles.
+ * The sky, rays and hills never change, so they are drawn once; a 60 second clock drives the
+ * moving parts, read only while drawing so nothing recomposes.
  */
 @Composable
 fun FrutigerAeroBackground(
@@ -377,8 +374,8 @@ fun FrutigerAeroBackground(
     veil: Color = Color.Black.copy(alpha = 0.12f),
     /** The accent chosen in Settings > Appearance (a custom colour, or the playing cover's); the sky takes some of it. */
     tint: Color? = null,
-    /** Suppress the legacy field when this artwork is a frozen underlay beneath the shared field. */
-    showBubbles: Boolean = true,
+    /** Suppress the ambient light trails when this artwork is a decorative underlay. */
+    showAeroTrails: Boolean = true,
     /** Suppress duplicate tap ripples when this artwork is only a decorative underlay. */
     showTouchEffects: Boolean = true,
     /** Keep the normal readability wash, except when the artwork is used as a rich underlay. */
@@ -386,15 +383,14 @@ fun FrutigerAeroBackground(
     /** Do not start a second touch observer for a decorative underlay. */
     listenToTouch: Boolean = true,
 ) {
-    val bubbles = AERO_BUBBLES
     if (listenToTouch) BackdropTouchTimer()
+    LaunchedEffect(Unit) {
+        AeroBubbles.alive.fill(false)
+        AeroBubbles.lastDrawMs = 0L
+    }
     val sparks = remember {
         val random = Random(5)
         List(34) { Spark(random.nextFloat(), random.nextFloat(), 3f + random.nextFloat() * 5f, 2 + random.nextInt(5), random.nextFloat()) }
-    }
-    val bokeh = remember {
-        val random = Random(41)
-        List(9) { Bokeh(random.nextFloat(), random.nextFloat(), 16f + random.nextFloat() * 30f, 1 + random.nextInt(3), random.nextFloat()) }
     }
     val clouds = remember {
         val random = Random(23)
@@ -410,8 +406,7 @@ fun FrutigerAeroBackground(
     val ribbonPath = remember { Path() }
     val rayPath = remember { Path() }
     val hillPath = remember { Path() }
-    val animated = LocalBackdropAnimated.current
-    val (clock, bubbleClock) = rememberSceneClocks("aero")
+    val clock = rememberAmbientClock(MotionTokens.ambientLoopMs)
 
     // Layer 1, never redrawn: sky, sun, light rays, lens flare and the glowing green hills.
     Canvas(modifier.fillMaxSize().cachedLayer()) {
@@ -528,7 +523,6 @@ fun FrutigerAeroBackground(
 
             onDrawBehind {
                 val t = clock.value
-                val tb = bubbleClock.value
                 clouds.forEach { cloud ->
             val r = cloud.size.dp.toPx()
             val x = ((cloud.phase + t) % 1f) * (w + 2f * r) - r
@@ -562,13 +556,6 @@ fun FrutigerAeroBackground(
                     ribbonPath.close()
                     drawPath(ribbonPath, ribbonBrushes[index])
                 }
-                bokeh.forEach { b ->
-                    val pulse = 0.5f + 0.5f * sin(2.0 * PI * (t * b.cycles + b.phase)).toFloat()
-                    val c = Offset(b.x * w, b.y * h)
-                    val r = b.size.dp.toPx()
-                    drawCircle(Color(0xFFD8F7FF).copy(alpha = 0.03f + 0.07f * pulse), radius = r, center = c)
-                    drawCircle(Color.White.copy(alpha = 0.05f + 0.10f * pulse), radius = r, center = c, style = thinStroke)
-                }
                 // A small flock crossing the sky, wings beating.
                 for (k in 0 until if (light) 5 else 0) {
                     val u = (t + k * 0.012f + (k % 2) * 0.008f) % 1f
@@ -586,7 +573,7 @@ fun FrutigerAeroBackground(
         aeroRare(t, light)
                 daylight(light)
         drawRect(veil)
-                if (showBubbles) drawBubbleField(bubbles, tb, animated)
+                if (showAeroTrails) drawAeroLightTrails(t, w, h, ribbonPath)
                 if (showTouchEffects) {
                     BackdropTouch.version
                     drawBackdropTouchEffect()
@@ -603,6 +590,32 @@ fun FrutigerAeroBackground(
             }
         },
     )
+}
+
+private fun DrawScope.drawAeroLightTrails(time: Float, width: Float, height: Float, trail: Path) {
+    for (i in 0..2) {
+        val color = when (i) {
+            0 -> Color(0xFFBDF1FF)
+            1 -> Color(0xFF8FE5FF)
+            else -> Color(0xFFD8FBFF)
+        }
+        val phase = i * 0.31f
+        val y = height * (0.25f + i * 0.12f)
+        val drift = (time * (0.025f + i * 0.006f) + phase) % 1.25f - 0.12f
+        trail.reset()
+        for (step in 0..28) {
+            val u = step / 28f
+            val x = width * (drift + u * 0.32f)
+            val curve = sin(u * PI).toFloat() * height * 0.035f
+            val pointY = y + curve + sin(time * 0.8f + u * 4f + phase) * height * 0.012f
+            if (step == 0) trail.moveTo(x, pointY) else trail.lineTo(x, pointY)
+        }
+        val fade = (1f - maxOf(0f, drift - 0.72f) / 0.28f).coerceIn(0f, 1f)
+        drawPath(trail, color.copy(alpha = 0.34f * fade), style = Stroke(width = (1.2f + i * 0.35f).dp.toPx(), cap = StrokeCap.Round))
+        val glintX = width * (drift + 0.16f)
+        val glintY = y + sin(time * 0.8f + 2f + phase) * height * 0.012f
+        drawCircle(Color.White.copy(alpha = 0.55f * fade), radius = (2f + i * 0.35f).dp.toPx(), center = Offset(glintX, glintY))
+    }
 }
 
 /** Where the top of an Aero hill is (0..1 of the screen's height) at [u] (0..1 across); layer 0 is the far one. */
@@ -1157,20 +1170,4 @@ fun glassVeil(light: Boolean, pureBlack: Boolean): Color = when {
     light -> Color.White.copy(alpha = 0.08f)
     pureBlack -> Color.Black.copy(alpha = 0.12f)
     else -> Color.White.copy(alpha = 0.05f)
-}
-
-/**
- * The bubble field on its own, for the looks that do not already paint it inside their scenery
- * (Round 9: Aurora, Metro, Technozen and Classic). Same seven bubbles, same pop, same counters; the
- * skin comes from [AeroBubbles.skin], so each look's bubbles look like that look.
- */
-@Composable
-fun BubbleField(modifier: Modifier = Modifier) {
-    val moving = LocalBackdropAnimated.current
-    val clock = rememberAmbientClock(MotionTokens.bubbleLoopMs)
-    // A layer of their own, so moving bubbles don't repaint the page they float over.
-    Canvas(modifier.fillMaxSize().graphicsLayer { }) {
-        val tb = clock.value
-        drawBubbleField(AERO_BUBBLES, tb, moving)
-    }
 }

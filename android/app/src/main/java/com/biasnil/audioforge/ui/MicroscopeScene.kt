@@ -28,13 +28,11 @@ internal fun MicroscopeBackground(
     modifier: Modifier = Modifier,
     light: Boolean = false,
     tint: Color? = null,
-    showBubbles: Boolean = true,
     showTouchEffects: Boolean = true,
     listenToTouch: Boolean = true,
 ) {
     if (listenToTouch) BackdropTouchTimer()
-    val (clock, bubbleClock) = rememberSceneClocks("Microscope")
-    val animated = LocalBackdropAnimated.current
+    val clock = rememberAmbientClock(MotionTokens.ambientLoopMs)
     val path = remember { Path() }
     Canvas(modifier.fillMaxSize()) {
         val t = clock.value
@@ -42,14 +40,35 @@ internal fun MicroscopeBackground(
         val h = size.height
         val unit = minOf(w, h * 0.6f)
         val tau = (2 * PI).toFloat()
-        drawRect(Brush.radialGradient(if (light) listOf(Color(0xFFFCFFF4), Color(0xFFDDF1EA)) else listOf(Color(0xFF0A322E), Color(0xFF020B10)), radius = hypot(w, h) * 0.55f))
-        val ink = if (light) Color(0xFF2F6B66) else Color(0xFF9FFFE6)
+        drawRect(
+            Brush.radialGradient(
+                if (light) listOf(Color(0xFFF3F8F1), Color(0xFFC9DFD9), Color(0xFFA8C9C6))
+                else listOf(Color(0xFF0A322E), Color(0xFF020B10)),
+                radius = hypot(w, h) * 0.55f,
+            ),
+        )
+        val ink = if (light) Color(0xFF245B61) else Color(0xFF9FFFE6)
         val middle = Offset(w / 2f, h / 2f)
         for (k in 1..2) drawCircle(ink.copy(alpha = 0.14f), unit * 0.22f * k, middle, style = Stroke(1.dp.toPx()))
         drawLine(ink.copy(alpha = 0.14f), Offset(0f, middle.y), Offset(w, middle.y), 1.dp.toPx())
         drawLine(ink.copy(alpha = 0.14f), Offset(middle.x, 0f), Offset(middle.x, h), 1.dp.toPx())
         for (k in -12..12) drawLine(ink.copy(alpha = 0.3f), Offset(middle.x + k * unit * 0.04f, middle.y - (if (k % 5 == 0) 7 else 3).dp.toPx()), Offset(middle.x + k * unit * 0.04f, middle.y), 1.dp.toPx())
-        fun stain(argb: Long) = if (light) Color(argb) else Color(argb).copy(alpha = 0.9f)
+        fun stain(argb: Long): Color {
+            val base = Color(argb)
+            if (!light) return base.copy(alpha = 0.9f)
+            return when (argb) {
+                0xFFB45CE6 -> Color(0xFF7135A8)
+                0xFFE8903A -> Color(0xFF9B4A13)
+                0xFF2FAE8F -> Color(0xFF087866)
+                0xFFD6477F -> Color(0xFFA5265B)
+                0xFF3F8FE0 -> Color(0xFF155CA5)
+                0xFF7CB83A -> Color(0xFF477513)
+                0xFFE0558F -> Color(0xFFA62D60)
+                0xFF2FA8C8 -> Color(0xFF08728A)
+                0xFF8C72E8 -> Color(0xFF5943A8)
+                else -> base
+            }
+        }
         // Every drift is a whole number of cycles, so nothing jumps when the clock wraps.
         fun drift(x: Float, y: Float, k: Int) = Offset(w * x + sin(tau * (t * (1 + k % 2) + k * 0.21f)) * w * 0.07f, h * y + cos(tau * (t * (2 - k % 2) + k * 0.37f)) * h * 0.035f)
         for (i in 0 until 40) {
@@ -71,17 +90,17 @@ internal fun MicroscopeBackground(
                 if (n == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
             path.close()
-            drawPath(path, colour.copy(alpha = 0.24f))
-            drawPath(path, colour.copy(alpha = 0.85f), style = Stroke(2.dp.toPx()))
-            drawCircle(colour.copy(alpha = 0.65f), reach * 0.26f, c + Offset(reach * 0.15f, -reach * 0.1f))
-            for (n in 0 until 9) drawCircle(colour.copy(alpha = 0.55f), reach * 0.05f, c + Offset(cos(n * 2.4f), sin(n * 2.4f)) * (reach * (0.25f + 0.05f * n)))
+            drawPath(path, colour.copy(alpha = if (light) 0.30f else 0.24f))
+            drawPath(path, colour.copy(alpha = if (light) 0.94f else 0.85f), style = Stroke(2.dp.toPx()))
+            drawCircle(colour.copy(alpha = 0.72f), reach * 0.26f, c + Offset(reach * 0.15f, -reach * 0.1f))
+            for (n in 0 until 9) drawCircle(colour.copy(alpha = 0.68f), reach * 0.05f, c + Offset(cos(n * 2.4f), sin(n * 2.4f)) * (reach * (0.25f + 0.05f * n)))
         }
         val split = 0.5f - 0.5f * cos(tau * t * 4f)
         val parent = drift(0.70f, 0.20f, 7)
         val cell = unit * 0.095f * (1f - 0.18f * split)
         for (side in listOf(-1f, 1f)) {
             val c = parent + Offset(side * unit * 0.085f * split, 0f)
-            drawCircle(stain(0xFF2FAE8F).copy(alpha = 0.28f), cell, c)
+            drawCircle(stain(0xFF2FAE8F).copy(alpha = if (light) 0.34f else 0.28f), cell, c)
             drawCircle(stain(0xFF2FAE8F), cell, c, style = Stroke(2.dp.toPx()))
             drawCircle(stain(0xFFD6477F).copy(alpha = 0.7f), cell * 0.30f, c)
         }
@@ -98,7 +117,7 @@ internal fun MicroscopeBackground(
                 if (n % 2 == 0) drawLine(colour.copy(alpha = 0.6f), c, c + Offset(cos(a), sin(a)) * r, 1.dp.toPx())
             }
             path.close()
-            drawPath(path, colour.copy(alpha = 0.22f))
+            drawPath(path, colour.copy(alpha = if (light) 0.28f else 0.22f))
             drawPath(path, colour, style = Stroke(1.5.dp.toPx()))
             drawCircle(colour, r * 0.30f, c, style = Stroke(1.5.dp.toPx()))
         }
@@ -115,7 +134,7 @@ internal fun MicroscopeBackground(
                     val beat = a + 0.45f * sin(tau * t * 120f + n * 0.8f)
                     drawLine(colour.copy(alpha = 0.7f), edge, edge + Offset(cos(beat), sin(beat)) * (long * 0.065f), 1.dp.toPx())
                 }
-                drawOval(colour.copy(alpha = 0.28f), corner, Size(long, wide))
+                drawOval(colour.copy(alpha = if (light) 0.34f else 0.28f), corner, Size(long, wide))
                 drawOval(colour, corner, Size(long, wide), style = Stroke(2.dp.toPx()))
                 drawOval(colour.copy(alpha = 0.7f), c - Offset(long * 0.08f, wide * 0.18f), Size(long * 0.22f, wide * 0.36f))
                 for (k in listOf(-0.28f, 0.24f, 0.34f)) drawCircle(colour.copy(alpha = 0.5f), wide * 0.10f, c + Offset(long * k, wide * (if (k > 0.3f) -0.12f else 0.1f)), style = Stroke(1.5.dp.toPx()))
@@ -123,7 +142,6 @@ internal fun MicroscopeBackground(
         }
         daylight(light, 0.35f)
         if (tint != null) drawRect(tint.copy(alpha = 0.06f))
-        if (showBubbles) drawBubbleField(AERO_BUBBLES, bubbleClock.value, animated)
         if (showTouchEffects) {
             BackdropTouch.version
             drawBackdropTouchEffect()

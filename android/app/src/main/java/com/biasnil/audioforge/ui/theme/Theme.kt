@@ -79,7 +79,10 @@ data class ThemeStyle(
 val AppSettings.themeStyle: ThemeStyle
     get() = ThemeStyle(colourStyle, accentColor, pureBlack)
 
-/** Whether [appearance] means dark right now (System follows the phone). */
+/** Whether [appearance] means dark right now (System follows the phone).
+ * Now Playing and Album Detail keep the intentional dark presentation; every other page
+ * follows the chosen Light/Dark/System mode exactly.
+ */
 @Composable
 fun isDark(appearance: Appearance): Boolean = com.biasnil.audioforge.ui.BackdropPolicy.coverPage || isDarkChoice(appearance)
 

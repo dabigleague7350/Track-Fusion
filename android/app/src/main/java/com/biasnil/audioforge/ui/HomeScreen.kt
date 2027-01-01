@@ -866,8 +866,8 @@ private fun QuickPlays(tracks: List<Track>, albums: List<TrackGroup>, data: Home
         },
         QuickPlay(AppIcons.Heart, "Loved", count(data.lovedSongs.size), Color(0xFFC45D73), data.lovedSongs.isEmpty()) { mix(data.lovedSongs, "Loved mix") },
         QuickPlay(AppIcons.Flame, "Fresh finds", "Newest additions", Color(0xFF3D947B), songs.isEmpty()) { mix(songs.sortedByDescending { it.dateAddedMs }.take(60), "Fresh finds") },
-        QuickPlay(AppIcons.History, "Hidden gems", "Never played", Color(0xFF5D70B3), data.neverPlayed.isEmpty()) { mix(data.neverPlayed, "Hidden gems") },
-        QuickPlay(AppIcons.Replay, "Decades", "Pick an era", Color(0xFFB17B45)) {
+        QuickPlay(AppIcons.History, "Hidden gems", "Never played", Color(0xFF657AAB), data.neverPlayed.isEmpty()) { mix(data.neverPlayed, "Hidden gems") },
+        QuickPlay(AppIcons.Replay, "Decades", "Pick an era", Color(0xFF89705B)) {
             AeroSounds.play(AeroSounds.Kind.Tap)
             picker = "decades"
         },
@@ -879,7 +879,7 @@ private fun QuickPlays(tracks: List<Track>, albums: List<TrackGroup>, data: Home
                 is SleepTimer.Minutes -> "${timer.minutes} min"
                 SleepTimer.EndOfTrack -> "At song end"
             },
-            null,
+            Color(0xFF4F7397),
         ) {
             AeroSounds.play(AeroSounds.Kind.Tap)
             picker = "sleep"

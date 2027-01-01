@@ -94,6 +94,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.biasnil.audioforge.data.MetadataRepository
 import com.biasnil.audioforge.AppContainer
 import com.biasnil.audioforge.R
+import com.biasnil.audioforge.data.AppSettings
 import com.biasnil.audioforge.data.ColourStyle
 import com.biasnil.audioforge.data.splitTabBar
 import com.biasnil.audioforge.data.LinkTarget
@@ -277,7 +278,7 @@ fun AudioForgeApp(container: AppContainer) {
                 }
             } else {
                 CoverThemed {
-                    AudioForgeAppContent(container, requestAudioPermission)
+                    AudioForgeAppContent(container, requestAudioPermission, prefs)
                     // Inside the theme so the Clear button gets the same accent as the pages.
                     CleanScreenOverlay()
                 }
@@ -303,9 +304,25 @@ private tailrec fun hostActivity(context: android.content.Context): android.app.
 }
 
 @Composable
-private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission: () -> Unit) {
+private fun AudioForgeAppContent(
+    container: AppContainer,
+    requestAudioPermission: () -> Unit,
+    prefs: AppSettings,
+) {
     CompositionLocalProvider(LocalAppContainer provides container) {
         var stack by rememberSaveable(stateSaver = PageStackSaver) { mutableStateOf(emptyList<Page>()) }
+        var coverPageExitHold by remember { mutableStateOf(false) }
+        var coverPageExitRevision by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        fun holdCoverPageDuringExit() {
+            coverPageExitHold = true
+            coverPageExitRevision++
+        }
+        LaunchedEffect(coverPageExitRevision) {
+            if (coverPageExitRevision > 0) {
+                delay(PAGE_MS + 80L)
+                coverPageExitHold = false
+            }
+        }
         fun leaveGameOverlay() {
             if (UiReveal.cleanScreen && BeatBubbles.gameEnabled) {
                 BeatBubbles.endSession(showCard = false)
@@ -316,6 +333,12 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
             }
         }
         val openPage: (Page) -> Unit = { page ->
+            if (stack.lastOrNull() == Page.NowPlaying || stack.lastOrNull() is Page.AlbumDetail) {
+                holdCoverPageDuringExit()
+            }
+            if (page == Page.NowPlaying || page is Page.AlbumDetail) {
+                BackdropPolicy.coverPage = true
+            }
             if (page != Page.BeatGame && page != Page.BeatTiles && page != Page.BeatCatch) leaveGameOverlay()
             AeroSounds.play(openSoundFor(page))
             stack = stack + page
@@ -330,6 +353,9 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
             gameWasOn = gameOn
         }
         val closePage: () -> Unit = {
+            if (stack.lastOrNull() == Page.NowPlaying || stack.lastOrNull() is Page.AlbumDetail) {
+                holdCoverPageDuringExit()
+            }
             stack.lastOrNull()?.let { AeroSounds.play(closeSoundFor(it)) }
             stack = stack.dropLast(1)
         }
@@ -438,15 +464,15 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
 
         CompositionLocalProvider(LocalTrackActions provides trackActions) {
             val topPage = stack.lastOrNull()
-            val bubbleBackdropVisible = topPage !is Page.AlbumDetail &&
+            val bubbleBackdropVisible = prefs.aquaLook && prefs.bubbleLook != 0 &&
+                topPage !is Page.AlbumDetail &&
                 topPage != Page.NowPlaying &&
                 // Bubbles Beat is played over its own page (the page stays on the stack while the game runs),
                 // and its bubbles are popped through these same touches, so they stay on while that game runs.
                 (topPage != Page.BeatGame || BeatBubbles.gameMode) &&
                 topPage != Page.BeatTiles &&
                 topPage != Page.BeatCatch
-            // Taps pass through regular pages to the shared backdrop, but never activate bubbles
-            // hidden behind album art, Now Playing, or a minigame.
+            // Taps activate bubbles only in Aqua, never behind album art, Now Playing, or a minigame.
             Box(Modifier.fillMaxSize().bubbleTaps(enabled = bubbleBackdropVisible)) {
                 // The library stays composed underneath the pages, so its tab,
                 // search text and scroll position are still there on the way back.
@@ -559,13 +585,12 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
                 )
                 // Read through derivedStateOf and graphicsLayer, so the fade doesn't recompose the app each frame.
                 val backdropShowing by remember { derivedStateOf { backdropAlpha.value > 0.001f } }
-                val coverPageTop = top is Page.AlbumDetail || top is Page.ArtistDetail ||
-                    top is Page.GenreDetail || top is Page.PlaylistDetail
-                val coverPageLeaving = shownPage is Page.AlbumDetail || shownPage is Page.ArtistDetail ||
-                    shownPage is Page.GenreDetail || shownPage is Page.PlaylistDetail
+                val coverPageTop = top == Page.NowPlaying || top is Page.AlbumDetail
+                val coverPageLeaving = shownPage == Page.NowPlaying || shownPage is Page.AlbumDetail
                 androidx.compose.runtime.SideEffect {
                     BackdropPolicy.albumPage = top is Page.AlbumDetail
-                    BackdropPolicy.coverPage = coverPageTop || (backdropShowing && coverPageLeaving)
+                    BackdropPolicy.coverPage = coverPageTop || coverPageExitHold ||
+                        (backdropShowing && coverPageLeaving)
                     BackdropPolicy.nowPlayingPage = top == Page.NowPlaying
                     BackdropPolicy.minigamePage = top == Page.BeatGame || top == Page.BeatTiles || top == Page.BeatCatch
                 }
@@ -802,7 +827,7 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
         val tint: androidx.compose.ui.graphics.Color? = if (settings.skyTint) accent else null
         when {
             // Original rich animated themes with clean Light and Dark support (no flat overlay wash).
-            settings.ecoLook -> EcoBackground(light = light, veil = veil, tint = tint)
+            settings.ecoLook -> EcoMeadowBackground(light = light, veil = veil, tint = tint)
             settings.aquaLook -> AquaBackground(light = light, veil = veil, tint = tint)
             settings.frutigerAero && settings.extraLook == 1 -> AuroraBackground(light = light, veil = veil, tint = tint)
             settings.frutigerAero && settings.extraLook == 2 -> MetroBackground(light = light, veil = veil, tint = tint, playback = container.playback)
@@ -815,15 +840,13 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
             settings.frutigerAero && settings.extraLook == 10 -> SnowCabinBackground(light = light, tint = tint)
             settings.frutigerAero && settings.extraLook == 11 -> AntFarmBackground(light = light, tint = tint)
             settings.frutigerAero && settings.extraLook == 12 -> MicroscopeBackground(light = light, tint = tint)
-            settings.frutigerAero -> FrutigerAeroBackground(light = light, veil = veil, tint = tint)
+            settings.frutigerAero -> AeroGlassBackground(light = light, veil = veil, tint = tint)
             settings.colourfulBackground -> CoverBackdrop(playback.current, Modifier.fillMaxSize())
             ownColour -> ColourBackdrop(accent, light)
             else -> ClassicVinylBackground(light = light, tint = null)
         }
-        // Round 9: every look has its own bubbles. The three glass looks (Aero, Aqua, Eco) and Dark Aero
-        // paint the field inside their own scenery; the rest get it here, and every look gets its skin.
-        // 0 Aero, 1 Aurora, 2 Metro, 3 Dark Aero, 4 Technozen, 5 Eco, 6 Aqua, 7 Classic -- the same order
-        // as the looks in the when above, quirks included (Eco and Aqua win over the extras).
+        // Keep the bubble skin in sync for Aqua; Aero uses flowing glass ribbons.
+        // 0 Aero, 1 Aurora, 2 Metro, 3 Dark Aero, 4 Technozen, 5 Eco, 6 Aqua, 7 Classic.
         val lookId = when {
             settings.ecoLook -> 5
             settings.aquaLook -> 6
@@ -839,13 +862,6 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
             else -> 0
         }
         androidx.compose.runtime.SideEffect { AeroBubbles.skin = lookId }
-        // Only the detailed Aurora and Dark Aero scenes draw their own bubble field.
-        // The other special scenes share the lightweight seven-bubble layer here.
-        val sceneHasBubbles = settings.ecoLook || settings.aquaLook ||
-            (settings.frutigerAero && (settings.extraLook == 0 || settings.extraLook == 1 || settings.extraLook == 3 || settings.extraLook == 4 || settings.extraLook in 8..12))
-        if (!sceneHasBubbles && !BackdropPolicy.albumPage && !BackdropPolicy.nowPlayingPage && !BackdropPolicy.minigamePage) {
-            BubbleField(Modifier.fillMaxSize())
-        }
         LivingAccent(
             when {
                 settings.ecoLook -> ThemeObjectKind.ECO
@@ -860,8 +876,7 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
         // Round 8: no cover art behind a minigame or in Clear mode any more. The game keeps the look's own
         // background, so the bubbles sit on the theme and nothing loud is going on behind them.
         //
-        // Ray tracing: a lit-scene pass over whatever look is on -- a still light, volumetric rays, specular
-        // reflections, a lens flare and bounce light. It never repaints the screen; it only adds light on top of it.
+        // Optional lighting pass over the active look; the renderer limits both resolution and update rate.
         NeoLightOverlay(
             light = light,
             accent = accent,

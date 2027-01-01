@@ -70,7 +70,12 @@ fun GameHubPage(onBack: () -> Unit, onOpenGame: (Page) -> Unit) {
                     "\u2605 %,d  %s".format(settings.beatBestScore, settings.beatBestRank),
                     color = ink,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(CircleShape).background(ink.copy(alpha = 0.10f)).padding(horizontal = 18.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(ink.copy(alpha = 0.08f))
+                        .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
+                        .padding(horizontal = 18.dp, vertical = 10.dp),
                 )
             }
             HubGame.values().forEach { game ->
@@ -132,9 +137,9 @@ private fun HubCard(game: HubGame, ink: Color, modifier: Modifier, onClick: () -
                 scaleY = press
             }
             .clip(shape)
-            .background(Brush.horizontalGradient(listOf(tint.copy(alpha = 0.55f), tint.copy(alpha = 0.14f))))
-            .border(1.5.dp, Color.White.copy(alpha = 0.35f), shape)
-            .crystalReflection(28.dp, 0.52f)
+            .background(Brush.horizontalGradient(listOf(tint.copy(alpha = 0.34f), Color.White.copy(alpha = 0.09f))))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), shape)
+            .crystalReflection(28.dp, 0.34f)
             .clickable(interaction, indication = null) {
                 AeroSounds.play(AeroSounds.Kind.Tap)
                 onClick()

@@ -613,7 +613,7 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
-                Text("Ray-traced lighting quality", style = MaterialTheme.typography.titleSmall)
+                Text("Atmospheric lighting detail", style = MaterialTheme.typography.titleSmall)
                 SettingsSegments(
                     options = listOf("Low", "Balanced", "High", "Ultra"),
                     selected = settings.rayQuality.coerceIn(0, 3),

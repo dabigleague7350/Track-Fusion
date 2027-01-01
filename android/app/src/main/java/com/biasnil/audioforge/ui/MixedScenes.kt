@@ -69,7 +69,6 @@ private fun LegacySpecialBackdrop(scene: Int, light: Boolean, tint: Color?) {
                 light = light,
                 veil = noExtraVeil,
                 tint = tint,
-                showBubbles = false,
                 showTouchEffects = false,
                 listenToTouch = false,
             )
@@ -86,7 +85,6 @@ private fun LegacySpecialBackdrop(scene: Int, light: Boolean, tint: Color?) {
                 light = light,
                 veil = noExtraVeil,
                 tint = tint,
-                showBubbles = false,
                 showTouchEffects = false,
                 listenToTouch = false,
             )
@@ -95,11 +93,10 @@ private fun LegacySpecialBackdrop(scene: Int, light: Boolean, tint: Color?) {
                 light = light,
                 veil = noExtraVeil,
                 tint = tint,
-                showBubbles = false,
                 showTouchEffects = false,
                 listenToTouch = false,
             )
-            8 -> KoiPondBackground(Modifier.fillMaxSize(), light, tint, showBubbles = false, showTouchEffects = false, listenToTouch = false)
+            8 -> KoiPondBackground(Modifier.fillMaxSize(), light, tint, showTouchEffects = false, listenToTouch = false)
             else -> Unit
         }
     }
@@ -217,7 +214,7 @@ internal fun CoreRichThemeBlend(
                         light = light,
                         veil = Color.Transparent,
                         tint = null,
-                        showBubbles = false,
+                        showAeroTrails = false,
                         showTouchEffects = false,
                         dimBackground = false,
                         listenToTouch = false,
@@ -227,7 +224,6 @@ internal fun CoreRichThemeBlend(
                         light = light,
                         veil = Color.Transparent,
                         tint = null,
-                        showBubbles = false,
                         showTouchEffects = false,
                         dimBackground = false,
                         listenToTouch = false,

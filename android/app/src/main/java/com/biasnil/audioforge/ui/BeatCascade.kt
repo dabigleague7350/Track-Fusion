@@ -665,7 +665,7 @@ private fun DrawScope.drawCascade(
     val edge = maxOf(w, h) * 0.75f
     if (fever) {
         val breath = 0.5f + 0.5f * kotlin.math.sin(now / 260f)
-        drawRect(Brush.radialGradient(0.55f to Color.Transparent, 1f to gold.copy(alpha = 0.14f + 0.10f * breath), center = centre, radius = edge))
+        drawRect(Brush.radialGradient(0.55f to Color.Transparent, 1f to accent.copy(alpha = 0.14f + 0.10f * breath), center = centre, radius = edge))
     }
     val missAge = now - run.missFlashAt
     if (run.missFlashAt != 0L && missAge in 0L..280L) {
@@ -676,7 +676,7 @@ private fun DrawScope.drawCascade(
     for (l in 0 until lanes) {
         val x0 = l * laneW
         drawRect(Color.White.copy(alpha = if (l % 2 == 0) 0.045f else 0.025f), topLeft = Offset(x0, 0f), size = Size(laneW, h))
-        drawLine(if (fever) gold.copy(alpha = 0.28f) else if (run.shield) Color(0xFF5CE1E6).copy(alpha = 0.28f) else Color.White.copy(alpha = 0.12f), Offset(x0, 0f), Offset(x0, h), 1.2.dp.toPx())
+        drawLine(if (fever) accent.copy(alpha = 0.28f) else if (run.shield) Color(0xFF5CE1E6).copy(alpha = 0.28f) else Color.White.copy(alpha = 0.12f), Offset(x0, 0f), Offset(x0, h), 1.2.dp.toPx())
         val pressAge = now - run.padFlash[l]
         if (run.padFlash[l] != 0L && pressAge in 0L..220L) {
             val q = 1f - pressAge / 220f
@@ -734,17 +734,16 @@ private fun DrawScope.drawCascade(
                     drawGlassBubble(c, r, now / 1000f, i * 0.17f)
                     drawCircle((if (holdLen > 0) gold else accent).copy(alpha = 0.92f), radius = r, center = c, style = Stroke(3.dp.toPx()))
                     if (run.plan.isSpeed(i)) {
-                        // Speed tile: a gold rim and a double chevron, like a speed bubble.
-                        drawCircle(gold.copy(alpha = 0.85f), radius = r + 2.dp.toPx(), center = c, style = Stroke(2.dp.toPx()))
+                        // Speed tile: a white/accent chevron, without a gold ring.
                         val a = r * 0.28f
                         for (k in 0..1) {
                             val ox = c.x + (k - 0.5f) * a * 1.1f
-                            drawLine(gold, Offset(ox - a * 0.5f, c.y - a), Offset(ox + a * 0.4f, c.y), strokeWidth = 2.2.dp.toPx())
-                            drawLine(gold, Offset(ox + a * 0.4f, c.y), Offset(ox - a * 0.5f, c.y + a), strokeWidth = 2.2.dp.toPx())
+                            drawLine(Color.White, Offset(ox - a * 0.5f, c.y - a), Offset(ox + a * 0.4f, c.y), strokeWidth = 2.2.dp.toPx())
+                            drawLine(Color.White, Offset(ox + a * 0.4f, c.y), Offset(ox - a * 0.5f, c.y + a), strokeWidth = 2.2.dp.toPx())
                         }
                     }
                     if (inWindow) drawCircle(Color.White.copy(alpha = 0.85f), radius = r + 3.dp.toPx(), center = c, style = Stroke(2.5.dp.toPx()))
-                    if (fever) drawCircle(gold.copy(alpha = 0.9f), radius = r + 6.dp.toPx(), center = c, style = Stroke(2.dp.toPx()))
+                    if (fever) drawCircle(accent.copy(alpha = 0.9f), radius = r + 6.dp.toPx(), center = c, style = Stroke(2.dp.toPx()))
                 }
             }
             1 -> {

@@ -31,7 +31,7 @@ private fun DrawScope.meteor(a: Offset, b: Offset, p: Float) {
     drawCircle(Color.White, 2.dp.toPx(), head)
 }
 
-/** A hot-air balloon by day, a shooting star by night. */
+/** A butterfly meadow by day, a shooting star by night. */
 internal fun DrawScope.aeroVisitors(t: Float, light: Boolean) {
     val w = size.width
     val h = size.height
@@ -45,17 +45,6 @@ internal fun DrawScope.aeroVisitors(t: Float, light: Boolean) {
         drawLine(Color(0xFF3A2A20), at - Offset(0f, r * 0.8f), at + Offset(0f, r * 0.5f), 1.5.dp.toPx())
     }
     if (!light) visit(t, 0.08f, 0.03f) { p -> meteor(Offset(w * 0.9f, h * 0.08f), Offset(w * 0.3f, h * 0.3f), p) }
-    else visit(t, 0f, 0.8f) { p ->
-        val c = Offset(w * (-0.15f + 1.3f * p), h * 0.2f + sin(p * 14f) * 8.dp.toPx())
-        val r = 28.dp.toPx()
-        listOf(1f to Color(0xFFE8413C), 0.68f to Color(0xFFFFC93C), 0.34f to Color(0xFF3C8BE8)).forEach { (k, paint) ->
-            drawOval(paint, Offset(c.x - r * k, c.y - r * 1.15f), Size(r * 2f * k, r * 2.3f))
-        }
-        val basket = Offset(c.x - r * 0.22f, c.y + r * 1.6f)
-        drawLine(Color(0xFF5A4030), Offset(c.x - r * 0.5f, c.y + r * 0.95f), basket, 1.dp.toPx())
-        drawLine(Color(0xFF5A4030), Offset(c.x + r * 0.5f, c.y + r * 0.95f), basket + Offset(r * 0.44f, 0f), 1.dp.toPx())
-        drawRect(Color(0xFF8A5A30), basket, Size(r * 0.44f, r * 0.32f))
-    }
 }
 
 /** A graceful articulated stag strolling smoothly across the near meadow. */

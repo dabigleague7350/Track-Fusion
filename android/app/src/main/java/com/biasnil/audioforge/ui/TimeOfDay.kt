@@ -180,11 +180,10 @@ internal fun DrawScope.daylight(light: Boolean, amount: Float = 1f) {
     val phase = currentDayPhase()
     val spec = dayPhaseSpec(phase)
     val active = TimeOfDayState.dayCycleActive || TimeOfDayState.selectedMode > 0
-    val strength = amount * when {
-        active -> if (spec.isNight) 0.36f else 0.30f
-        light -> 0.09f
-        else -> 0.11f
-    }
+    // The sun/atmospheric cycle belongs only to Day Cycle. Normal themes keep their own
+    // scenery and palette instead of receiving an extra universal sun wash.
+    if (!active) return
+    val strength = amount * if (spec.isNight) 0.36f else 0.30f
     val w = size.width
     val h = size.height
     drawRect(
@@ -195,7 +194,6 @@ internal fun DrawScope.daylight(light: Boolean, amount: Float = 1f) {
             1f to spec.mistColor.copy(alpha = (strength * 0.74f).coerceIn(0f, 0.58f)),
         ),
     )
-    if (!active) return
 
     // Soft backlit horizon cloud-sea band so every backdrop feels atmospheric & deep.
     val horizonY = h * 0.64f

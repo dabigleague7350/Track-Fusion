@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -33,15 +32,11 @@ import kotlin.random.Random
 /**
  * The original four Frutiger sub-looks, picked in Settings -> Appearance (AppSettings.extraLook):
  * 1 Frutiger Aurora, 2 Metro, 3 Dark Aero, 4 Technozen. Each is drawn here from the reference wallpapers
- * (no pictures): a layer that never changes and a layer that moves with a 60 second clock (the glass
- * bubbles on a 4 minute one), so nothing recomposes while it plays. Every cycle count is a whole number,
- * so the 60 second loop has no jump.
+ * (no pictures): a layer that never changes and a layer that moves with a 60 second clock, so nothing
+ * recomposes while it plays. Every cycle count is a whole number, so the loop has no jump.
  */
 
 private class LookDot(val x: Float, val y: Float, val size: Float, val cycles: Int, val phase: Float)
-
-@Composable
-private fun rememberLookClocks(label: String): Pair<State<Float>, State<Float>> = rememberSceneClocks(label)
 
 private fun wave(t: Float, cycles: Float, phase: Float): Float = sin(2.0 * PI * (t * cycles + phase)).toFloat()
 
@@ -106,7 +101,6 @@ fun AuroraBackground(
     light: Boolean = false,
     veil: Color = Color.Black.copy(alpha = 0.12f),
     tint: Color? = null,
-    showBubbles: Boolean = true,
     showTouchEffects: Boolean = true,
     listenToTouch: Boolean = true,
 ) {
@@ -130,8 +124,7 @@ fun AuroraBackground(
         Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color(0x66B46CFF), 0.88f to Color(0xCC3DFFB0), 1f to Color.Transparent, startY = 0f, endY = 1f)
     }
     val path = remember { Path() }
-    val animated = LocalBackdropAnimated.current
-    val (clock, bubbleClock) = rememberLookClocks("aurora")
+    val clock = rememberAmbientClock(MotionTokens.ambientLoopMs)
 
     // Layer 1, never redrawn: the sky, the curtains of light, the horizon and its reflection.
     Canvas(modifier.fillMaxSize().cachedLayer()) {
@@ -250,7 +243,6 @@ fun AuroraBackground(
     // Layer 2: everything that moves.
     Canvas(Modifier.fillMaxSize()) {
         val t = clock.value
-        val tb = bubbleClock.value
         val w = size.width
         val h = size.height
         // The whole sky drifts between green-yellow and magenta-violet over the minute.
@@ -329,7 +321,6 @@ fun AuroraBackground(
         }
         auroraRare(t)
         daylight(light, 0.45f)
-        if (showBubbles) drawBubbleField(AERO_BUBBLES, tb, animated)
         if (showTouchEffects) {
             BackdropTouch.version
             drawBackdropTouchEffect()
@@ -427,7 +418,7 @@ fun MetroBackground(
 ) {
     if (listenToTouch) BackdropTouchTimer()
     val song = rememberSongLevels(playback)
-    val (clock, _) = rememberLookClocks("metro")
+    val clock = rememberAmbientClock(MotionTokens.ambientLoopMs)
     val accent = blueTo(if (light) Color(0xFF0078D4) else Color(0xFF2CC5FF), tint)
     val accentAlt = if (light) Color(0xFF6B4FE8) else Color(0xFF8B5CFF)
     val tiles = remember {
@@ -611,7 +602,6 @@ fun DarkAeroBackground(
     light: Boolean = false,
     veil: Color = Color.Black.copy(alpha = 0.12f),
     tint: Color? = null,
-    showBubbles: Boolean = true,
     showTouchEffects: Boolean = true,
     listenToTouch: Boolean = true,
 ) {
@@ -626,8 +616,7 @@ fun DarkAeroBackground(
         List(24) { LookDot(random.nextFloat(), random.nextFloat(), 2f + random.nextFloat() * 4f, 2 + random.nextInt(4), random.nextFloat()) }
     }
     val path = remember { Path() }
-    val animated = LocalBackdropAnimated.current
-    val (clock, bubbleClock) = rememberLookClocks("darkAero")
+    val clock = rememberAmbientClock(MotionTokens.ambientLoopMs)
 
     Canvas(modifier.fillMaxSize().cachedLayer()) {
         val w = size.width
@@ -677,7 +666,6 @@ fun DarkAeroBackground(
 
     Canvas(Modifier.fillMaxSize()) {
         val t = clock.value
-        val tb = bubbleClock.value
         val w = size.width
         val h = size.height
         // Slow searchlight beams sweeping down from above.
@@ -705,7 +693,6 @@ fun DarkAeroBackground(
         darkAeroTraffic(t)
         darkAeroRare(t)
         drawRect(veil)
-        if (showBubbles) drawBubbleField(AERO_BUBBLES, tb, animated)
         if (showTouchEffects) {
             BackdropTouch.version
             drawBackdropTouchEffect()
@@ -757,15 +744,13 @@ fun TechnozenBackground(
     light: Boolean = false,
     veil: Color = Color.Black.copy(alpha = 0.12f),
     tint: Color? = null,
-    showBubbles: Boolean = true,
     showTouchEffects: Boolean = true,
     listenToTouch: Boolean = true,
     playback: com.biasnil.audioforge.playback.PlaybackManager? = null,
 ) {
     if (listenToTouch) BackdropTouchTimer()
     val song = rememberSongLevels(playback)
-    val (clock, bubbleClock) = rememberLookClocks("zen")
-    val animated = LocalBackdropAnimated.current
+    val clock = rememberAmbientClock(MotionTokens.ambientLoopMs)
     val path = remember { Path() }
     val jade = tint ?: if (light) Color(0xFF23805F) else Color(0xFF4FE0B0)
     val bamboo = if (light) Color(0xFF3F7D4E) else Color(0xFF2F8F68)
@@ -866,7 +851,6 @@ fun TechnozenBackground(
         zenVisitors(t)
         zenRare(t)
         daylight(light, 0.4f)
-        if (showBubbles) drawBubbleField(AERO_BUBBLES, bubbleClock.value, animated)
         if (showTouchEffects) {
             BackdropTouch.version
             drawBackdropTouchEffect()

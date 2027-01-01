@@ -23,6 +23,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.pow
+import kotlin.math.sin
 import kotlin.random.Random
 
 /*
@@ -650,6 +651,40 @@ fun SynthwaveBackground(
         }
         range(floatArrayOf(0f, 0.12f, 0.22f, 0.30f, 0.40f), floatArrayOf(0.085f, 0.12f, 0.055f, 0.075f, 0f), if (light) Color(0xFFB791DC) else Color(0xFF2B0F5C), neon.copy(alpha = 0.45f))
         range(floatArrayOf(0f, 0.08f, 0.15f, 0.21f, 0.31f), floatArrayOf(0.035f, 0.07f, 0.03f, 0.048f, 0f), if (light) Color(0xFF7A52B3) else Color(0xFF12032E), cyan.copy(alpha = 0.75f))
+        // A compact neon skyline anchors the sunset and gives the horizon a second layer of depth.
+        val cityInk = if (light) Color(0xFF51316F) else Color(0xFF09051E)
+        val windowGlow = if (light) Color(0xFFFFC5ED) else Color(0xFF63E8FF)
+        for (i in 0 until 11) {
+            val x = w * (0.25f + i * 0.046f)
+            val bw = w * (0.030f + (i % 3) * 0.006f)
+            val bh = h * (0.035f + ((i * 7) % 5) * 0.012f)
+            val top = horizon - bh
+            drawRect(cityInk, Offset(x, top), Size(bw, bh))
+            drawLine(neon.copy(alpha = 0.52f), Offset(x, top), Offset(x + bw, top), 1.1.dp.toPx())
+            if (i % 3 == 1) {
+                drawLine(cyan.copy(alpha = 0.75f), Offset(x + bw * 0.5f, top - h * 0.025f), Offset(x + bw * 0.5f, top), 1.dp.toPx())
+                drawCircle(neon.copy(alpha = 0.8f), 1.5.dp.toPx(), Offset(x + bw * 0.5f, top - h * 0.025f))
+            }
+            val rows = (bh / (h * 0.018f)).toInt().coerceAtLeast(1)
+            for (row in 0 until rows) {
+                val wy = top + h * (0.012f + row * 0.018f)
+                for (col in 0..1) {
+                    if ((i + row + col) % 3 != 0) {
+                        val wx = x + bw * (0.22f + col * 0.42f)
+                        drawRect(windowGlow.copy(alpha = 0.48f + 0.20f * wv(t, 2f, i * 0.13f + row * 0.17f)), Offset(wx, wy), Size(bw * 0.14f, h * 0.007f))
+                    }
+                }
+            }
+        }
+        if (!light) {
+            for (i in 0 until 2) {
+                val p = fract(t * 0.8f + i * 0.53f)
+                val start = Offset(w * (0.22f + i * 0.57f + p * 0.12f), h * (0.10f + i * 0.13f + p * 0.06f))
+                val end = start + Offset(-w * 0.055f, h * 0.018f)
+                val fade = sin(p * Math.PI.toFloat())
+                drawLine(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.7f * fade), Color.Transparent), start = start, end = end), start, end, 2.dp.toPx(), StrokeCap.Round)
+            }
+        }
         // fuller palm silhouettes either side of the sun with tapered curved fronds
         val palm = if (light) Color(0xFF53135C) else Color(0xFF110029)
         for (side in listOf(0.11f, 0.89f)) {

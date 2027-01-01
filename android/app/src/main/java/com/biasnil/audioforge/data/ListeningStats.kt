@@ -75,7 +75,9 @@ fun listeningStats(
     genreOf: (PlayEntry) -> String?,
     top: Int = TOP_COUNT,
 ): ListeningStats {
-    val inPeriod = entries.filter { period.contains(it.startedAtMs, zone) }
+    val inPeriod = entries.filter {
+        period.contains(it.startedAtMs, zone) && !it.isExcludedFromListeningStats()
+    }
     val music = inPeriod.filter { it.kind == PlayKind.Music }
     val podcasts = inPeriod.filter { it.kind == PlayKind.Podcast }
     val radio = inPeriod.filter { it.kind == PlayKind.Radio }
@@ -97,6 +99,9 @@ fun listeningStats(
         radioPlays = radio.size,
     )
 }
+
+internal fun PlayEntry.isExcludedFromListeningStats(): Boolean =
+    kind == PlayKind.Music && title.trim().equals("Audacity", ignoreCase = true)
 
 private fun ranked(
     plays: List<PlayEntry>,

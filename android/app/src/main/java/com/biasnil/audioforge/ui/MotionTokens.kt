@@ -94,11 +94,11 @@ internal object MotionTokens {
 
     /** A quick, controlled press response without the pronounced overshoot. */
     fun <T> pressSpring(): SpringSpec<T> =
-        spring(dampingRatio = 0.86f, stiffness = 520f)
+        spring(dampingRatio = 1f, stiffness = 520f)
 
     /** A damped spring for small transport-icon nudges. */
     fun transportSpring(): SpringSpec<Dp> =
-        spring(dampingRatio = 0.82f, stiffness = 420f)
+        spring(dampingRatio = 1f, stiffness = 420f)
 
     val coverPlayingRadius: Dp = 28.dp
     val coverPausedRadius: Dp = 34.dp

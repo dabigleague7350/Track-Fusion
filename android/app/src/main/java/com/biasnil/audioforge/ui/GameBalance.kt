@@ -18,24 +18,24 @@ internal data class RunRules(
  * 0 Easy, 1 Normal, 2 Hard, 3 Extreme.
  */
 internal object GameBalance {
-    /** Share of the song's notes (as Note density left them) that a level plays: about 1.3x more per step. */
-    private val NOTE_SHARE = floatArrayOf(1f, 1f, 1f, 1f)
-    /** Never two notes closer than this, in ms of the song. */
-    private val MIN_GAP_MS = longArrayOf(0L, 0L, 0L, 0L)
+    /** Share of the song's notes (after note density) that a level plays. */
+    private val NOTE_SHARE = floatArrayOf(0.35f, 0.52f, 0.76f, 1f)
+    /** Minimum song-time gap between notes, in milliseconds. */
+    private val MIN_GAP_MS = longArrayOf(360L, 250L, 170L, 100L)
     /** Orbit: how long a bubble takes to arrive, compared with Normal. */
-    private val TRAVEL = floatArrayOf(1f, 1f, 1f, 1f)
+    private val TRAVEL = floatArrayOf(1.30f, 1f, 0.78f, 0.60f)
     /** Orbit bombs per note. */
     private val HAZARD_SHARE = floatArrayOf(0f, 0.04f, 0.07f, 0.10f)
     /** The room between two notes that a bomb goes into, and the tightest used when a chart has too little. */
     private val HAZARD_GAP_MS = longArrayOf(Long.MAX_VALUE, 650L, 520L, 340L)
     private val HAZARD_TIGHT_MS = longArrayOf(Long.MAX_VALUE, 500L, 340L, 340L)
     /** Tiles Bubbles: two-lane chords per note, and the room a chord needs before it. */
-    private val CHORD_SHARE = floatArrayOf(0f, 0f, 0f, 0f)
+    private val CHORD_SHARE = floatArrayOf(0f, 0.04f, 0.09f, 0.16f)
     private const val CHORD_GAP_MS = 300L
-    /** Tiles Bubbles hit windows, ms either side of the pad: 300, 100 and 50 (past the last one is a miss). */
-    private val TILE_PERFECT_MS = longArrayOf(75L, 75L, 75L, 75L)
-    private val TILE_GOOD_MS = longArrayOf(140L, 140L, 140L, 140L)
-    private val TILE_OK_MS = longArrayOf(210L, 210L, 210L, 210L)
+    /** Tiles Bubbles hit windows, ms either side of the pad: Perfect, Good, then Ok. */
+    private val TILE_PERFECT_MS = longArrayOf(130L, 90L, 60L, 35L)
+    private val TILE_GOOD_MS = longArrayOf(220L, 160L, 110L, 65L)
+    private val TILE_OK_MS = longArrayOf(320L, 230L, 165L, 105L)
 
     /** Orbit: a note this strong is golden. */
     private const val GOLD_STRENGTH = 0.90f

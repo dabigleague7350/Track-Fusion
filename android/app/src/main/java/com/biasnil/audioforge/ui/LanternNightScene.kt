@@ -25,13 +25,11 @@ internal fun LanternNightBackground(
     modifier: Modifier = Modifier,
     light: Boolean = false,
     tint: Color? = null,
-    showBubbles: Boolean = true,
     showTouchEffects: Boolean = true,
     listenToTouch: Boolean = true,
 ) {
     if (listenToTouch) BackdropTouchTimer()
-    val (clock, bubbleClock) = rememberSceneClocks("lanternNight")
-    val animated = LocalBackdropAnimated.current
+    val clock = rememberAmbientClock(MotionTokens.ambientLoopMs)
     val path = remember { Path() }
     Canvas(modifier.fillMaxSize()) {
         val t = clock.value
@@ -125,7 +123,6 @@ internal fun LanternNightBackground(
             }
         }
         daylight(light, 0.35f)
-        if (showBubbles) drawBubbleField(AERO_BUBBLES, bubbleClock.value, animated)
         if (showTouchEffects) {
             BackdropTouch.version
             drawBackdropTouchEffect()

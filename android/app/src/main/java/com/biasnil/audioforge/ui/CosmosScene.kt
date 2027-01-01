@@ -24,9 +24,9 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Cosmos, the special theme: a slow walk through a nebula. Three soft clouds of colour drift past a field of
- * twinkling stars that scroll sideways at different speeds (so there is depth), a ringed planet turns its
- * tilt on the right, and now and then a comet crosses the sky. By day (Light mode) the same scene becomes a
+ * Cosmos, the special theme: a slow walk through a nebula. Three soft clouds of colour drift past stars that
+ * radiate from a distant core at different speeds, a ringed planet turns its tilt on the right, and now and
+ * then a comet crosses the sky. By day (Light mode) the same scene becomes a
  * lilac-and-peach dawn with pale sparkles instead of stars.
  *
  * Everything is drawn from one 60 second clock with whole-number cycles, so it loops without a jump, and
@@ -44,7 +44,7 @@ fun CosmosBackground(
     val (clock, _) = rememberSceneClocks("cosmos")
     val stars = remember {
         val random = Random(61)
-        List(78) { Mote(random.nextFloat(), random.nextFloat(), 0.5f + random.nextFloat() * 1.6f, 1 + random.nextInt(3), random.nextFloat()) }
+        List(126) { Mote(random.nextFloat(), random.nextFloat(), 0.5f + random.nextFloat() * 1.6f, 1 + random.nextInt(3), random.nextFloat()) }
     }
     val base = tint ?: Color(0xFFB07CFF)
     val cloudA = base
@@ -90,20 +90,39 @@ fun CosmosBackground(
             val r = w * (0.62f + 0.06f * wv(t, 3f, k * 0.5f))
             translate(cx, cy) { scale(r / cloudR, Offset.Zero) { drawCircle(cloudBrushes[k], cloudR, Offset.Zero) } }
         }
-        // The stars: each layer scrolls sideways at its own speed, and twinkles.
+        // Deep dust stays still while the brighter stars stream outward in overlapping waves.
         drawPoints(dust, androidx.compose.ui.graphics.PointMode.Points, Color.White.copy(alpha = 0.45f), 1.4.dp.toPx(), StrokeCap.Round)
         val starColour = if (light) Color.White else Color(0xFFEFF3FF)
         stars.forEach { s ->
-            val x = s.x * w
-            val y = s.y * h
-            val twinkle = 0.35f + 0.65f * (0.5f + 0.5f * wv(t, s.cycles * 5f, s.phase))
+            val dx = s.x - 0.5f
+            val dy = s.y - 0.5f
+            val directionLength = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+            val nx = dx / directionLength
+            val ny = dy / directionLength
+            val scatter = fract(t * (0.55f + s.cycles * 0.16f) + s.phase)
+            val distance = 0.04f + scatter * 0.92f
+            val x = w * (0.5f + nx * distance)
+            val y = h * (0.5f + ny * distance)
+            val twinkle = (0.25f + 0.75f * (0.5f + 0.5f * wv(t, s.cycles * 5f, s.phase))) * (0.45f + scatter * 0.55f)
             val radius = s.size.dp.toPx()
-            drawCircle(starColour.copy(alpha = (if (light) 0.95f else 0.9f) * twinkle), radius = radius, center = Offset(x, y))
+            val color = lerp(starColour, cloudB, (s.phase * 0.35f).coerceIn(0f, 0.35f))
+            val center = Offset(x, y)
+            if (s.size > 1.7f && scatter > 0.58f) {
+                val trail = minOf(w, h) * (0.012f + scatter * 0.018f)
+                drawLine(
+                    color.copy(alpha = 0.24f * twinkle),
+                    Offset(x - nx * trail, y - ny * trail),
+                    center,
+                    strokeWidth = (0.6f + s.size * 0.25f).dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            }
+            drawCircle(color.copy(alpha = (if (light) 0.95f else 0.9f) * twinkle), radius = radius, center = center)
             if (s.size > 1.7f) {
                 // the bigger ones get a little cross of light
                 val arm = radius * 3.2f
-                drawLine(starColour.copy(alpha = 0.45f * twinkle), Offset(x - arm, y), Offset(x + arm, y), strokeWidth = 0.8.dp.toPx(), cap = StrokeCap.Round)
-                drawLine(starColour.copy(alpha = 0.45f * twinkle), Offset(x, y - arm), Offset(x, y + arm), strokeWidth = 0.8.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(color.copy(alpha = 0.45f * twinkle), Offset(x - arm, y), Offset(x + arm, y), strokeWidth = 0.8.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(color.copy(alpha = 0.45f * twinkle), Offset(x, y - arm), Offset(x, y + arm), strokeWidth = 0.8.dp.toPx(), cap = StrokeCap.Round)
             }
         }
         // The ringed planet, tilted, with its shadow side turned away from the light.
@@ -137,6 +156,18 @@ fun CosmosBackground(
             )
         }
         if (sin(orbit) >= 0f) drawCircle(moonColour, pr * 0.16f, moon)
+        // Two small companion worlds add motion without crowding the main planet.
+        for (k in 0 until 2) {
+            val companionOrbit = t * (1.8f + k * 0.7f) * 6.2832f + k * 2.4f
+            val companionR = pr * (0.42f + k * 0.16f)
+            val companion = Offset(
+                w * (0.18f + k * 0.10f) + cos(companionOrbit) * w * (0.085f + k * 0.025f),
+                h * (0.46f + k * 0.12f) + sin(companionOrbit) * h * 0.045f,
+            )
+            drawCircle(clouds[(k + 1) % 3].copy(alpha = 0.34f), companionR * 1.8f, companion)
+            drawCircle(lerp(planetLight, planetDark, 0.42f + k * 0.18f), companionR, companion)
+            drawCircle(Color.White.copy(alpha = 0.38f), companionR * 0.18f, companion + Offset(-companionR * 0.35f, -companionR * 0.28f))
+        }
         // Glass ribbons, as in Aero: two soft aurora bands flowing across the lower sky.
         for (k in 0 until 2) {
             val y = h * (0.66f + 0.13f * k)

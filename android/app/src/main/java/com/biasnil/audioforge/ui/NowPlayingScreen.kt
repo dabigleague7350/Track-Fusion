@@ -290,9 +290,9 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         val songChange: AnimatedContentTransitionScope<Track>.() -> ContentTransform = {
             val dir = slideDir.coerceIn(-1, 1)
             (fadeIn(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) +
-                slideInHorizontally(tween(MotionTokens.stageMs, easing = MotionTokens.softLanding)) { it * dir / 8 }) togetherWith
+                slideInHorizontally(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) { it * dir / 16 }) togetherWith
                 (fadeOut(tween(220, easing = MotionTokens.crispExit)) +
-                    slideOutHorizontally(tween(MotionTokens.microMs, easing = MotionTokens.crispExit)) { -it * dir / 12 })
+                    slideOutHorizontally(tween(MotionTokens.microMs, easing = MotionTokens.crispExit)) { -it * dir / 20 })
         }
 
         // Warm the covers of the songs on either side of this one, once its change has
@@ -523,9 +523,9 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         }
         val bottomNav: @Composable () -> Unit = {
             BottomScaled { BottomNav(
-                albumEnabled = !track.isRadio,
                 onEqualizer = { onOpenPage(Page.Equalizer) },
-                onAlbum = { onOpenPage(Page.AlbumDetail(track.album)) },
+                onEffects = { onOpenPage(Page.Effects) },
+                onSoundStudio = { onOpenPage(Page.SoundStudio) },
                 // The minigames start from the dock now (the page closes this screen when a game begins).
                 gameEnabled = !track.isRadio,
                 onGame = { gamePicker = true },
@@ -534,7 +534,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         }
 
         // The controls take the live wallpaper's colour while one plays (else the cover's, as before).
-        val npDayPal = dayBubblePalette()
+        val npDayPal = dayPhaseSpec()
         AudioForgeTheme(darkTheme = npDark, style = settings.themeStyle, accent = if (liveColour != null) pageAccent else themeColor) {
         BoxWithConstraints(
             Modifier
@@ -591,11 +591,16 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     drawRect(Color.Black.copy(alpha = (if (npDark) 0.18f else 0.055f) * mirror.value / 0.85f))
                 })
             }
+            val daySync = settings.appearance == com.biasnil.audioforge.data.Appearance.DayCycle
             val tint = animateColorAsState(
-                targetValue = (liveColour ?: themeColor)?.copy(
-                    alpha = if (npDark) { if (liveColour != null) 0.26f else 0.14f }
-                    else { if (liveColour != null) 0.10f else 0.055f },
-                ) ?: Color.Transparent,
+                targetValue = if (daySync) {
+                    npDayPal.skyHorizon.copy(alpha = if (npDark) 0.10f else 0.08f)
+                } else {
+                    (liveColour ?: themeColor)?.copy(
+                        alpha = if (npDark) { if (liveColour != null) 0.26f else 0.14f }
+                        else { if (liveColour != null) 0.10f else 0.055f },
+                    ) ?: Color.Transparent
+                },
                 animationSpec = tween(900, delayMillis = 360),
                 label = "tint",
             )
@@ -606,14 +611,13 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     drawRect(Brush.verticalGradient(listOf(tint.value, Color.Transparent, Color.Transparent)))
                 },
             )
-            val daySync = settings.appearance == com.biasnil.audioforge.data.Appearance.DayCycle
             val baseBottom = when {
-                daySync && !npDark -> androidx.compose.ui.graphics.lerp(npDayPal.tint, Color(0xFFF4F8FD), 0.86f)
-                daySync -> androidx.compose.ui.graphics.lerp(Color(0xFF060E1E), npDayPal.line, 0.42f)
+                daySync && !npDark -> androidx.compose.ui.graphics.lerp(npDayPal.skyHorizon, Color(0xFFF4F8FD), 0.86f)
+                daySync -> androidx.compose.ui.graphics.lerp(Color(0xFF060E1E), npDayPal.skyTop, 0.42f)
                 !npDark -> Color(0xFFF4F7FC)
                 else -> Color.Black
             }
-            val topWash = if (daySync && npDark) npDayPal.rim.copy(alpha = 0.14f)
+            val topWash = if (daySync && npDark) npDayPal.rayColor.copy(alpha = 0.14f)
                 else if (!npDark) Color.White.copy(alpha = 0.34f)
                 else Color.Transparent
             Box(
@@ -1136,11 +1140,9 @@ private fun Color.stepped(): Color =
 private fun coverChange(direction: Int): ContentTransform {
     val dir = direction.coerceIn(-1, 1)
     return (fadeIn(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) +
-        scaleIn(tween(MotionTokens.stageMs, easing = MotionTokens.softLanding), initialScale = 0.94f) +
-        slideInHorizontally(tween(MotionTokens.stageMs, easing = MotionTokens.softLanding)) { dir * it / 8 }) togetherWith
-        (scaleOut(tween(MotionTokens.stageMs, easing = MotionTokens.crispExit), targetScale = 0.96f) +
-            slideOutHorizontally(tween(MotionTokens.stageMs, easing = MotionTokens.crispExit)) { -dir * it / 16 } +
-            fadeOut(tween(MotionTokens.microMs, delayMillis = 160)))
+        slideInHorizontally(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) { dir * it / 20 }) togetherWith
+        (slideOutHorizontally(tween(MotionTokens.microMs, easing = MotionTokens.crispExit)) { -dir * it / 32 } +
+            fadeOut(tween(260, easing = MotionTokens.crispExit)))
 }
 
 /** One song's picture on the card: its cover over a soft wash of the cover's colours, or the stand-in. */
@@ -1418,9 +1420,10 @@ private fun rememberSeekUi(): SeekUi {
 @Composable
 private fun TimeRow(state: PlaybackState, seekUi: SeekUi, position: State<Long>) {
     val shown = seekUi.shown(position.value)
-    val npDay = dayBubblePalette()
-    val npDarkTime = com.biasnil.audioforge.ui.theme.isDark(LocalAppContainer.current.store.settings.collectAsStateWithLifecycle().value.appearance)
-    val pillBg = if (npDarkTime) Color.Black.copy(alpha = 0.52f) else androidx.compose.ui.graphics.lerp(Color.Black, npDay.line, 0.45f).copy(alpha = 0.42f)
+    val appearance = LocalAppContainer.current.store.settings.collectAsStateWithLifecycle().value.appearance
+    val npDarkTime = com.biasnil.audioforge.ui.theme.isDark(appearance)
+    val phaseColor = if (appearance == com.biasnil.audioforge.data.Appearance.DayCycle) dayPhaseSpec().skyHorizon else dayBubblePalette().line
+    val pillBg = if (npDarkTime) Color.Black.copy(alpha = 0.52f) else androidx.compose.ui.graphics.lerp(Color.Black, phaseColor, 0.45f).copy(alpha = 0.42f)
     val pill = Modifier.clip(RoundedCornerShape(50)).background(pillBg).padding(horizontal = 12.dp, vertical = 2.dp)
     Row(
         Modifier
@@ -1792,14 +1795,15 @@ private fun ModeStrip(
 /** Equalizer, the song's album, and the song editor, in a bar along the bottom. */
 @Composable
 private fun BottomNav(
-    albumEnabled: Boolean,
     onEqualizer: () -> Unit,
-    onAlbum: () -> Unit,
+    onEffects: () -> Unit,
+    onSoundStudio: () -> Unit,
     gameEnabled: Boolean = true,
     onGame: () -> Unit = {},
     onFind: () -> Unit = {},
 ) {
     val content = Color.White.copy(alpha = 0.92f)
+    var toolsMenu by remember { mutableStateOf(false) }
     @Composable
     fun Item(modifier: Modifier, icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
         val tint = if (enabled) content else content.copy(alpha = 0.35f)
@@ -1822,7 +1826,45 @@ private fun BottomNav(
             .padding(horizontal = 4.dp, vertical = 1.dp),
     ) {
         Item(Modifier.weight(1f), AppIcons.Equalizer, stringResource(R.string.tab_equalizer), true, onEqualizer)
-        Item(Modifier.weight(1f), AppIcons.Album, stringResource(R.string.tab_albums), albumEnabled, onAlbum)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = { toolsMenu = true })
+                    .padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    AppIcons.MoreHoriz,
+                    contentDescription = "Audio tools",
+                    tint = content,
+                    modifier = Modifier.size(21.dp),
+                )
+                Text(
+                    "Tools",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = content,
+                    maxLines = 1,
+                )
+            }
+            GlassMenu(expanded = toolsMenu, onDismissRequest = { toolsMenu = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tab_equalizer)) },
+                    leadingIcon = { Icon(AppIcons.Equalizer, contentDescription = null) },
+                    onClick = { toolsMenu = false; onEqualizer() },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.effects)) },
+                    leadingIcon = { Icon(AppIcons.SurroundSound, contentDescription = null) },
+                    onClick = { toolsMenu = false; onEffects() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Sound Studio") },
+                    leadingIcon = { Icon(AppIcons.Waveform, contentDescription = null) },
+                    onClick = { toolsMenu = false; onSoundStudio() },
+                )
+            }
+        }
         Item(Modifier.weight(1f), AppIcons.Search, "Find", true, onFind)
         Item(Modifier.weight(1f), AppIcons.Gamepad, "Games", gameEnabled, onGame)
     }
@@ -1927,13 +1969,25 @@ private fun Extras(
 ) {
     val accent = MaterialTheme.colorScheme.primary
     val normal = Color.White
+    val appearance = LocalAppContainer.current.store.settings.collectAsStateWithLifecycle().value.appearance
+    val dayCycle = appearance == com.biasnil.audioforge.data.Appearance.DayCycle
+    val phase = dayPhaseSpec()
+    val dayCycleDark = com.biasnil.audioforge.ui.theme.isDark(appearance)
     val visible = keys.filter { key -> key in NowPlayingExtras.all && (key != NowPlayingExtras.SPEED || !live) }
     // One tidy glass panel holds everything: speed on the left, the round buttons evenly spaced on the right.
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(30.dp))
-            .background(if (com.biasnil.audioforge.ui.theme.isDark(LocalAppContainer.current.store.settings.collectAsStateWithLifecycle().value.appearance)) Color.Black.copy(alpha = 0.50f) else androidx.compose.ui.graphics.lerp(Color(0xFF102438), dayBubblePalette().line, 0.45f).copy(alpha = 0.42f))
+            .background(
+                if (dayCycle) {
+                    androidx.compose.ui.graphics.lerp(Color(0xFF102438), phase.skyTop, 0.32f).copy(alpha = 0.76f)
+                } else if (dayCycleDark) {
+                    Color.Black.copy(alpha = 0.50f)
+                } else {
+                    androidx.compose.ui.graphics.lerp(Color(0xFF102438), dayBubblePalette().line, 0.45f).copy(alpha = 0.42f)
+                },
+            )
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1957,6 +2011,15 @@ private fun Extras(
                                 style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                             )
+                            if (slowedReverb && state.rate < 1f) {
+                                Text(
+                                    text = "Slowed + reverb",
+                                    color = accent,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
+                                )
+                            }
                             Row(Modifier.width(240.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Slider(
                                     value = state.rate.coerceIn(0.25f, 4f),

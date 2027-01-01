@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
@@ -23,13 +24,11 @@ internal fun SnowCabinBackground(
     modifier: Modifier = Modifier,
     light: Boolean = false,
     tint: Color? = null,
-    showBubbles: Boolean = true,
     showTouchEffects: Boolean = true,
     listenToTouch: Boolean = true,
 ) {
     if (listenToTouch) BackdropTouchTimer()
-    val (clock, bubbleClock) = rememberSceneClocks("snowCabin")
-    val animated = LocalBackdropAnimated.current
+    val clock = rememberAmbientClock(MotionTokens.ambientLoopMs)
     val path = remember { Path() }
     Canvas(modifier.fillMaxSize()) {
         val t = clock.value
@@ -40,6 +39,23 @@ internal fun SnowCabinBackground(
         val sky = if (light) listOf(Color(0xFFCFE0F8), Color(0xFFEEF1FB), Color(0xFFFBE0E4))
         else listOf(Color(0xFF050A1C), Color(0xFF102046), Color(0xFF3A3F72))
         drawRect(Brush.verticalGradient(sky.map { tinted(it) }, endY = h * 0.75f))
+        if (!light) {
+            for (band in 0 until 3) {
+                path.reset()
+                for (step in 0..36) {
+                    val u = step / 36f
+                    val x = w * u
+                    val y = h * (0.13f + band * 0.09f) + h * 0.042f * sin(SNOW_TAU * (u * 0.55f + t + band * 0.31f))
+                    if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                drawPath(
+                    path,
+                    Color(0xFF77F0D1).copy(alpha = 0.075f + band * 0.012f),
+                    style = Stroke(h * 0.035f),
+                )
+                drawPath(path, Color(0xFFC6FFF1).copy(alpha = 0.15f), style = Stroke(1.dp.toPx()))
+            }
+        }
         if (!light) for (i in 0 until 50) {
             val glint = 0.5f + 0.5f * sin(SNOW_TAU * (t * 12f + i * 0.37f))
             drawCircle(Color.White.copy(alpha = 0.15f + 0.55f * glint), 1.dp.toPx(), Offset(w * ((i * 0.618f) % 1f), h * 0.5f * ((i * 0.377f) % 1f)))
@@ -97,6 +113,8 @@ internal fun SnowCabinBackground(
         drawRect(Color(0xFF6A433C), Offset(cx + cw * 0.22f, chimneyTop), Size(cw * 0.12f, cw * 0.32f))
         drawRect(cap, Offset(cx + cw * 0.20f, chimneyTop - cw * 0.025f), Size(cw * 0.16f, cw * 0.04f))
         drawRect(Color(0xFF6B4334), Offset(cx - cw / 2f, eaves), Size(cw, ch))
+        drawRect(Color(0xFF3B2927), Offset(cx - cw * 0.57f, base - ch * 0.035f), Size(cw * 1.14f, ch * 0.11f))
+        drawRect(cap.copy(alpha = 0.88f), Offset(cx - cw * 0.58f, base - ch * 0.055f), Size(cw * 1.16f, ch * 0.035f))
         for (n in 1..3) drawLine(Color(0xFF4A2C22), Offset(cx - cw / 2f, base - ch * n / 4f), Offset(cx + cw / 2f, base - ch * n / 4f), 1.5.dp.toPx())
         triangle(cx, ridge, cw * 0.62f, eaves + 1f, Color(0xFF3A2230))
         path.reset()
@@ -110,6 +128,12 @@ internal fun SnowCabinBackground(
         drawPath(path, cap)
         drawRect(Color(0xFF3A2018), Offset(cx - cw * 0.08f, base - ch * 0.66f), Size(cw * 0.16f, ch * 0.66f))
         drawCircle(Color(0xFFFFD27A), cw * 0.012f, Offset(cx + cw * 0.045f, base - ch * 0.32f))
+        for (side in listOf(-1f, 1f)) {
+            val lamp = Offset(cx + side * cw * 0.15f, base - ch * 0.56f)
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFC45B).copy(alpha = 0.55f), Color.Transparent), center = lamp, radius = cw * 0.095f), cw * 0.095f, lamp)
+            drawRect(Color(0xFF332531), Offset(lamp.x - cw * 0.025f, lamp.y - ch * 0.09f), Size(cw * 0.05f, ch * 0.18f))
+            drawCircle(Color(0xFFFFD982), cw * 0.018f, lamp)
+        }
         val flicker = 0.92f + 0.08f * sin(SNOW_TAU * t * 40f)
         for (side in listOf(-1f, 1f)) {
             val mid = Offset(cx + side * cw * 0.29f, base - ch * 0.52f)
@@ -129,6 +153,32 @@ internal fun SnowCabinBackground(
         }
         drift(nearY, if (light) Color(0xFFFFFFFF) else Color(0xFF93A6D6), if (light) Color(0xFFDCE6F8) else Color(0xFF384875))
         for ((px, tall) in listOf(0.075f to 0.24f, 0.93f to 0.20f)) pine(w * px, nearY(w * px) + 6.dp.toPx(), unit * tall)
+        val reflection = Offset(cx, base + h * 0.025f)
+        drawOval(
+            Brush.radialGradient(
+                listOf(Color(0xFFFFC96B).copy(alpha = if (light) 0.18f else 0.30f), Color.Transparent),
+                center = reflection,
+                radius = cw * 0.62f,
+            ),
+            Offset(reflection.x - cw * 0.62f, reflection.y - h * 0.035f),
+            Size(cw * 1.24f, h * 0.07f),
+        )
+        path.reset()
+        path.moveTo(cx - cw * 0.08f, base)
+        path.lineTo(cx + cw * 0.08f, base)
+        path.lineTo(cx + cw * 0.34f, h)
+        path.lineTo(cx - cw * 0.34f, h)
+        path.close()
+        drawPath(path, Color(0xFF586987).copy(alpha = if (light) 0.12f else 0.22f))
+        for (i in 0 until 8) {
+            val y = base + h * (0.025f + i * 0.023f)
+            val x = cx + (if (i % 2 == 0) -1f else 1f) * cw * (0.10f + i * 0.018f)
+            drawOval(
+                Color(0xFFE9F2FF).copy(alpha = 0.24f),
+                Offset(x - unit * 0.012f, y - unit * 0.006f),
+                Size(unit * 0.024f, unit * 0.012f),
+            )
+        }
         // Flakes enter above the screen and leave below it; whole cycles keep the loop seamless.
         val flake = if (light) Color(0xFF8FA9D4) else Color.White
         for (i in 0 until 90) {
@@ -138,7 +188,6 @@ internal fun SnowCabinBackground(
             drawCircle(flake.copy(alpha = 0.45f + 0.18f * layer), (1.1f + 0.8f * layer).dp.toPx(), Offset(x, p * (h + 20.dp.toPx()) - 10.dp.toPx()))
         }
         daylight(light, 0.4f)
-        if (showBubbles) drawBubbleField(AERO_BUBBLES, bubbleClock.value, animated)
         if (showTouchEffects) {
             BackdropTouch.version
             drawBackdropTouchEffect()

@@ -30,7 +30,7 @@ object WrongFolderPicked : Exception()
 
 /**
  * Changes a song's file (tags or cover), with everything that involves:
- *  - Android's "Allow AudioForge to modify this audio file?" prompt for
+ *  - Android's "Allow Track Fusion to modify this audio file?" prompt for
  *    songs from the phone's library;
  *  - a one-time re-pick of an added folder that only has read access;
  *  - releasing the song if it's playing and resuming it afterwards (the

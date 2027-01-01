@@ -105,7 +105,18 @@ private fun ThemedWithCover(
         // A loaded cover with no real colour in it (black and white, or grey) falls back to the app's own accent
         // instead of keeping the last song's colour.
         if (loaded != null) colour[0] = found
-        colour[0]?.let { accent = it }
+        colour[0]?.let { coverAccent ->
+            val fallbackAccent = fallback
+            val distance = fallbackAccent?.let {
+                val dr = coverAccent.red - it.red
+                val dg = coverAccent.green - it.green
+                val db = coverAccent.blue - it.blue
+                kotlin.math.sqrt(dr * dr + dg * dg + db * db)
+            } ?: 1f
+            // A cover whose strongest colour is nearly the theme colour adds no useful
+            // separation; keep the theme accent instead of stacking two close colours.
+            accent = if (distance < 0.24f) fallback else coverAccent
+        }
     }
     // The one colour the background scenery (bubbles, glow, sparkles) tints itself with, so a new
     // album changes the whole vibe at once, not just the buttons.

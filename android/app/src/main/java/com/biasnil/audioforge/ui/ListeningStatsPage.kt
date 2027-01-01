@@ -63,6 +63,7 @@ import com.biasnil.audioforge.data.RankedItem
 import com.biasnil.audioforge.data.StatsPeriod
 import com.biasnil.audioforge.data.listenedAmount
 import com.biasnil.audioforge.data.listeningStats
+import com.biasnil.audioforge.data.isExcludedFromListeningStats
 import com.biasnil.audioforge.data.monthOf
 import com.biasnil.audioforge.data.shifted
 import com.biasnil.audioforge.data.yearOf
@@ -104,7 +105,7 @@ fun ListeningStatsPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         PeriodKind.AllTime -> StatsPeriod.AllTime
     }
     // No going back past the first logged play.
-    val firstPlayMs = entries.firstOrNull()?.startedAtMs
+    val firstPlayMs = entries.firstOrNull { !it.isExcludedFromListeningStats() }?.startedAtMs
     val canGoBack = firstPlayMs != null && when (period) {
         is StatsPeriod.Month -> YearMonth.of(period.year, period.month) > YearMonth.from(java.time.Instant.ofEpochMilli(firstPlayMs).atZone(zone))
         is StatsPeriod.Year -> period.year > yearOf(firstPlayMs, zone).year
@@ -187,7 +188,7 @@ fun ListeningStatsPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                 )
             } else {
                 Summary(stats, locale)
-                TopList(stringResource(R.string.stats_top_songs), stats.songs, "Play") { item ->
+                TopList(stringResource(R.string.stats_top_songs), stats.songs, "Play", playOnTap = true) { item ->
                     val matches = tracks.filter { it.title.equals(item.name, true) && (item.detail.isBlank() || it.artist.equals(item.detail, true)) }
                     if (matches.isNotEmpty()) container.playback.playQueue(matches, 0, from = "Listening stats")
                 }
@@ -275,7 +276,13 @@ private fun Summary(stats: ListeningStats, locale: Locale) {
 }
 
 @Composable
-private fun TopList(title: String, items: List<RankedItem>, verb: String = "Open", onItemClick: (RankedItem) -> Unit) {
+private fun TopList(
+    title: String,
+    items: List<RankedItem>,
+    verb: String = "Open",
+    playOnTap: Boolean = false,
+    onItemClick: (RankedItem) -> Unit,
+) {
     if (items.isEmpty()) return
     SectionHeader(title)
     val most = items.maxOf { it.plays }.coerceAtLeast(1)
@@ -285,7 +292,10 @@ private fun TopList(title: String, items: List<RankedItem>, verb: String = "Open
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                 .clip(RoundedCornerShape(18.dp)).background(crystalFill())
-                .clickable { open = if (open == index) -1 else index }
+                .clickable {
+                    if (playOnTap) onItemClick(item)
+                    else open = if (open == index) -1 else index
+                }
                 .padding(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
