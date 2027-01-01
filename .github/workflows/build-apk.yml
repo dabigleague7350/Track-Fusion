@@ -21,16 +21,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Unpacks patch.zip first, then any patch (1).zip, patch (2).zip, patch*.zip in natural order.
+      # Applies unified-diff archives; source-tree ZIPs are also supported for compatibility.
       - name: Apply patch zip(s)
         shell: bash
         run: |
+          set -euo pipefail
           applied=0
           apply_one() {
             local z="$1"
             echo "Applying: $z"
-            unzip -o "$z"
-            rm -f "$z"
+            if unzip -Z1 "$z" | grep -Fx "changes.patch" > /dev/null; then
+              unzip -p "$z" changes.patch | git apply --check -
+              unzip -p "$z" changes.patch | git apply -
+            else
+              unzip -o "$z"
+            fi
+            rm -f -- "$z"
             applied=1
           }
           if [ -f "patch.zip" ]; then
@@ -43,8 +49,12 @@ jobs:
             git config user.name "github-actions"
             git config user.email "actions@users.noreply.github.com"
             git add -A
-            git commit -m "Android 10 port" || true
-            git push || true
+            if ! git diff --cached --quiet; then
+              git commit -m "Apply Android patch archive"
+              git push
+            else
+              echo "Patch archives contained no changes."
+            fi
           fi
 
       # If cleanup_unused.sh is in the repo root, run it once and commit the removals.
@@ -56,8 +66,12 @@ jobs:
             git config user.name "github-actions"
             git config user.email "actions@users.noreply.github.com"
             git add -A
-            git commit -m "Deep clean unused assets, docs, and non-Android targets" || true
-            git push || true
+            if ! git diff --cached --quiet; then
+              git commit -m "Deep clean unused assets, docs, and non-Android targets"
+              git push
+            else
+              echo "Cleanup script made no changes."
+            fi
           fi
 
       - uses: actions/setup-java@v4
