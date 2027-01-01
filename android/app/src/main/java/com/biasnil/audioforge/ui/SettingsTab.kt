@@ -397,9 +397,7 @@ private fun SettingsGroup(content: @Composable () -> Unit) {
     Column(
         Modifier
             .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(glassColor())
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f))
+            .crystalCard()
     ) { content() }
 }
 
