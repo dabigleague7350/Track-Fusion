@@ -280,28 +280,12 @@ internal fun GameMenuCard(
                             ),
                         )
 
-                        GameOptionHeading("Quick presets")
-                        GameOptionGrid(
-                            labels = GameOptions.presetLabels(),
-                            selected = GameOptions.activePreset(settings.beatDifficulty, settings.beatApproach, settings.beatDensity),
-                            accent = accent,
-                            onPick = { idx ->
-                                GameOptions.applyPreset(container.store, menuCtx, idx)
-                                AeroSounds.play(AeroSounds.Kind.Tap)
-                            },
-                        )
-
-                        GameOptionHeading("Display")
-                        Toggle(stringResource(R.string.game_toggle_score), settings.beatShowHud) { on -> container.store.update { it.copy(beatShowHud = on) } }
-                        Toggle(stringResource(R.string.game_toggle_judgement), settings.beatShowJudgement) { on -> container.store.update { it.copy(beatShowJudgement = on) } }
-                        Toggle(stringResource(R.string.game_toggle_result), settings.beatResultCard) { on -> container.store.update { it.copy(beatResultCard = on) } }
-
-                        GameOptionHeading("Modifiers")
-                        Toggle("Relax mode (forgiving timing)", GameOptions.relaxMode) { on -> GameOptions.setRelaxMode(menuCtx, on) }
-                        Toggle("Strict timing (tighter hits)", GameOptions.strictTiming) { on -> GameOptions.setStrictTiming(menuCtx, on) }
-                        Toggle("No bombs", GameOptions.noBombs) { on -> GameOptions.setNoBombs(menuCtx, on) }
-                        Toggle("Mirror lanes", GameOptions.mirrorLanes) { on -> GameOptions.setMirrorLanes(menuCtx, on) }
-                        Toggle("Power-ups", GameOptions.powerUpsOn) { on -> GameOptions.setPowerUps(menuCtx, on) }
+                        if (intro) {
+                            GameOptionHeading("Display")
+                            Toggle(stringResource(R.string.game_toggle_score), settings.beatShowHud) { on -> container.store.update { it.copy(beatShowHud = on) } }
+                            Toggle(stringResource(R.string.game_toggle_judgement), settings.beatShowJudgement) { on -> container.store.update { it.copy(beatShowJudgement = on) } }
+                            Toggle(stringResource(R.string.game_toggle_result), settings.beatResultCard) { on -> container.store.update { it.copy(beatResultCard = on) } }
+                        }
                     }
                 }
 

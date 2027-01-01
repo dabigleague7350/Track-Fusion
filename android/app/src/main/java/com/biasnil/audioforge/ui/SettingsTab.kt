@@ -241,57 +241,21 @@ private fun SettingsSectionContent(section: SettingsSection, onBack: () -> Unit,
     }
 }
 
-/** Arcade & tools: quick game launchers, best records, audio tools, and shared rhythm settings. */
+/** Games & extras: shared rhythm-game preferences, calibration, stats and setup (games launch from the Games hub). */
 @Composable
 private fun ExtrasSettings(onOpenPage: (Page) -> Unit) {
     val store = LocalAppContainer.current.store
     val settings by store.settings.collectAsStateWithLifecycle()
     val scheme = MaterialTheme.colorScheme
 
-    SettingsGroupLabel("Play a game")
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ArcadeQuickCard(
-                title = "Beat Bubbles",
-                caption = "Tap & hold the beat",
-                icon = AppIcons.Gamepad,
-                tint = Color(0xFF2BC8FF),
-                modifier = Modifier.weight(1f),
-                onClick = { onOpenPage(Page.BeatGame) },
-            )
-            ArcadeQuickCard(
-                title = "Tiles Bubbles",
-                caption = "Falling rhythm lanes",
-                icon = AppIcons.GridSmall,
-                tint = Color(0xFF8C6BFF),
-                modifier = Modifier.weight(1f),
-                onClick = { onOpenPage(Page.BeatTiles) },
-            )
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ArcadeQuickCard(
-                title = "Bubbles Orbit",
-                caption = "Catch incoming notes",
-                icon = AppIcons.Circle,
-                tint = Color(0xFFFF6E9C),
-                modifier = Modifier.weight(1f),
-                onClick = { onOpenPage(Page.BeatCatch) },
-            )
-            ArcadeQuickCard(
-                title = "All games",
-                caption = "Full arcade hub",
-                icon = AppIcons.OpenInNew,
-                tint = Color(0xFF39CFA0),
-                modifier = Modifier.weight(1f),
-                onClick = { onOpenPage(Page.GameHub) },
-            )
-        }
+    SettingsGroupLabel("Quick launch")
+    SettingsGroup {
+        SettingsLinkRow("Rhythm Games") { onOpenPage(Page.GameHub) }
+        SettingsGroupDivider()
+        SettingsLinkRow("Sound Studio") { onOpenPage(Page.SoundStudio) }
     }
 
-    SettingsGroupLabel("Best records")
+    SettingsGroupLabel("Best run")
     SettingsGroup {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -334,19 +298,6 @@ private fun ExtrasSettings(onOpenPage: (Page) -> Unit) {
         }
     }
 
-    SettingsGroupLabel("Tools")
-    SettingsGroup {
-        SettingsCategoryRow(AppIcons.Trim, "Sound Studio", "Trim, remix & tweak tracks") { onOpenPage(Page.SoundStudio) }
-        SettingsGroupDivider()
-        SettingsCategoryRow(AppIcons.TrendingUp, "Listening Stats", "Top tracks & play history") { onOpenPage(Page.ListeningStats) }
-        SettingsGroupDivider()
-        SettingsCategoryRow(AppIcons.Tune, "Clean Up Names", "Tidy messy track titles") { onOpenPage(Page.CleanUpNames) }
-        SettingsGroupDivider()
-        SettingsCategoryRow(AppIcons.Sparkle, "Duplicates", "Find & clear repeat files") { onOpenPage(Page.Duplicates) }
-        SettingsGroupDivider()
-        SettingsCategoryRow(AppIcons.GridLarge, "Widgets", "Home screen player cards") { onOpenPage(Page.Widgets) }
-    }
-
     SettingsGroupLabel("Gameplay defaults")
     SettingAnchor("extras.rhythm_games") {
         SettingsGroup {
@@ -382,33 +333,28 @@ private fun ExtrasSettings(onOpenPage: (Page) -> Unit) {
         }
     }
 
-    SettingsGroupLabel("Audio timing & display")
+    SettingsGroupLabel("Audio timing")
     SettingsGroup {
-        SettingAnchor("extras.beat_sync") {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(
-                        stringResource(R.string.game_sound_timing, (if (settings.beatSyncMs > 0) "+" else "") + settings.beatSyncMs),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = scheme.onSurface,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        listOf(-10 to "-10", 0 to "0", 10 to "+10").forEach { (delta, lbl) ->
-                            TextButton(onClick = {
-                                val next = if (delta == 0) 0 else (settings.beatSyncMs + delta).coerceIn(-300, 300)
-                                store.update { it.copy(beatSyncMs = next) }
-                            }) { Text(lbl, style = MaterialTheme.typography.labelSmall) }
-                        }
-                    }
-                }
-                Slider(
-                    value = settings.beatSyncMs.coerceIn(-300, 300).toFloat(),
-                    onValueChange = { v -> store.update { it.copy(beatSyncMs = ((v / 10f).roundToInt() * 10).coerceIn(-300, 300)) } },
-                    valueRange = -300f..300f,
-                )
-            }
+        var sync by remember(settings.beatSyncMs) { androidx.compose.runtime.mutableFloatStateOf(settings.beatSyncMs.toFloat()) }
+        val shown = sync.toInt()
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(R.string.game_sound_timing, (if (shown > 0) "+" else "") + shown),
+                style = MaterialTheme.typography.titleSmall,
+                color = scheme.onSurface,
+            )
+            Slider(
+                value = sync,
+                onValueChange = { sync = (it / 10f).toInt() * 10f },
+                onValueChangeFinished = { store.update { it.copy(beatSyncMs = sync.toInt()) } },
+                valueRange = -300f..300f,
+            )
+            // Clean UI without description blurb
         }
-        SettingsGroupDivider()
+    }
+
+    SettingsGroupLabel("Display")
+    SettingsGroup {
         SettingAnchor("extras.beat_hud") {
             SettingsSwitchRow(
                 label = stringResource(R.string.extras_beat_hud),
@@ -441,45 +387,6 @@ private fun ExtrasSettings(onOpenPage: (Page) -> Unit) {
                 store.update { it.copy(onboardingVersion = 0, onboardingComplete = false) }
                 store.flush()
             }
-        }
-    }
-}
-
-@Composable
-private fun ArcadeQuickCard(
-    title: String,
-    caption: String,
-    icon: ImageVector,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Column(
-        modifier
-            .crystalCard()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(
-            Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(tint.copy(alpha = 0.20f))
-                .border(0.75.dp, tint.copy(alpha = 0.42f), RoundedCornerShape(10.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            androidx.compose.material3.Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(caption, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -693,87 +600,75 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
     }
 
     SettingsPanel("Effects") {
-        // Unified lighting selector (replaces the duplicate 3D Glass switch + separate quality picker).
-        val lightingLevel = if (!settings.neoLight) 0 else settings.rayQuality.coerceIn(0, 3) + 1
+        SettingAnchor("appearance.neo_light") {
+            SettingsSwitchRow(
+                label = "3D Glass",
+                checked = settings.neoLight,
+                onCheckedChange = { on -> store.update { it.copy(neoLight = on) } },
+            )
+        }
+        SettingsRowDivider()
         SettingAnchor("appearance.ray_quality") {
             Column(
-                Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
-                Text("Lighting", style = MaterialTheme.typography.titleSmall)
+                Text("LARP ray tracing quality", style = MaterialTheme.typography.titleSmall)
                 SettingsSegments(
-                    options = listOf("Off", "Low", "Bal.", "High", "Ultra"),
-                    selected = lightingLevel,
-                    onSelect = { idx ->
-                        if (idx == 0) {
-                            store.update { it.copy(neoLight = false) }
-                        } else {
-                            store.update { it.copy(neoLight = true, rayQuality = (idx - 1).coerceIn(0, 3)) }
-                        }
-                    },
+                    options = listOf("Low", "Balanced", "High", "Ultra"),
+                    selected = settings.rayQuality.coerceIn(0, 3),
+                    onSelect = { quality -> store.update { it.copy(rayQuality = quality.coerceIn(0, 3)) } },
                 )
                 Text(
-                    if (lightingLevel == 0) "Off for maximum battery life and crisp flat cards."
-                    else "Dynamic light sheen tuned for Android 10+ OpenGL ES 2.0.",
+                    "Lightweight OpenGL ES 2.0 lighting; compatible with Android 10+.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        if (settings.neoLight) {
-            SettingsRowDivider()
-            SettingAnchor("appearance.ray_strength") {
-                Column(
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text("Lighting strength · ${settings.neoLightPercent}%", style = MaterialTheme.typography.titleSmall)
-                    Slider(
-                        value = settings.neoLightPercent.coerceIn(0, 100).toFloat(),
-                        onValueChange = { amount -> store.update { it.copy(neoLightPercent = amount.toInt().coerceIn(0, 100)) } },
-                        valueRange = 0f..100f,
-                    )
-                }
+        SettingsRowDivider()
+        SettingAnchor("appearance.ray_strength") {
+            Column(
+                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text("Lighting strength · ${settings.neoLightPercent}%", style = MaterialTheme.typography.titleSmall)
+                Slider(
+                    value = settings.neoLightPercent.coerceIn(0, 100).toFloat(),
+                    onValueChange = { amount -> store.update { it.copy(neoLightPercent = amount.toInt().coerceIn(0, 100)) } },
+                    valueRange = 0f..100f,
+                    enabled = settings.neoLight,
+                )
             }
         }
         SettingsRowDivider()
+        val bubblesAvailable = lookIndex != 0 && !metro
         SettingAnchor("appearance.glass3d") {
             SettingsSwitchRow(
-                label = "Glass sheen",
+                label = "3D glass (graphics)",
                 checked = settings.glass3d,
                 onCheckedChange = { on -> store.update { it.copy(glass3d = on) } },
             )
         }
-        val atmosphereAvailable = lookIndex != 0 && !metro
-        if (atmosphereAvailable) {
-            SettingsRowDivider()
-            val atmosphereCaption = when {
-                lookIndex == 3 -> "Floating leaves & dew pollen across Eco hills."
-                lookIndex == 2 -> "Drifting bubbles & plankton beneath Aqua."
-                settings.extraLook == 9 -> "Rising paper sky lanterns over the lake."
-                settings.extraLook == 8 -> "Subtle jade pearls across Koi Pond."
-                settings.extraLook == 6 -> "Soft drifting stardust motes in Cosmos."
-                settings.extraLook == 4 -> "Ambient motes around Technozen."
-                settings.extraLook == 1 -> "Soft drifting aurora shimmer motes."
-                else -> "Popped ${AeroBubbles.total} · ★ ${AeroBubbles.goldenCount}"
-            }
+        SettingsRowDivider()
+        if (bubblesAvailable) {
             SettingAnchor("appearance.bubbles") {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Scene atmosphere", style = MaterialTheme.typography.titleSmall)
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Background bubbles")
                     SettingsSegments(
-                        options = listOf("Off", "Subtle", "Lively"),
-                        selected = settings.bubbleLook.coerceIn(0, 2),
+                        options = listOf("Off", "Calm", "Classic"),
+                        selected = settings.bubbleLook,
                         onSelect = { i -> store.update { it.copy(bubbleLook = i) } },
                     )
                     Text(
-                        text = atmosphereCaption,
+                        text = "Popped ${AeroBubbles.total} · ★ ${AeroBubbles.goldenCount}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
+            SettingsRowDivider()
         }
-        SettingsRowDivider()
         SettingAnchor("appearance.ui_sounds") {
             SettingsSwitchRow(
                 label = "Interface sounds",

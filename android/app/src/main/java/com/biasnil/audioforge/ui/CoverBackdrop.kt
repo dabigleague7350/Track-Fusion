@@ -41,8 +41,7 @@ import kotlinx.coroutines.withContext
 fun CoverBackdrop(track: Track?, modifier: Modifier = Modifier) {
     val page = MaterialTheme.colorScheme.background
     val dark = page.luminance() < 0.5f
-    val safeBase = if (dark) page else Color(0xFF1A2230).copy(alpha = 0.08f)
-    Box(modifier.background(if (track != null && !track.isRadio) safeBase else page)) {
+    Box(modifier.background(page)) {
         if (track != null && !track.isRadio) CoverShader(track, dark, page)
     }
 }

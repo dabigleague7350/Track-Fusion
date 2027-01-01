@@ -197,14 +197,11 @@ private class RayGlRenderer(
             }
             while (running) {
                 val current = frame
-                val touchAge = if (current.touchAtMs > 0L) (android.os.SystemClock.uptimeMillis() - current.touchAtMs).coerceAtLeast(0L) else Long.MAX_VALUE
-                val touchActive = touchAge < BackdropTouch.LIFE_MS
-                val shouldDraw = current.animate || touchActive || dirty.getAndSet(false)
-                if (shouldDraw) {
+                if (current.animate || dirty.getAndSet(false)) {
                     if (current.animate) frameTime += 1f / 24f
                     drawFrame(current)
                 }
-                if (current.animate || touchActive) {
+                if (current.animate) {
                     try { sleep(41L) } catch (_: InterruptedException) { /* stop/update wakes the loop */ }
                 } else {
                     synchronized(wakeLock) {
@@ -297,12 +294,8 @@ private class RayGlRenderer(
         accentHandle = uniform("uAccent")
         qualityHandle = uniform("uQuality")
         val presentVertex = compileShader(GLES20.GL_VERTEX_SHADER, VERTEX_SHADER)
-        if (presentVertex == 0) return false
         val presentFragment = compileShader(GLES20.GL_FRAGMENT_SHADER, PRESENT_FRAGMENT_SHADER)
-        if (presentFragment == 0) {
-            GLES20.glDeleteShader(presentVertex)
-            return false
-        }
+        if (presentVertex == 0 || presentFragment == 0) return false
         presentProgram = GLES20.glCreateProgram()
         GLES20.glAttachShader(presentProgram, presentVertex)
         GLES20.glAttachShader(presentProgram, presentFragment)
@@ -367,7 +360,7 @@ private class RayGlRenderer(
         val drawHeight = if (useOffscreen) targetHeight else h
         GLES20.glUniform2f(resolutionHandle, drawWidth.toFloat(), drawHeight.toFloat())
         GLES20.glUniform1f(timeHandle, frameTime % 4096f)
-        GLES20.glUniform1f(alphaHandle, input.strength.coerceIn(0f, 1.0f))
+        GLES20.glUniform1f(alphaHandle, input.strength.coerceIn(0f, 0.90f))
         GLES20.glUniform1f(lightHandle, if (input.light) 1f else 0f)
         GLES20.glUniform2f(sunHandle, input.phase.sunX, 1f - input.phase.sunY)
         val age = if (input.touchAtMs > 0L) (android.os.SystemClock.uptimeMillis() - input.touchAtMs).coerceAtLeast(0L) else Long.MAX_VALUE
@@ -528,119 +521,87 @@ private class RayGlRenderer(
             }
             float fbm(vec2 p) {
                 float sum = 0.0;
-                float amp = 0.54;
+                float amp = 0.55;
                 float norm = 0.0;
                 int octaves = uQuality < 0.5 ? 2 : (uQuality < 1.5 ? 3 : 4);
                 for (int i = 0; i < 4; i++) {
                     if (i >= octaves) break;
                     sum += noise2(p) * amp;
                     norm += amp;
-                    p = p * 2.04 + vec2(11.7, 7.3);
-                    amp *= 0.49;
+                    p = p * 2.03 + vec2(11.7, 7.3);
+                    amp *= 0.48;
                 }
                 return sum / max(norm, 0.001);
             }
-
+            vec3 envSky(vec3 d, vec3 sunDir) {
+                float horizon = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
+                vec3 c = mix(uSkyHorizon, uSkyMid, smoothstep(0.0, 0.58, horizon));
+                c = mix(c, uSkyTop, smoothstep(0.42, 1.0, horizon));
+                float hot = max(dot(normalize(d), sunDir), 0.0);
+                c += uSunColor * (pow(hot, 12.0) * 0.32 + pow(hot, 72.0) * 0.95);
+                return c;
+            }
+            float sphereHit(vec3 ro, vec3 rd, vec3 center, float radius, out vec3 normal) {
+                vec3 oc = ro - center;
+                float b = dot(oc, rd);
+                float h = b * b - dot(oc, oc) + radius * radius;
+                if (h <= 0.0) { normal = vec3(0.0); return -1.0; }
+                float t = -b - sqrt(h);
+                if (t <= 0.02) { normal = vec3(0.0); return -1.0; }
+                vec3 hit = ro + rd * t;
+                normal = normalize(hit - center);
+                return t;
+            }
             void main() {
-                // Convert OpenGL bottom-up vUv.y into screen top-down sy (0 = zenith, 1 = bottom).
                 vec2 uv = vUv;
-                float sy = 1.0 - uv.y;
                 float aspect = uResolution.x / max(uResolution.y, 1.0);
-                vec2 p = vec2((uv.x - 0.5) * aspect, sy - 0.5);
-
-                vec2 sunUv = mix(uSunPos, uTouch.xy, uTouch.z * 0.16);
-                float sunSy = 1.0 - sunUv.y;
-                vec2 sunP = vec2((sunUv.x - 0.5) * aspect, sunSy - 0.5);
+                vec2 p = vec2((uv.x - 0.5) * aspect, 0.5 - uv.y);
+                vec2 sunUv = mix(uSunPos, uTouch.xy, uTouch.z * 0.22);
+                vec2 sunP = vec2((sunUv.x - 0.5) * aspect, 0.5 - sunUv.y);
                 vec2 delta = p - sunP;
                 float sunDist = length(delta);
                 float angle = atan(delta.y, delta.x);
-                float drift = uTime * 0.09;
+                float phaseW = uTime * 0.10;
 
-                // 1) Translucent 4-phase Genshin-inspired atmospheric sky wash (zenith -> mid -> horizon).
-                vec3 skyWash = mix(uSkyTop, uSkyMid, smoothstep(0.0, 0.46, sy));
-                skyWash = mix(skyWash, uSkyHorizon, smoothstep(0.36, 0.86, sy));
-                float skyAlpha = mix(0.20, 0.13, uLight) * (0.65 + 0.35 * smoothstep(0.0, 0.85, sy));
+                // Atmospheric horizon: layered clouds are partially transparent so the theme below stays visible.
+                float horizonMask = smoothstep(0.36, 0.92, uv.y);
+                float cloudA = fbm(vec2(p.x * 3.4 + phaseW, (uv.y - 0.62) * 5.0));
+                float cloudB = fbm(vec2(p.x * 6.2 - phaseW * 0.62, (uv.y - 0.68) * 8.0 + cloudA));
+                float cloudDensity = smoothstep(0.43, 0.79, mix(cloudA, cloudB, 0.42)) * horizonMask;
+                float backLight = exp(-length(vec2(p.x - sunP.x, (uv.y - sunUv.y) * 0.8)) * 2.0);
+                float cloudEdge = smoothstep(0.43, 0.76, cloudB) * (1.0 - smoothstep(0.67, 0.96, cloudDensity));
+                vec3 cloudColor = mix(uCloudShade, uCloudLit, clamp(0.22 + backLight * 0.88 + cloudEdge * 0.5, 0.0, 1.0));
 
-                // 2) Backlit volumetric sea-of-clouds along the lower horizon (properly at the bottom!).
-                float horizonBand = smoothstep(0.30, 0.84, sy);
-                float cloudA = fbm(vec2(p.x * 2.7 + drift, sy * 4.4 - drift * 0.18));
-                float cloudB = fbm(vec2(p.x * 5.2 - drift * 0.55, sy * 7.2 + cloudA * 0.85));
-                float cloudDensity = smoothstep(0.40, 0.78, mix(cloudA, cloudB, 0.42)) * horizonBand;
-                // Silver/gold forward-scattering rim toward the celestial origin + cool cast shadows on far edges.
-                float sunScatter = exp(-sunDist * 1.65);
-                float cloudRim = smoothstep(0.38, 0.74, cloudB) * (1.0 - smoothstep(0.68, 0.96, cloudDensity));
-                float rimLight = clamp(0.18 + sunScatter * 0.92 + cloudRim * 0.58, 0.0, 1.0);
-                vec3 cloudColor = mix(uCloudShade, uCloudLit, rimLight);
+                // Soft radial shafts with irregular noise modulation; not a flat gradient overlay.
+                float streakNoise = fbm(vec2(angle * 3.6 + phaseW, sunDist * 7.0 - phaseW));
+                float streakWave = 0.5 + 0.5 * sin(angle * 13.0 + streakNoise * 4.2 + uTime * 0.08);
+                float shafts = smoothstep(0.55, 0.94, streakWave) * exp(-sunDist * 1.55) * uRayPower;
+                float bloom = exp(-sunDist * 3.2) * 0.25 + exp(-sunDist * 12.0) * 0.45;
+                vec3 color = cloudColor * cloudDensity * 0.52;
+                color += uRayColor * shafts * 0.16 + uSunColor * bloom * 0.18;
+                float alpha = cloudDensity * 0.18 + shafts * 0.10 + bloom * 0.06;
 
-                // Ultra quality adds a second higher drifting cirrus veil for cinematic depth.
-                float cirrus = 0.0;
-                if (uQuality > 2.2) {
-                    float cHigh = fbm(vec2(p.x * 3.8 - drift * 0.42, sy * 3.0 + 1.9));
-                    cirrus = smoothstep(0.54, 0.88, cHigh) * smoothstep(0.06, 0.34, sy) * (1.0 - smoothstep(0.52, 0.82, sy)) * 0.32;
-                }
-
-                // 3) Aerial horizon mist veil (cool turquoise at night, peach-gold at dusk, ivory at day, champagne at dawn).
-                float mistD = (sy - 0.72) * 3.4;
-                float mistBand = exp(-mistD * mistD);
-                vec3 mistColor = mix(uSkyHorizon, uCloudLit, 0.42);
-
-                // 4) Soft volumetric crepuscular god-rays + celestial bloom.
-                float streakNoise = fbm(vec2(angle * 3.4 + drift * 0.8, sunDist * 5.8 - drift * 0.5));
-                float rayMask = 0.5 + 0.5 * sin(angle * 11.0 + streakNoise * 3.8 + uTime * 0.06);
-                float rays = smoothstep(0.50, 0.94, rayMask) * exp(-sunDist * 1.32) * uRayPower;
-                float rayGate = uQuality < 0.5 ? 0.52 : (uQuality < 1.5 ? 0.78 : 1.0);
-                rays *= rayGate;
-
-                float halo = exp(-sunDist * 2.55) * 0.30 + exp(-sunDist * 9.5) * 0.52;
-                vec3 color = skyWash * skyAlpha;
-                color += cloudColor * cloudDensity * 0.62;
-                color += mix(uCloudLit, uSunColor, 0.50) * cirrus;
-                color += mistColor * mistBand * 0.24;
-                color += uRayColor * rays * 0.26 + uSunColor * halo * 0.30;
-
-                float alpha = skyAlpha * 0.72 + cloudDensity * 0.28 + cirrus * 0.16 + mistBand * 0.15 + rays * 0.15 + halo * 0.11;
-
-                // 5) Crisp celestial sun core or glowing crescent moon in night phases.
+                // Tiny moon disc with a gentle crescent cutout in night phases.
                 if (uMoon > 0.2) {
-                    float disc = 1.0 - smoothstep(0.020, 0.027, sunDist);
-                    float cut = smoothstep(0.011, 0.020, length(delta - vec2(0.013, -0.007)));
-                    float moonGlow = exp(-sunDist * 7.8) * uMoon;
-                    vec3 moonCol = mix(uSunColor, vec3(0.55, 0.88, 1.0), 0.44);
-                    color += moonCol * (disc * cut * 0.86 + moonGlow * 0.24);
-                    alpha = max(alpha, (disc * cut * 0.52 + moonGlow * 0.10) * uMoon);
-                } else {
-                    float sunCore = exp(-sunDist * 22.0) * 0.68;
-                    color += uSunColor * sunCore;
-                    alpha = max(alpha, sunCore * 0.20);
+                    float disc = 1.0 - smoothstep(0.018, 0.024, sunDist);
+                    float cut = smoothstep(0.010, 0.018, length(delta - vec2(0.012, 0.006)));
+                    float moonGlow = exp(-sunDist * 9.0) * uMoon;
+                    color += mix(uSunColor, vec3(0.66, 0.82, 1.0), 0.36) * (disc * cut * 0.74 + moonGlow * 0.17);
+                    alpha = max(alpha, (disc * 0.38 + moonGlow * 0.06) * uMoon);
                 }
 
-                // 6) Ultra-tier atmospheric dust glints + subtle prismatic lens ring.
-                if (uQuality > 2.2) {
-                    float ringDist = abs(sunDist - 0.34);
-                    float lensRing = exp(-ringDist * 38.0) * 0.14 * (1.0 - uMoon * 0.5);
-                    vec3 prism = mix(uRayColor, uAccent, 0.45);
-                    color += prism * lensRing;
-                    float moteGrid = hash21(floor(vec2(p.x * 26.0 + drift * 2.0, sy * 34.0 - drift * 1.4)));
-                    float mote = smoothstep(0.992, 0.999, moteGrid) * (0.45 + 0.55 * sin(uTime * 2.4 + moteGrid * 80.0));
-                    color += mix(uSunColor, vec3(1.0), 0.35) * mote * 0.55;
-                    alpha += lensRing * 0.08 + mote * 0.10;
-                }
+                // Each touch sends a local ripple/glint into the glass field.
+                float touchDist = length(uv - uTouch.xy);
+                float touchGlow = exp(-touchDist * 18.0) * uTouch.z;
+                color += mix(uRayColor, uAccent, 0.38) * touchGlow * 0.32;
+                alpha = max(alpha, touchGlow * 0.12);
 
-                // 7) Interactive touch refraction ring + specular glint.
-                float touchDist = length(vec2((uv.x - uTouch.x) * aspect, uv.y - uTouch.y));
-                float ringPos = (1.0 - uTouch.z) * 0.20 + 0.025;
-                float touchRing = exp(-abs(touchDist - ringPos) * 44.0) * uTouch.z;
-                float touchGlow = exp(-touchDist * 14.0) * uTouch.z;
-                vec3 touchCol = mix(uRayColor, uAccent, 0.42);
-                color += touchCol * (touchGlow * 0.32 + touchRing * 0.42);
-                alpha = max(alpha, (touchGlow * 0.14 + touchRing * 0.20));
-
-                // Smooth shoulder tone map + gentle top header readability guard.
-                color = color / (1.0 + max(color, vec3(0.0)) * 0.42);
-                float headerGuard = smoothstep(0.0, 0.16, sy);
-                float uiSafe = mix(0.66, 1.0, headerGuard);
-                float lightBalance = mix(0.94, 1.0, uLight);
-                alpha = clamp(alpha * uAlpha * uiSafe * lightBalance, 0.0, 0.68);
+                // Tone map and alpha guard: keep the rest of the UI legible.
+                color = color / (1.0 + max(color, vec3(0.0)) * 0.38);
+                float headerGuard = smoothstep(0.02, 0.24, 1.0 - uv.y);
+                float uiSafe = mix(0.58, 1.0, headerGuard);
+                float lightBalance = mix(0.92, 1.0, uLight);
+                alpha = clamp(alpha * uAlpha * uiSafe * lightBalance, 0.0, 0.62);
                 gl_FragColor = vec4(color * alpha, alpha);
             }
         """

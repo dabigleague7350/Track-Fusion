@@ -174,7 +174,15 @@ fun ThemeSettings() {
 
 /** A small heading inside the theme block (the settings pages' own one is private to them). */
 @Composable
-private fun ThemeGroupLabel(text: String) = SectionHeader(text)
+private fun ThemeGroupLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp),
+    )
+}
 
 /** The theme packs: accent, preview colour, matching library look, and supporting description. */
 internal class ThemePack(

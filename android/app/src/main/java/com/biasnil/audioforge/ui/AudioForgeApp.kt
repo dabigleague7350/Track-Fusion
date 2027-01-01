@@ -155,7 +155,7 @@ internal const val PAGE_MS = MotionTokens.pageMs
 internal const val SHEET_EXIT_MS = MotionTokens.sheetExitMs
 
 /** How much of a song has to play before its BPM, key and genre are analysed automatically. */
-internal const val AUTO_ANALYSIS_AFTER_MS = 1_200L
+internal const val AUTO_ANALYSIS_AFTER_MS = 7_000L
 
 internal val SOFT_LANDING = MotionTokens.softLanding
 
@@ -540,7 +540,7 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
                 val pageStack = if (sheetOpen) stack.dropLast(1) else stack
                 val topPage = pageStack.lastOrNull()
                 var shownPage by remember { mutableStateOf<Page?>(null) }
-                if (topPage != null && topPage != Page.NowPlaying) shownPage = topPage
+                if (topPage != null) shownPage = topPage
                 // Which way the stack last moved: above zero after something was opened, below zero after
                 // something was closed. It decides how the player sheet comes and goes.
                 val previousStack = remember { arrayOf(stack) }
@@ -559,7 +559,7 @@ private fun AudioForgeAppContent(container: AppContainer, requestAudioPermission
                         backdropOn && fromSheet -> snap()
                         backdropOn -> tween(durationMillis = 110, easing = LinearEasing)
                         sheetOpen -> snap(delayMillis = PAGE_MS + 60)
-                        else -> tween(durationMillis = 200, easing = MotionTokens.softLanding)
+                        else -> tween(durationMillis = 140, delayMillis = PAGE_MS - 90, easing = LinearEasing)
                     },
                     label = "pageBackdrop",
                 )
@@ -821,10 +821,10 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
             settings.ecoLook -> 5
             settings.aquaLook -> 6
             !settings.frutigerAero -> 7
-            settings.extraLook == 6 -> 10 // Cosmos: own stardust pearl skin
-            settings.extraLook == 7 -> 3  // Synthwave borrows Dark Aero's glass
-            settings.extraLook == 8 -> 8  // Koi Pond: own jade & lotus petal skin
-            settings.extraLook == 9 -> 9  // Lanterns: own warm floating lantern glow
+            settings.extraLook == 6 -> 1 // Cosmos borrows Aurora's violet glass (skin 6 is Aqua's)
+            settings.extraLook == 7 -> 3 // Synthwave borrows Dark Aero's glass
+            settings.extraLook == 8 -> 6 // Koi Pond borrows Aqua's glass
+            settings.extraLook == 9 -> 1 // Lanterns borrow Aurora's glass
             settings.extraLook > 0 -> settings.extraLook
             else -> 0
         }
@@ -855,7 +855,7 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
         NeoLightOverlay(
             light = light,
             accent = accent,
-            strength = if (settings.neoLight) settings.neoLightPercent.coerceIn(0, 100) / 100f * 0.78f else 0f,
+            strength = if (settings.neoLight) settings.neoLightPercent.coerceIn(0, 100) / 100f * 0.42f else 0f,
             modifier = Modifier.fillMaxSize(),
             quality = settings.rayQuality.coerceIn(0, 3),
         )

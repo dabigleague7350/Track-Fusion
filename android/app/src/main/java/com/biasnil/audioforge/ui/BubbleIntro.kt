@@ -195,33 +195,23 @@ fun BubbleIntroOverlay() {
     // This is intentionally a soft tint, not a flat recolour: the bubbles remain translucent.
     val phasePalette = defaultBubblePalette
     val themeTint = when (AeroBubbles.skin) {
-        1 -> Color(0xFFD9CCFF) // Aurora
-        2 -> Color(0xFFC7DCFF) // Metro
-        3 -> Color(0xFF9BB6D4) // Dark Aero
-        4 -> Color(0xFFD4EFC0) // Technozen
-        5 -> Color(0xFFC7EBC2) // Eco
-        6 -> Color(0xFF9EE4F5) // Aqua
-        7 -> Color(0xFFE2E6EE) // Classic
-        8 -> Color(0xFFDCECE2) // Koi Pond: soft jade-pearl
-        9 -> Color(0xFFFFD8A8) // Lanterns: warm amber silk
-        10 -> Color(0xFFC9C4F2) // Cosmos: twilight stardust
-        else -> Color(0xFFCCE9F7) // Aero
+        1 -> Color(0xFFDCCBFF) // Aurora
+        2 -> Color(0xFFC7DFFF) // Metro
+        3 -> Color(0xFF9DBBD8) // Dark Aero
+        4 -> Color(0xFFD9F7A5) // Technozen
+        5 -> Color(0xFFC9EFC0) // Eco
+        6 -> Color(0xFF9DEEFF) // Aqua
+        7 -> Color(0xFFE3E8EF) // Classic
+        else -> Color(0xFFBFEFFF) // Aero
     }
-    val themeRim = when (AeroBubbles.skin) {
-        8 -> Color(0xFF9CC9B0) // Koi Pond jade rim
-        9 -> Color(0xFFFFB266) // Lanterns golden rim
-        10 -> Color(0xFFA99BFF) // Cosmos violet rim
-        5 -> Color(0xFF8CC98A) // Eco leaf rim
-        else -> lerp(themeTint, Color.White, 0.36f)
-    }
-    val introTint = lerp(themeTint, phasePalette.tint, phasePalette.blend * 0.45f)
-    val introRim = lerp(themeRim, phasePalette.rim, 0.18f)
+    val introTint = lerp(themeTint, phasePalette.tint, phasePalette.blend)
+    val introRim = lerp(phasePalette.rim, phasePalette.popGlow, 0.28f)
     val body = remember(introTint, introRim) {
         Brush.radialGradient(
-            0f to Color.White.copy(alpha = 0.05f),
-            0.58f to introTint.copy(alpha = 0.11f),
-            0.88f to introTint.copy(alpha = 0.20f),
-            1f to introRim.copy(alpha = 0.28f),
+            0f to Color.White.copy(alpha = 0.06f),
+            0.55f to introTint.copy(alpha = 0.14f),
+            0.86f to introTint.copy(alpha = 0.28f),
+            1f to introRim.copy(alpha = 0.40f),
             center = Offset.Zero,
             radius = 1f,
         )
@@ -326,7 +316,7 @@ fun BubbleIntroOverlay() {
                 if (r < 20f * unit) {
                     drawCircle(body, radius = 1f, center = Offset.Zero, alpha = alpha)
                     drawCircle(
-                        introRim.copy(alpha = 0.44f * alpha),
+                        introRim.copy(alpha = 0.88f * alpha),
                         radius = 1f - rimWidth / 2f,
                         center = Offset.Zero,
                         style = Stroke(rimWidth),
@@ -361,39 +351,40 @@ fun BubbleIntroOverlay() {
  * bright rim, the big oval window reflection of the show's bubbles, and a small glint on the far side.
  */
 private fun DrawScope.drawTransitBubble(body: Brush, sheen: Brush, alpha: Float, rim: Float, rimColor: Color) {
-    drawCircle(body, radius = 1f, center = Offset.Zero, alpha = alpha * 0.92f)
-    // Soft translucent glass sheen across the upper left (not a thick opaque sticker arc).
+    drawCircle(body, radius = 1f, center = Offset.Zero, alpha = alpha)
+    // The thick crescent window of the cartoon bubbles: a bold white arc across the upper left,
+    // tapering at both ends, with a smaller glint on the far side.
     drawArc(
-        Color.White.copy(alpha = 0.56f * alpha),
-        startAngle = 194f,
-        sweepAngle = 64f,
+        Color.White.copy(alpha = 0.96f * alpha),
+        startAngle = 186f,
+        sweepAngle = 78f,
         useCenter = false,
-        topLeft = Offset(-0.74f, -0.74f),
-        size = Size(1.48f, 1.48f),
-        style = Stroke(0.09f, cap = StrokeCap.Round),
+        topLeft = Offset(-0.70f, -0.70f),
+        size = Size(1.40f, 1.40f),
+        style = Stroke(0.20f, cap = StrokeCap.Round),
     )
     withTransform({
         translate(0.34f, 0.30f)
-        scale(0.24f, 0.14f, pivot = Offset.Zero)
+        scale(0.26f, 0.15f, pivot = Offset.Zero)
     }) {
-        drawCircle(sheen, radius = 1f, center = Offset.Zero, alpha = 0.45f * alpha)
+        drawCircle(sheen, radius = 1f, center = Offset.Zero, alpha = 0.75f * alpha)
     }
-    drawCircle(Color.White.copy(alpha = 0.36f * alpha), radius = 0.045f, center = Offset(0.20f, 0.52f))
-    // Delicate tinted glass rim instead of harsh neon outline.
-    val softRim = (rim * 0.55f).coerceAtLeast(0.024f)
+    drawCircle(Color.White.copy(alpha = 0.55f * alpha), radius = 0.055f, center = Offset(0.20f, 0.52f))
+    // The thick rim.
     drawCircle(
-        rimColor.copy(alpha = 0.46f * alpha),
-        radius = 1f - softRim / 2f,
+        rimColor.copy(alpha = 0.92f * alpha),
+        radius = 1f - rim / 2f,
         center = Offset.Zero,
-        style = Stroke(softRim),
+        style = Stroke(rim),
     )
+    // Cool water gathered at the bottom of the glass.
     drawArc(
-        rimColor.copy(alpha = 0.24f * alpha),
-        startAngle = 32f,
-        sweepAngle = 56f,
+        rimColor.copy(alpha = 0.38f * alpha),
+        startAngle = 30f,
+        sweepAngle = 60f,
         useCenter = false,
-        topLeft = Offset(-0.88f, -0.88f),
-        size = Size(1.76f, 1.76f),
-        style = Stroke(0.035f, cap = StrokeCap.Round),
+        topLeft = Offset(-0.86f, -0.86f),
+        size = Size(1.72f, 1.72f),
+        style = Stroke(0.05f, cap = StrokeCap.Round),
     )
 }

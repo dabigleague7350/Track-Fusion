@@ -75,11 +75,7 @@ fun listeningStats(
     genreOf: (PlayEntry) -> String?,
     top: Int = TOP_COUNT,
 ): ListeningStats {
-    val inPeriod = entries.filter {
-        period.contains(it.startedAtMs, zone) &&
-            !MinigamePreview.isPreview(it.uri) &&
-            !(it.title.equals("Audacity", ignoreCase = true) && it.album.equals("Audacity", ignoreCase = true))
-    }
+    val inPeriod = entries.filter { period.contains(it.startedAtMs, zone) }
     val music = inPeriod.filter { it.kind == PlayKind.Music }
     val podcasts = inPeriod.filter { it.kind == PlayKind.Podcast }
     val radio = inPeriod.filter { it.kind == PlayKind.Radio }

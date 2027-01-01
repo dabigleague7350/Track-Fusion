@@ -27,8 +27,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,23 +60,16 @@ fun AeroDock(
 
     val taskbar = win7 && !mix
     val shape = if (taskbar) RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp) else RoundedCornerShape(DockMetrics.dockCornerRadius)
+    // The bar has no background of its own: the sky, hills or cover show straight through it.
     val glassy = aero || win7 || mix
-    val darkBar = scheme.surface.luminance() < 0.48f
     val glass: Brush = Brush.verticalGradient(
-        if (darkBar) {
-            listOf(
-                scheme.surface.copy(alpha = if (glassy) 0.56f else 0.92f),
-                scheme.surface.copy(alpha = if (glassy) 0.44f else 0.86f),
-            )
-        } else {
-            listOf(
-                Color.White.copy(alpha = if (glassy) 0.72f else 0.92f),
-                scheme.surface.copy(alpha = if (glassy) 0.62f else 0.86f),
-            )
-        }
+        listOf(
+            scheme.surface.copy(alpha = if (glassy) 0.34f else 0.92f),
+            scheme.surface.copy(alpha = if (glassy) 0.24f else 0.84f),
+        ),
     )
-    val onBar = if (darkBar) Color.White else Color(0xFF102030)
-    val accent = if (darkBar) lerp(scheme.primary, Color.White, 0.32f) else lerp(scheme.primary, Color(0xFF0A2438), 0.32f)
+    val onBar = readableInk()
+    val accent = if (glassy) Color.White else scheme.primary
 
     val barModifier = if (taskbar) {
         Modifier.fillMaxWidth()
@@ -98,8 +89,8 @@ fun AeroDock(
         barModifier
             .clip(shape)
             .background(glass)
-            .crystalReflection(DockMetrics.dockCornerRadius, if (darkBar) 0.26f else 0.34f)
-            .border(0.6.dp, (if (darkBar) Color.White else Color(0xFF102030)).copy(alpha = if (darkBar) 0.16f else 0.12f), shape)
+            .crystalReflection(DockMetrics.dockCornerRadius, if (glassy) 0.38f else 0.24f)
+            .border(0.6.dp, scheme.outline.copy(alpha = 0.36f), shape)
             .then(if (taskbar) Modifier.navigationBarsPadding() else Modifier)
     ) {
         Row(
@@ -141,14 +132,13 @@ fun AeroDock(
                             if (isSelected) {
                                 Modifier
                                     .background(
-                                        Brush.verticalGradient(
-                                            listOf(
-                                                accent.copy(alpha = if (darkBar) 0.24f else 0.16f),
-                                                accent.copy(alpha = if (darkBar) 0.10f else 0.08f),
-                                            )
-                                        )
+                                        if (glassy) {
+                                            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color(0xFFA8EBFF).copy(alpha = 0.08f)))
+                                        } else {
+                                            Brush.verticalGradient(listOf(scheme.primary.copy(alpha = 0.30f), scheme.primary.copy(alpha = 0.12f)))
+                                        }
                                     )
-                                    .border(0.6.dp, accent.copy(alpha = if (darkBar) 0.34f else 0.24f), pill)
+                                    .border(0.7.dp, Color.White.copy(alpha = if (glassy) 0.28f else 0.0f), pill)
                             } else {
                                 Modifier
                             }
@@ -174,21 +164,50 @@ fun AeroDock(
                         },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            icon,
-                            contentDescription = label,
-                            tint = if (isSelected) accent else onBar.copy(alpha = if (darkBar) 0.72f else 0.64f),
-                            modifier = Modifier.size(24.dp),
-                        )
+                        if (orb) {
+                            Box(
+                                Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.radialGradient(
+                                            listOf(Color(0xFFB4F0FF), Color(0xFF1F8FE0), Color(0xFF0A3A86)),
+                                            center = Offset(30f, 22f),
+                                            radius = 70f,
+                                        )
+                                    )
+                                    .border(1.dp, Color.White.copy(alpha = 0.8f), CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(18.dp))
+                            }
+                        } else {
+                            Box(
+                                Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(scheme.surface.copy(alpha = if (isSelected) 0.24f else 0.12f))
+                                    .crystalReflection(999.dp, if (isSelected) 0.44f else 0.24f)
+                                    .border(0.7.dp, scheme.outline.copy(alpha = if (isSelected) 0.34f else 0.18f), CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    icon,
+                                    contentDescription = label,
+                                    tint = if (isSelected) accent else onBar.copy(alpha = if (glassy) 0.85f else 0.75f),
+                                    modifier = Modifier.size(26.dp),
+                                )
+                            }
+                        }
                     }
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            shadow = if (darkBar) androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.40f), Offset(0f, 1f), 3f) else null,
+                            fontSize = 11.5.sp,
+                            shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = if (glassy) 0.42f else 0.16f), Offset(0f, 1f), 3f),
                         ),
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) accent else onBar.copy(alpha = if (darkBar) 0.76f else 0.68f),
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isSelected) accent else onBar.copy(alpha = if (glassy) 0.80f else 0.70f),
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,

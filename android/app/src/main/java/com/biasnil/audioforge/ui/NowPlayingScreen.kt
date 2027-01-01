@@ -138,7 +138,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.platform.LocalContext
@@ -495,7 +494,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                 targetState = track,
                 contentKey = { it.uri },
                 transitionSpec = songChange,
-                modifier = mod.fillMaxWidth(),
+                modifier = mod.fillMaxWidth().clipToBounds(),
                 label = "deckTitle",
             ) { shown ->
                 val (title, subtitle) = nowPlayingText(shown, state.liveTitle)
@@ -535,6 +534,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         }
 
         // The controls take the live wallpaper's colour while one plays (else the cover's, as before).
+        val npDayPal = dayBubblePalette()
         AudioForgeTheme(darkTheme = npDark, style = settings.themeStyle, accent = if (liveColour != null) pageAccent else themeColor) {
         BoxWithConstraints(
             Modifier
@@ -607,31 +607,35 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                 },
             )
             val daySync = settings.appearance == com.biasnil.audioforge.data.Appearance.DayCycle
-            val npSpec = dayPhaseSpec()
-            val coverTone = (liveColour ?: themeColor) ?: MaterialTheme.colorScheme.primary
-            val scrimBottom = when {
-                daySync -> lerp(lerp(coverTone, npSpec.skyTop, 0.56f), Color(0xFF090C14), if (npSpec.isNight) 0.52f else 0.42f)
-                !npDark -> lerp(Color(0xFF101520), coverTone, 0.22f)
-                else -> lerp(Color(0xFF06070B), coverTone, 0.16f)
+            val baseBottom = when {
+                daySync && !npDark -> androidx.compose.ui.graphics.lerp(npDayPal.tint, Color(0xFFF4F8FD), 0.86f)
+                daySync -> androidx.compose.ui.graphics.lerp(Color(0xFF060E1E), npDayPal.line, 0.42f)
+                !npDark -> Color(0xFFF4F7FC)
+                else -> Color.Black
             }
-            val topWash = when {
-                daySync -> lerp(npSpec.skyTop, Color.Black, if (npSpec.isNight) 0.25f else 0.35f).copy(alpha = 0.24f)
-                !npDark -> Color.Black.copy(alpha = 0.14f)
-                else -> Color.Black.copy(alpha = 0.22f)
-            }
-            // One continuous full-height scrim: no hard horizontal seam or cold teal DayCycle slab.
+            val topWash = if (daySync && npDark) npDayPal.rim.copy(alpha = 0.14f)
+                else if (!npDark) Color.White.copy(alpha = 0.34f)
+                else Color.Transparent
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
                         0.0f to topWash,
-                        0.28f to Color.Transparent,
-                        0.50f to scrimBottom.copy(alpha = 0.16f),
-                        0.72f to scrimBottom.copy(alpha = 0.46f),
-                        0.88f to scrimBottom.copy(alpha = 0.72f),
-                        1.0f to scrimBottom.copy(alpha = 0.88f),
+                        0.42f to Color.Transparent,
+                        0.72f to baseBottom.copy(alpha = 0.66f),
+                        1f to baseBottom.copy(alpha = 0.92f),
                     ),
                 ),
             )
+            // A restrained bottom shadow restores depth below the transport/deck without darkening light-mode text.
+            Box(Modifier.fillMaxSize().drawBehind {
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.82f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.38f),
+                    ),
+                )
+            })
 
             if (lyricsMode && landscape) {
                 // Turned on its side with the lyrics open: the player (cover, title, transport, mode) on the left,
@@ -672,7 +676,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                                     targetState = track,
                                     contentKey = { it.uri },
                                     transitionSpec = songChange,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().clipToBounds(),
                                     label = "lyricsTitle",
                                 ) { shown ->
                                     val (title, subtitle) = nowPlayingText(shown, state.liveTitle)
@@ -722,7 +726,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                         targetState = track,
                         contentKey = { it.uri },
                         transitionSpec = songChange,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().clipToBounds(),
                         label = "lyricsHeader",
                     ) { shown ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1204,9 +1208,7 @@ private fun TitleBlock(
         Box(
             Modifier
                 .fillMaxWidth()
-                .fadingEdges(vertical = false, fraction = 0.08f)
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 10.dp),
+                .horizontalScroll(rememberScrollState()),
             contentAlignment = if (large) Alignment.Center else Alignment.CenterStart,
         ) {
             TitleButton(
@@ -1221,9 +1223,7 @@ private fun TitleBlock(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .fadingEdges(vertical = false, fraction = 0.08f)
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 10.dp),
+                    .horizontalScroll(rememberScrollState()),
                 contentAlignment = if (large) Alignment.Center else Alignment.CenterStart,
             ) {
                 TitleButton(
@@ -1240,9 +1240,7 @@ private fun TitleBlock(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .fadingEdges(vertical = false, fraction = 0.08f)
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 10.dp),
+                    .horizontalScroll(rememberScrollState()),
             ) {
                 artistParts.forEach { name ->
                     TitleButton(
@@ -1273,8 +1271,9 @@ private fun TitleButton(
     val clickModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
     val pill = Modifier
         .clip(shape)
-        .background(Color.White.copy(alpha = 0.14f))
-        .border(0.6.dp, Color.White.copy(alpha = 0.22f), shape)
+        .background(Color.Black.copy(alpha = 0.26f))
+        .crystalReflection(50.dp, 0.34f)
+        .border(0.8.dp, Color.White.copy(alpha = 0.30f), shape)
         .then(clickModifier)
     Row(
         pill.padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 3.dp else 4.dp),
@@ -1363,8 +1362,8 @@ private fun ProgressBar(
                     dragMs = dragPositionMs,
                     onDrag = { dragPositionMs = it },
                     onSeek = seek,
-                    activeColor = MaterialTheme.colorScheme.primary.copy(alpha = if (overlay != null) 0.72f else 1f),
-                    inactiveColor = Color.White.copy(alpha = if (overlay != null) 0.28f else 0.45f),
+                    activeColor = MaterialTheme.colorScheme.primary,
+                    inactiveColor = Color.White.copy(alpha = 0.45f),
                     barAreaHeight = waveHeight,
                     showPlayhead = overlay == null,
                     skipPulse = skipPulse,
@@ -1419,7 +1418,9 @@ private fun rememberSeekUi(): SeekUi {
 @Composable
 private fun TimeRow(state: PlaybackState, seekUi: SeekUi, position: State<Long>) {
     val shown = seekUi.shown(position.value)
-    val pillBg = Color.White.copy(alpha = 0.14f)
+    val npDay = dayBubblePalette()
+    val npDarkTime = com.biasnil.audioforge.ui.theme.isDark(LocalAppContainer.current.store.settings.collectAsStateWithLifecycle().value.appearance)
+    val pillBg = if (npDarkTime) Color.Black.copy(alpha = 0.52f) else androidx.compose.ui.graphics.lerp(Color.Black, npDay.line, 0.45f).copy(alpha = 0.42f)
     val pill = Modifier.clip(RoundedCornerShape(50)).background(pillBg).padding(horizontal = 12.dp, vertical = 2.dp)
     Row(
         Modifier
@@ -1504,15 +1505,7 @@ private fun TransportButton(
                 scaleY = s
             }
             .clip(CircleShape)
-            .background(
-                if (strong) MaterialTheme.colorScheme.primary.copy(alpha = 0.92f)
-                else Color(0xFF0E121A).copy(alpha = 0.62f)
-            )
-            .border(
-                if (strong) 1.2.dp else 0.8.dp,
-                Color.White.copy(alpha = if (strong) 0.42f else 0.24f),
-                CircleShape,
-            )
+            .background(Color.Black.copy(alpha = if (strong) 0.90f else 0.80f))
             .clickable(interactionSource = interaction, indication = null) {
                 if (nudge != 0.dp) kicked = true
                 onClick()
@@ -1656,11 +1649,10 @@ private fun Controls(
                     },
                     label = "playPause",
                 ) { playing ->
-                    val playIconTint = if (MaterialTheme.colorScheme.primary.luminance() > 0.58f) Color(0xFF0B111C) else Color.White
                     Icon(
                         imageVector = if (playing) AppIcons.Pause else AppIcons.Play,
                         contentDescription = stringResource(if (playing) R.string.pause else R.string.play),
-                        tint = playIconTint,
+                        tint = Color.White,
                         // The play triangle is nudged right so it looks centred.
                         modifier = Modifier.size(playIcon).offset(x = if (playing) 0.dp else 2.dp),
                     )
@@ -1941,8 +1933,7 @@ private fun Extras(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(30.dp))
-            .background(Color.White.copy(alpha = 0.12f))
-            .border(0.6.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(30.dp))
+            .background(if (com.biasnil.audioforge.ui.theme.isDark(LocalAppContainer.current.store.settings.collectAsStateWithLifecycle().value.appearance)) Color.Black.copy(alpha = 0.50f) else androidx.compose.ui.graphics.lerp(Color(0xFF102438), dayBubblePalette().line, 0.45f).copy(alpha = 0.42f))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -2179,9 +2170,6 @@ private fun rememberGenre(track: Track): String? {
             runCatching { com.biasnil.audioforge.data.readTags(context, track).genre }.getOrDefault("")
         }
         tagged = read
-        if (read.isBlank() && !track.isRadio && detected[track.uri] == null) {
-            container.genreAnalyzer.start(listOf(track))
-        }
     }
     return tagged?.ifBlank {
         detected[track.uri]?.let { container.genres.genreFor(track) }
