@@ -23,6 +23,7 @@ internal fun Modifier.crystalReflection(
     strength: Float = 0.55f,
 ): Modifier = drawWithContent {
     drawContent()
+    if (!AeroBubbles.glass3d.value) return@drawWithContent
     val amount = strength.coerceIn(0f, 1f)
     drawRoundRect(
         Brush.verticalGradient(listOf(Color(0xFFFFDFAE).copy(alpha = 0.18f * amount), Color.Transparent, Color(0xFF5E9BFF).copy(alpha = 0.16f * amount))),

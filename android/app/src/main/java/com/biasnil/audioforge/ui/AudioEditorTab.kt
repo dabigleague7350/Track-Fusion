@@ -306,7 +306,7 @@ internal fun AudioTab(track: Track, source: PcmSource, workDir: File) {
         }
 
         // The common tools.
-        Surface(color = glassColor(), modifier = Modifier.fillMaxWidth()) {
+        Surface(color = crystalFill(), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     ToolButton(
@@ -495,7 +495,7 @@ private fun EditorWaveform(
     Canvas(
         modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(glassColor())
+            .background(crystalFill())
             .onSizeChanged { width = it.width }
             .semantics {
                 contentDescription = description
@@ -651,7 +651,7 @@ private fun Overview(
     Canvas(
         modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(glassColor())
+            .background(crystalFill())
             .onSizeChanged { width = it.width }
             .semantics { contentDescription = overviewLabel }
             .pointerInput(total) {

@@ -238,7 +238,7 @@ private fun Summary(stats: ListeningStats, locale: Locale) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(glassColor())
+            .background(crystalFill())
             .padding(16.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -284,7 +284,7 @@ private fun TopList(title: String, items: List<RankedItem>, verb: String = "Open
     items.forEachIndexed { index, item ->
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                .clip(RoundedCornerShape(18.dp)).background(glassColor())
+                .clip(RoundedCornerShape(18.dp)).background(crystalFill())
                 .clickable { open = if (open == index) -1 else index }
                 .padding(12.dp),
         ) {

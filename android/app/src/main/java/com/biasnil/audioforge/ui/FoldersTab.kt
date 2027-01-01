@@ -59,7 +59,9 @@ fun FoldersTab(onRequestAudioPermission: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 10.dp)
+                .crystalCard(RoundedCornerShape(18.dp))
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -101,7 +103,7 @@ fun FoldersTab(onRequestAudioPermission: () -> Unit) {
         }
         settings.folders.forEach { folder ->
             ListItem(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)).crystalReflection(18.dp, 0.50f),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp).crystalCard(RoundedCornerShape(18.dp)),
                 colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                 headlineContent = {
                     Text(folderLabel(folder), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -175,7 +177,7 @@ private fun PhoneLibraryFolders() {
         val bookItself = folder.key in settings.audiobookFolders
         val bookByParent = !bookItself && settings.audiobookFolders.any { isInFolder(folder.key, it) }
         ListItem(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)).crystalReflection(18.dp, 0.50f),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp).crystalCard(RoundedCornerShape(18.dp)),
             colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
             leadingContent = { Icon(AppIcons.Folder, contentDescription = null, modifier = Modifier.size(40.dp)) },
             headlineContent = { Text(folder.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },

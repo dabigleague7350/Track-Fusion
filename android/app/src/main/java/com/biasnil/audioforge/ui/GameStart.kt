@@ -226,10 +226,7 @@ fun GameStartScreen(
                     Text(previewAnalysis, color = lerp(accent, white, 0.55f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 }
                 Column(card, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.game_test_song_info), color = soft, fontSize = 12.sp)
-                        Text(gameName, color = lerp(accent, white, 0.55f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
+                    Text(gameName, color = lerp(accent, white, 0.55f), fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         GameStat(stringResource(R.string.game_best_score), if (settings.beatBestScore > 0) "%,d".format(settings.beatBestScore) else "–", white, soft)
                         GameStat(stringResource(R.string.game_best_combo), if (settings.beatBestCombo > 0) "${settings.beatBestCombo}x" else "–", white, soft)

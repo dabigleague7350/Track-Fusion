@@ -18,13 +18,13 @@ import androidx.compose.ui.unit.dp
  */
 internal object MotionTokens {
     // Short, responsive feedback.
-    const val microMs = 140
+    const val microMs = 180
     const val feedbackMs = 200
-    const val contentMs = 260
+    const val contentMs = 320
 
     // Larger transitions.
     const val pageMs = 280
-    const val stageMs = 320
+    const val stageMs = 400
     const val sheetExitMs = 240
     const val ambientMs = 420
     const val ambientLongMs = 900

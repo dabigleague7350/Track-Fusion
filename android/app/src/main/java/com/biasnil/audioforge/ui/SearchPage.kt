@@ -154,15 +154,7 @@ fun SearchPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
 }
 
 @Composable
-private fun SearchHeader(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
-    )
-}
+private fun SearchHeader(text: String) = SectionHeader(text)
 
 @Composable
 private fun SearchGroupRow(title: String, count: Int, onClick: () -> Unit) {

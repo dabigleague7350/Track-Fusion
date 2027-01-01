@@ -206,6 +206,8 @@ fun AudioForgeApp(container: AppContainer) {
             AeroBubbles.rareEnabled = prefs.rareGirlEnabled
             AeroBubbles.bubbleLook = prefs.bubbleLook
             BackdropTouch.theme = when {
+                prefs.extraLook == 9 && prefs.frutigerAero && !prefs.ecoLook && !prefs.aquaLook -> 0
+                prefs.extraLook == 8 && prefs.frutigerAero && !prefs.ecoLook && !prefs.aquaLook -> 1 // Koi Pond: water touch
                 prefs.extraLook > 0 && prefs.frutigerAero && !prefs.ecoLook && !prefs.aquaLook -> 2 + prefs.extraLook // 3 Aurora, 4 Metro, 5 Dark Aero, 6 Technozen
                 prefs.ecoLook -> 2
                 prefs.aquaLook -> 1
@@ -804,6 +806,8 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
             settings.frutigerAero && settings.extraLook == 4 -> TechnozenBackground(light = light, veil = veil, tint = tint)
             settings.frutigerAero && settings.extraLook == 6 -> CosmosBackground(light = light, veil = veil, tint = tint)
             settings.frutigerAero && settings.extraLook == 7 -> SynthwaveBackground(light = light, veil = veil, tint = tint)
+            settings.frutigerAero && settings.extraLook == 8 -> KoiPondBackground(light = light, tint = tint)
+            settings.frutigerAero && settings.extraLook == 9 -> LanternNightBackground(light = light, tint = tint)
             settings.frutigerAero -> FrutigerAeroBackground(light = light, veil = veil, tint = tint)
             settings.colourfulBackground -> CoverBackdrop(playback.current, Modifier.fillMaxSize())
             ownColour -> ColourBackdrop(accent, light)
@@ -819,6 +823,8 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
             !settings.frutigerAero -> 7
             settings.extraLook == 6 -> 1 // Cosmos borrows Aurora's violet glass (skin 6 is Aqua's)
             settings.extraLook == 7 -> 3 // Synthwave borrows Dark Aero's glass
+            settings.extraLook == 8 -> 6 // Koi Pond borrows Aqua's glass
+            settings.extraLook == 9 -> 1 // Lanterns borrow Aurora's glass
             settings.extraLook > 0 -> settings.extraLook
             else -> 0
         }
@@ -826,7 +832,7 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
         // Only the detailed Aurora and Dark Aero scenes draw their own bubble field.
         // The other special scenes share the lightweight seven-bubble layer here.
         val sceneHasBubbles = settings.ecoLook || settings.aquaLook ||
-            (settings.frutigerAero && (settings.extraLook == 0 || settings.extraLook == 1 || settings.extraLook == 3 || settings.extraLook == 4))
+            (settings.frutigerAero && (settings.extraLook == 0 || settings.extraLook == 1 || settings.extraLook == 3 || settings.extraLook == 4 || settings.extraLook == 8 || settings.extraLook == 9))
         if (!sceneHasBubbles && !BackdropPolicy.albumPage && !BackdropPolicy.nowPlayingPage && !BackdropPolicy.minigamePage) {
             BubbleField(Modifier.fillMaxSize())
         }
@@ -834,9 +840,8 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
             when {
                 !settings.frutigerAero -> ThemeObjectKind.NONE
                 // Aurora, Metro, Dark Aero and Technozen already carry their own living scenery.
-                settings.extraLook in 1..4 && !settings.ecoLook && !settings.aquaLook -> ThemeObjectKind.NONE
+                (settings.extraLook in 1..4 || settings.extraLook == 7 || settings.extraLook == 8 || settings.extraLook == 9) && !settings.ecoLook && !settings.aquaLook -> ThemeObjectKind.NONE
                 settings.extraLook == 6 && !settings.ecoLook && !settings.aquaLook -> ThemeObjectKind.AURORA
-                settings.extraLook == 7 && !settings.ecoLook && !settings.aquaLook -> ThemeObjectKind.DARK_AERO
                 settings.ecoLook -> ThemeObjectKind.ECO
                 settings.aquaLook -> ThemeObjectKind.AQUA
                 else -> ThemeObjectKind.AERO

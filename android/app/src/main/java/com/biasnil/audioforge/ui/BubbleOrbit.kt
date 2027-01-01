@@ -79,9 +79,7 @@ private fun wrapAngle(a: Float): Float {
 private fun angleGap(a: Float, b: Float): Float = abs(wrapAngle(a - b))
 
 /** How wide the catching shell is (half of it, in radians): wide on Easy, narrow on Hard. */
-private fun shellHalf(level: Int): Float = when (level.coerceIn(0, 3)) { 0 -> 0.88f; 1 -> 0.66f; 3 -> 0.42f; else -> 0.52f }
-
-private fun orbitSweepGapMs(level: Int): Long = when (level) { 0 -> 240L; 1 -> 285L; 2 -> 335L; else -> 390L }
+private fun shellHalf(level: Int): Float = when (level.coerceIn(0, 3)) { 0 -> 0.80f; 1 -> 0.64f; 2 -> 0.52f; else -> 0.44f }
 
 /** The planned shots of one song: when each bubble reaches the ring, and at which angle of the ring. */
 private class OrbitPlan(
@@ -103,50 +101,66 @@ private const val NOVA_MS = 7000L
  * two notes. Notes in a fast passage form a sweep: small bubbles on neighbouring angles, tighter on Hard.
  */
 private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, density: Int, seed: Int, noHolds: Boolean): OrbitPlan {
+    // The original movement and pacing, with holds, bombs, spirals and golden bubbles on top.
     val level = difficulty.coerceIn(0, 3)
-    val song = NoteMap.pickForFlow(notes, focus, density)
-    val picked = GameBalance.chart(song, level, noHolds = noHolds)
-    val sweepGapMs = orbitSweepGapMs(level)
-    val maxJump = when (level) { 0 -> 0.95f; 1 -> 1.65f; 2 -> 2.45f; else -> 3.05f }
-    val sweepStep = when (level) { 0 -> 0.32f; 1 -> 0.4f; 2 -> 0.48f; else -> 0.56f }
-    val thumbRate = when (level) { 0 -> 2.1f; 1 -> 2.7f; 2 -> 3.3f; else -> 3.8f }
+    val picked = GameBalance.chart(NoteMap.pickForFlow(notes, focus, density), level, noHolds = noHolds)
+    val minGap = when (level) { 0 -> 300L; 1 -> 220L; 2 -> 160L; else -> 120L }
+    val maxJump = when (level) { 0 -> 1.2f; 1 -> 2.0f; 2 -> 2.9f; else -> 3.4f }
+    val stride = when (level) { 0 -> 6; 1 -> 4; 2 -> 3; else -> 2 }
     val rng = Random(seed)
     val times = ArrayList<Long>()
-    val angles = ArrayList<Float>()
     val strengths = ArrayList<Float>()
-    val holds = ArrayList<Int>()
-    var lastEnd = -10_000L
-    var angle = -PI_F / 2f
-    var dir = 1f
+    val lengths = ArrayList<Int>()
+    var last = -10_000L
+    var freeAt = -10_000L
     for (i in picked.timesMs.indices) {
         val tm = picked.timesMs[i]
-        // Room to move is counted from the end of the last hold, so the note after a hold stays reachable.
-        val gapMs = if (times.isEmpty()) 1500L else (tm - lastEnd).coerceAtLeast(40L)
-        val gapSec = gapMs / 1000f
-        if (gapMs < sweepGapMs && times.isNotEmpty()) {
-            angle = wrapAngle(angle + sweepStep * dir) // a sweep along the ring
-        } else {
-            if (rng.nextFloat() < 0.52f) dir = -dir
-            val reach = min(maxJump, thumbRate * gapSec + 0.32f) // what a thumb can sweep in this time
-            angle = wrapAngle(angle + dir * reach * (0.50f + 0.50f * rng.nextFloat()))
-        }
+        if (tm - last < minGap || tm - freeAt < 100L) continue
+        val length = picked.hold(i).let { if (it in 1..479) 520 else it } // too short to feel like a hold
         times += tm
-        angles += if (GameOptions.mirrorLanes) wrapAngle(PI_F - angle) else angle
         strengths += picked.strength[i]
-        holds += picked.hold(i)
-        lastEnd = tm + picked.hold(i)
-        if (times.size >= 2400) break
+        lengths += length
+        last = tm
+        freeAt = tm + length
+        if (times.size >= 900) break
     }
     val n = times.size
+    val holds = lengths.toIntArray()
+    // Harder levels add more holds, only where one can finish before the next bubble.
+    var since = stride
+    if (!noHolds) for (k in 0 until n - 1) {
+        since++
+        val gap = times[k + 1] - times[k]
+        if (holds[k] > 0) {
+            if (since < 2) holds[k] = 0 else since = 0 // never two holds in a row
+        } else if (since >= stride && gap >= 620L) {
+            holds[k] = min(gap - 200L, 1_050L).toInt()
+            since = 0
+        }
+    }
     val speed = BooleanArray(n) { k ->
         val before = if (k > 0) times[k] - times[k - 1] else Long.MAX_VALUE
         val after = if (k + 1 < n) times[k + 1] - times[k] else Long.MAX_VALUE
-        before < sweepGapMs || after < sweepGapMs
+        holds[k] == 0 && (before < 300L || after < 300L)
     }
-    // Extras: some bubbles spiral in, and bombs go into gaps right where the shell just was (catch, then get out).
-    val swirlChance = when (level) { 0 -> 0.0f; 1 -> 0.16f; 2 -> 0.32f; else -> 0.46f }
-    val bombAfter = GameBalance.hazardsAfter(times.toLongArray(), holds.toIntArray(), level, rng)
-    val goldFrom = GameBalance.goldFrom(song.strength, strengths.toFloatArray())
+    val aims = FloatArray(n)
+    var angle = -PI_F / 2f
+    var dir = 1f
+    for (k in 0 until n) {
+        val held = if (k > 0) holds[k - 1] else 0
+        // Time to move counts from the end of a hold.
+        val free = if (k == 0) 1500L else times[k] - times[k - 1] - held
+        if (k > 0 && held == 0 && free < 300L) {
+            angle = wrapAngle(angle + 0.46f * dir) // a sweep along the ring
+        } else {
+            if (rng.nextFloat() < 0.55f) dir = -dir
+            val reach = min(maxJump, 3.0f * (free / 1000f) + 0.4f) // what a thumb can sweep in this time
+            angle = wrapAngle(angle + dir * reach * (0.55f + 0.45f * rng.nextFloat()))
+        }
+        aims[k] = if (GameOptions.mirrorLanes) wrapAngle(PI_F - angle) else angle
+    }
+    val swirlChance = when (level) { 0 -> 0f; 1 -> 0.16f; 2 -> 0.32f; else -> 0.46f }
+    val bombAfter = GameBalance.hazardsAfter(times.toLongArray(), holds, level, rng)
     val outTimes = ArrayList<Long>()
     val outAngles = ArrayList<Float>()
     val outSpeed = ArrayList<Boolean>()
@@ -158,12 +172,11 @@ private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, de
         outTimes += t; outAngles += a; outSpeed += fast; outGold += gold; outBomb += bomb; outSwirl += swirl; outHolds += holdMs
     }
     for (k in 0 until n) {
-        val holdLen = holds[k]
-        val gold = strengths[k] >= goldFrom
-        val swirl = if (holdLen > 0) 0f else if (gold || rng.nextFloat() < swirlChance) (if (rng.nextBoolean()) 1.3f else -1.3f) else 0f
-        add(times[k], angles[k], speed[k] && holdLen == 0, gold, false, swirl, holdLen)
-        if (!GameOptions.noBombs && bombAfter[k]) {
-            add((times[k] + holdLen + times[k + 1]) / 2L, angles[k], false, false, true, 0f, 0)
+        val gold = strengths[k] >= 0.92f
+        val swirl = if (holds[k] == 0 && (gold || rng.nextFloat() < swirlChance)) (if (rng.nextBoolean()) 1.3f else -1.3f) else 0f
+        add(times[k], aims[k], speed[k], gold, false, swirl, holds[k])
+        if (!GameOptions.noBombs && k + 1 < n && bombAfter[k]) {
+            add((times[k] + holds[k] + times[k + 1]) / 2L, aims[k], false, false, true, 0f, 0)
         }
     }
     return OrbitPlan(

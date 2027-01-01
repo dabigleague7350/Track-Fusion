@@ -68,7 +68,7 @@ internal object GameOptions {
         stringResource(R.string.game_density_every),
     )
 
-    // Combo-based score multiplier ceilings by difficulty: Easy 3x, Normal 5x, Hard 7x, Extreme 10x.
+    // Combo ceilings: Easy 3x, Normal 5x, Hard 7x, Extreme 10x.
     private val comboCaps = intArrayOf(50, 100, 150, 225)
     fun comboBonus(combo: Int, difficulty: Int): Int =
         minOf(combo.coerceAtLeast(0), comboCaps[difficulty.coerceIn(0, 3)]) / 25

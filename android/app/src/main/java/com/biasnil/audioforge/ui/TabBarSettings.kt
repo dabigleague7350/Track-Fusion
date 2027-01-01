@@ -115,13 +115,8 @@ fun TabBarSettings(modifier: Modifier = Modifier) {
                     modifier = rowModifier
                         .fillMaxWidth()
                         .heightIn(min = 58.dp)
-                        .clip(cardShape)
-                        .background(
-                            if (dragging) accent.copy(alpha = 0.24f)
-                            else if (!inBar && tab.hideable && !visible) cardBg.copy(alpha = 0.34f)
-                            else cardBg
-                        )
-                        .border(1.dp, if (dragging) accent.copy(alpha = 0.65f) else cardBorder, cardShape)
+                        .crystalCard(cardShape)
+                        .background(if (dragging) accent.copy(alpha = 0.24f) else Color.Transparent)
                         .padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

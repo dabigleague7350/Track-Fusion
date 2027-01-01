@@ -283,8 +283,8 @@ fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifi
         trailingIcon = clearButton,
         shape = RoundedCornerShape(14.dp),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = glassColor(0.16f),
-            unfocusedContainerColor = glassColor(0.12f),
+            focusedContainerColor = crystalFill(),
+            unfocusedContainerColor = crystalFill(),
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
         ),

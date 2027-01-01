@@ -218,6 +218,8 @@ private enum class LookTile(val label: String, val look: Int, val extra: Int) {
     Technozen("Technozen", 1, 4),
     Cosmos("Cosmos", 1, 6),
     Synthwave("Synthwave", 1, 7),
+    KoiPond("Koi Pond", 1, 8),
+    LanternNight("Lanterns", 1, 9),
 }
 
 /** Every look at once, each with a small picture of its scenery. Nothing scrolls out of sight. */
@@ -318,6 +320,18 @@ private fun DrawScope.drawLook(tile: LookTile) {
             drawCircle(Color(0xFFFFE867), w * 0.12f, Offset(w * 0.74f, h * 0.26f))
             drawCircle(Color(0xFF55A82C), w * 0.72f, Offset(w * 0.18f, h * 1.34f))
             drawCircle(Color(0xFF8DD145), w * 0.62f, Offset(w * 0.96f, h * 1.34f))
+        }
+        LookTile.KoiPond -> {
+            sky(0xFF0A4A56, 0xFF02101A)
+            drawCircle(Color(0xFF3E9B57), w * 0.17f, Offset(w * 0.76f, h * 0.74f))
+            drawOval(Color(0xFFFF7A2F), Offset(w * 0.18f, h * 0.28f), Size(w * 0.50f, h * 0.18f))
+            drawOval(Color(0xFFFFF4E8), Offset(w * 0.30f, h * 0.56f), Size(w * 0.38f, h * 0.14f))
+        }
+        LookTile.LanternNight -> {
+            sky(0xFF141038, 0xFF7A2A52)
+            drawCircle(Color(0xFFFFF1C9), w * 0.11f, Offset(w * 0.76f, h * 0.22f))
+            drawOval(Color(0xFFFFA23A), Offset(w * 0.22f, h * 0.30f), Size(w * 0.24f, h * 0.30f))
+            drawOval(Color(0xFFFFC96B), Offset(w * 0.56f, h * 0.56f), Size(w * 0.15f, h * 0.19f))
         }
         LookTile.Aurora -> {
             sky(0xFF081029, 0xFF1A2E4D)

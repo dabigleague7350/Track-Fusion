@@ -19,23 +19,23 @@ internal data class RunRules(
  */
 internal object GameBalance {
     /** Share of the song's notes (as Note density left them) that a level plays: about 1.3x more per step. */
-    private val NOTE_SHARE = floatArrayOf(0.48f, 0.62f, 0.80f, 1f)
+    private val NOTE_SHARE = floatArrayOf(1f, 1f, 1f, 1f)
     /** Never two notes closer than this, in ms of the song. */
-    private val MIN_GAP_MS = longArrayOf(360L, 250L, 170L, 100L)
+    private val MIN_GAP_MS = longArrayOf(0L, 0L, 0L, 0L)
     /** Orbit: how long a bubble takes to arrive, compared with Normal. */
-    private val TRAVEL = floatArrayOf(1.12f, 1f, 0.92f, 0.85f)
+    private val TRAVEL = floatArrayOf(1f, 1f, 1f, 1f)
     /** Orbit bombs per note. */
     private val HAZARD_SHARE = floatArrayOf(0f, 0.04f, 0.07f, 0.10f)
     /** The room between two notes that a bomb goes into, and the tightest used when a chart has too little. */
     private val HAZARD_GAP_MS = longArrayOf(Long.MAX_VALUE, 650L, 520L, 340L)
     private val HAZARD_TIGHT_MS = longArrayOf(Long.MAX_VALUE, 500L, 340L, 340L)
     /** Tiles Bubbles: two-lane chords per note, and the room a chord needs before it. */
-    private val CHORD_SHARE = floatArrayOf(0f, 0.04f, 0.09f, 0.15f)
+    private val CHORD_SHARE = floatArrayOf(0f, 0f, 0f, 0f)
     private const val CHORD_GAP_MS = 300L
     /** Tiles Bubbles hit windows, ms either side of the pad: 300, 100 and 50 (past the last one is a miss). */
-    private val TILE_PERFECT_MS = longArrayOf(130L, 105L, 85L, 65L)
-    private val TILE_GOOD_MS = longArrayOf(220L, 180L, 145L, 115L)
-    private val TILE_OK_MS = longArrayOf(300L, 250L, 200L, 160L)
+    private val TILE_PERFECT_MS = longArrayOf(75L, 75L, 75L, 75L)
+    private val TILE_GOOD_MS = longArrayOf(140L, 140L, 140L, 140L)
+    private val TILE_OK_MS = longArrayOf(210L, 210L, 210L, 210L)
 
     /** Orbit: a note this strong is golden. */
     private const val GOLD_STRENGTH = 0.90f
@@ -63,40 +63,6 @@ internal object GameBalance {
         val bands = if (addStarter) IntArray(times.size) { i -> if (i == 0) 2 else kept.band(i - 1) } else kept.band
         if (noHolds) return NoteMap.Picked(times, strengths, IntArray(times.size), bands)
 
-        // Keep dense analyser output playable: even when every other detected event has a long tail,
-        // no more than one third of the chart should become a hold. Retain a time-even sample so the
-        // surviving holds still span the whole song rather than clustering in its loudest section.
-        val maxHolds = times.size * (when (level) { 0, 1 -> 33; 2 -> 40; else -> 48 }) / 100
-        val detected = holds.indices.filter { holds[it] > 0 }
-        if (detected.size > maxHolds) {
-            val keep = if (maxHolds <= 0) emptySet() else (0 until maxHolds)
-                .map { slot -> detected[(slot * detected.size) / maxHolds] }
-                .toSet()
-            for (i in holds.indices) if (holds[i] > 0 && i !in keep) holds[i] = 0
-        }
-        // Boost retained short holds to a satisfying playable length.
-        for (i in holds.indices) {
-            if (holds[i] in 1..479) holds[i] = 520
-        }
-        // A reliable hold cadence: about one every 6 / 4 / 3 / 2 notes, without crowding taps.
-        // Long holds stop before the next note, and neither side of an existing hold is extended.
-        val stride = when (level) { 0 -> 6; 1 -> 4; 2 -> 3; else -> 2 }
-        val minGap = if (level >= 2) 500L else 620L
-        var holdCount = holds.count { it > 0 }
-        var sinceLast = stride
-        for (i in 1 until times.size - 1) {
-            if (holds[i] > 0) {
-                sinceLast = 0
-                continue
-            }
-            sinceLast++
-            val gap = times[i + 1] - times[i]
-            if (holdCount < maxHolds && sinceLast >= stride && gap >= minGap && holds[i - 1] == 0 && holds[i + 1] == 0) {
-                holds[i] = minOf(gap - 150L, 1_050L).toInt().coerceAtLeast(360)
-                holdCount++
-                sinceLast = 0
-            }
-        }
         return NoteMap.Picked(times, strengths, holds, bands)
     }
 

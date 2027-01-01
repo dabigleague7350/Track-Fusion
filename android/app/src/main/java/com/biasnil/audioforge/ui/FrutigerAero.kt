@@ -594,6 +594,16 @@ internal fun DrawScope.drawGlassBubble(c: Offset, r: Float, seconds: Float, phas
     val rim = lerp(baseRim, dayPal.rim, dayPal.blend)
     val line = lerp(baseLine, dayPal.line, dayPal.blend)
     scale(1f + wobble, 1f - wobble, pivot = c) {
+        // 3D glass is a graphics option. Off: flat paint, with no gradients built per frame.
+        if (!AeroBubbles.glass3d.value) {
+            drawCircle(tint, r, c, alpha = 0.12f)
+            drawCircle(rim, r, c, alpha = 0.65f, style = Stroke(r * 0.05f))
+            val box = Size(r * 1.5f, r * 1.5f)
+            val at = Offset(c.x - r * 0.75f, c.y - r * 0.75f)
+            drawArc(Color.White, 190f, 70f, false, at, box, alpha = 0.85f, style = Stroke(r * 0.11f, cap = StrokeCap.Round))
+            drawArc(line, 15f, 85f, false, at, box, alpha = 0.28f, style = Stroke(r * 0.07f, cap = StrokeCap.Round))
+            return@scale
+        }
         // The body: almost clear, a little more cloudy towards the rim (the glass is thicker where you look along it).
         drawCircle(
             Brush.radialGradient(
@@ -865,6 +875,7 @@ private fun DrawScope.drawFanfare(c: Offset, p: Float) {
  * The drawing fills in the positions every frame; [tap] reads them.
  */
 object AeroBubbles {
+    val glass3d = androidx.compose.runtime.mutableStateOf(false)
     const val COUNT = 7
     const val POP_MS = 460L
     const val GONE_MS = 4500L

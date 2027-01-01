@@ -265,26 +265,33 @@ fun AuroraBackground(
         )
         // Auroral curtains: upright rays hanging from a folding lower edge, mirrored in the lake.
         if (light) daySky(t)
-        val col = w / 56f
         val turn = t * 2f * PI.toFloat()
-        for (band in 0 until if (light) 0 else 3) {
-            for (n in 0..56) {
-                val u = n / 56f
-                val edge = h * (0.24f + band * 0.14f) + sin(u * 7f + band * 2.1f + turn * (band + 1)) * h * 0.035f + sin(u * 3f - band) * h * 0.04f
-                val ray = 0.5f + 0.5f * sin(u * 53f + band * 9f + sin(u * 17f + turn * 6f) * 2f)
-                val tall = h * (0.10f + 0.11f * ray)
-                val strength = (0.25f + 0.55f * ray) * sin(PI.toFloat() * (0.08f + u * 0.84f)) * (if (light) 0.55f else 1f)
-                translate(n * col - col, edge - tall) {
-                    scale(1f, tall, pivot = Offset.Zero) { drawRect(curtain, size = Size(col * 1.7f, 1f), alpha = strength) }
-                }
-                translate(n * col - col, h * 0.80f + (h * 0.80f - edge) * 0.15f + tall * 0.4f) {
-                    scale(1f, -tall * 0.4f, pivot = Offset.Zero) { drawRect(curtain, size = Size(col * 1.7f, 1f), alpha = strength * 0.25f) }
-                }
+        // silky ribbons of light with fine rays rising from each bright hem
+        for (band in 0 until 3) {
+            fun edge(u: Float) = h * (0.24f + band * 0.14f) + sin(u * 7f + band * 2.1f + turn * (band + 1)) * h * 0.035f + sin(u * 3f - band) * h * 0.04f
+            val hue = listOf(Color(0xFF3DFFB0), Color(0xFF46C8FF), Color(0xFFB46CFF))[band]
+            val a = if (light) 0.5f else 1f
+            path.reset()
+            for (n in 0..48) if (n == 0) path.moveTo(0f, edge(0f)) else path.lineTo(w * n / 48f, edge(n / 48f))
+            for (n in 48 downTo 0) path.lineTo(w * n / 48f, edge(n / 48f) - h * (0.15f + 0.06f * sin(n / 48f * 11f + band + turn * 2f)))
+            path.close()
+            val mid = h * (0.24f + band * 0.14f)
+            drawPath(path, Brush.verticalGradient(listOf(Color.Transparent, hue.copy(alpha = 0.22f * a), hue.copy(alpha = 0.55f * a), Color.Transparent), startY = mid - h * 0.2f, endY = mid + h * 0.08f))
+            for (n in 0..110) {
+                val u = n / 110f
+                val ray = 0.5f + 0.5f * sin(u * 61f + band * 9f + sin(u * 19f + turn * 4f) * 2f)
+                val tall = h * (0.08f + 0.13f * ray)
+                translate(u * w, edge(u) - tall) { scale(1f, tall, pivot = Offset.Zero) { drawRect(curtain, size = Size(2.dp.toPx(), 1f), alpha = 0.55f * ray * a) } }
             }
         }
         if (!light) stars.forEach { s ->
             val tw = 0.5f + 0.5f * wave(t, s.cycles.toFloat() * 3f, s.phase)
             drawCircle(Color.White.copy(alpha = 0.20f + 0.65f * tw), radius = s.size.dp.toPx() * 0.55f, center = Offset(s.x * w, s.y * h))
+        }
+        if (!light) {
+            val moon = Offset(w * 0.80f, h * 0.11f)
+            drawCircle(Brush.radialGradient(listOf(Color(0x77DDEBFF), Color.Transparent), center = moon, radius = w * 0.22f), radius = w * 0.22f, center = moon)
+            drawCircle(Color(0xFFF4F8FF), radius = w * 0.045f, center = moon)
         }
         // Shooting stars: four a minute, each a short bright streak that fades.
         for (k in 0 until 4) {
@@ -300,36 +307,28 @@ fun AuroraBackground(
                 )
             }
         }
-        // Glints on the lake.
+        // the lake: coloured reflections under the ribbons and a moonlit shimmer path
         val shore = h * 0.80f
-        for (i in 0 until 12) {
-            val gy = shore + h * (0.02f + 0.016f * i)
-            val gx = w * ((i * 0.37f) % 1f)
-            val len = w * (0.05f + 0.06f * ((i * 7) % 5) / 5f)
-            val a = 0.10f + 0.18f * (0.5f + 0.5f * wave(t, 3f, i * 0.13f))
-            drawLine(Color.White.copy(alpha = a), Offset(gx, gy), Offset(gx + len, gy), strokeWidth = 1.2.dp.toPx(), cap = StrokeCap.Round)
+        for (i in 0 until 14) {
+            val rx = w * (i + 0.5f) / 14f + wave(t, 2f, i * 0.17f) * w * 0.012f
+            val hue = listOf(Color(0xFF3DFFB0), Color(0xFF46C8FF), Color(0xFFB46CFF))[i % 3]
+            drawLine(hue.copy(alpha = 0.18f), Offset(rx, shore + h * 0.012f), Offset(rx, shore + h * (0.07f + 0.017f * ((i * 5) % 4))), w * 0.016f, StrokeCap.Round)
         }
-        // Calm mirrored aurora shimmer across the lake water (removed the floating bright white blob).
-        for (i in 0 until 3) {
-            val y = shore + h * (0.04f + i * 0.055f)
-            val rx = w * (0.28f + i * 0.10f) + wave(t, 1f, i * 0.33f) * w * 0.08f
-            val col = if (i == 0) Color(0xFF3DFFB0) else if (i == 1) Color(0xFF3AC8FF) else Color(0xFFA974FF)
-            drawOval(
-                Brush.radialGradient(listOf(col.copy(alpha = if (light) 0.18f else 0.22f), Color.Transparent), center = Offset(rx, y), radius = w * 0.34f),
-                topLeft = Offset(rx - w * 0.34f, y - h * 0.022f),
-                size = Size(w * 0.68f, h * 0.044f),
-            )
+        for (i in 0 until 16) {
+            val gy = shore + h * (0.012f + 0.0115f * i)
+            val half = w * (0.012f + 0.005f * i) * (0.6f + 0.4f * wave(t, 3f, i * 0.19f))
+            val gx = w * 0.80f + wave(t, 2f, i * 0.31f) * w * 0.02f
+            drawLine(Color.White.copy(alpha = 0.55f - 0.028f * i), Offset(gx - half, gy), Offset(gx + half, gy), 1.5.dp.toPx(), StrokeCap.Round)
         }
         if (light) aeroVisitors(t, true)
         auroraRare(t)
-        daylight(light)
-        drawRect(veil)
+        daylight(light, 0.45f)
         if (showBubbles) drawBubbleField(AERO_BUBBLES, tb, animated)
         if (showTouchEffects) {
             BackdropTouch.version
             drawBackdropTouchEffect()
         }
-        if (light) drawRect(Color.White.copy(alpha = 0.10f))
+        
     }
 }
 
@@ -479,59 +478,37 @@ fun MetroBackground(
         val t = clock.value
         val w = size.width
         val h = size.height
-        // Diagonal subtle Metro light sweep.
-        val sweepX = (-0.5f + ((t * 1f) % 1f) * 2.0f) * w
-        drawRect(
-            Brush.linearGradient(
-                listOf(Color.Transparent, Color.White.copy(alpha = if (light) 0.14f else 0.06f), Color.Transparent),
-                start = Offset(sweepX, 0f),
-                end = Offset(sweepX + w * 0.42f, h * 0.65f),
-            ),
-        )
-        // Clean sharp-edged translucent floating Metro live tiles.
-        tiles.forEachIndexed { idx, d ->
-            val driftX = wave(t, d.cycles.toFloat(), d.phase) * w * 0.012f
-            val driftY = wave(t, d.cycles.toFloat(), d.phase + 0.25f) * h * 0.010f
-            val tw = w * d.size
-            val th = tw * (if (idx % 3 == 0) 0.66f else 1.0f)
-            val tx = w * d.x + driftX
-            val ty = h * d.y + driftY
-            val tileColor = when (idx % 4) {
-                0 -> accent
-                1 -> if (light) Color.White else Color(0xFF1A2A4A)
-                2 -> accentAlt
-                else -> if (light) Color(0xFF39A0ED) else Color(0xFF143C6E)
-            }
-            val fillA = if (idx % 3 == 0) (if (light) 0.24f else 0.22f) else (if (light) 0.14f else 0.11f)
-            val corner = 4.dp.toPx()
-            drawRoundRect(
-                color = tileColor.copy(alpha = fillA),
-                topLeft = Offset(tx, ty),
-                size = Size(tw, th),
-                cornerRadius = CornerRadius(corner, corner),
-            )
-            // Crisp top specular accent edge.
-            drawLine(
-                color = lerp(tileColor, Color.White, 0.55f).copy(alpha = if (light) 0.55f else 0.38f),
-                start = Offset(tx + corner, ty),
-                end = Offset(tx + tw - corner, ty),
-                strokeWidth = 1.2.dp.toPx(),
-            )
-            drawRoundRect(
-                color = (if (light) Color(0xFF1A2A44) else Color.White).copy(alpha = if (light) 0.10f else 0.10f),
-                topLeft = Offset(tx, ty),
-                size = Size(tw, th),
-                cornerRadius = CornerRadius(corner, corner),
-                style = Stroke(1.dp.toPx()),
-            )
-            val glyph = (if (light) Color(0xFF1A2A44) else Color.White).copy(alpha = if (light) 0.22f else 0.26f)
+        // A Metro start screen: bold tiles on a strict grid, each flipping now and then.
+        val gap = 6.dp.toPx()
+        val unit = (w - gap * 5f) / 4f
+        val a = listOf(intArrayOf(0, 0, 2, 2), intArrayOf(2, 0, 1, 1), intArrayOf(3, 0, 1, 1), intArrayOf(2, 1, 2, 1))
+        val b = listOf(intArrayOf(0, 0, 1, 1), intArrayOf(1, 0, 1, 1), intArrayOf(2, 0, 2, 2), intArrayOf(0, 1, 2, 1))
+        val palette = listOf(accent, Color(0xFFE3008C), accentAlt, Color(0xFF00A6B4), Color(0xFFF7630C), Color(0xFF10893E), Color(0xFF3F51C9))
+        for (block in 0 until 5) (if (block % 2 == 0) a else b).forEachIndexed { slot, c ->
+            val idx = block * 4 + slot
+            val col = if (block % 4 >= 2) 4 - c[0] - c[2] else c[0]
+            val tx = gap + col * (unit + gap)
+            val ty = gap + (block * 2 + c[1]) * (unit + gap)
+            val tw = unit * c[2] + gap * (c[2] - 1)
+            val th = unit * c[3] + gap * (c[3] - 1)
+            val x = t * 6f + idx * 0.137f
+            val q = x - kotlin.math.floor(x)
+            val flip = if (q < 0.06f) abs(kotlin.math.cos(q / 0.06f * PI.toFloat())).coerceAtLeast(0.02f) else 1f
+            val kind = kotlin.math.floor(x + 0.97f).toInt().mod(6)
+            val base = palette[(idx * 3) % palette.size]
+            val hue = if (tint != null) lerp(base, tint, 0.35f) else base
             val cx = tx + tw * 0.5f
             val cy = ty + th * 0.5f
+            scale(1f, flip, pivot = Offset(cx, cy)) {
+            val end = lerp(hue, if (light) Color.White else Color.Black, 0.4f)
+            drawRect(Brush.linearGradient(listOf(hue, end), Offset(tx, ty), Offset(tx + tw, ty + th)), Offset(tx, ty), Size(tw, th), alpha = if (light) 0.48f else 0.62f)
+            drawRect(Color.White.copy(alpha = 0.16f), Offset(tx, ty), Size(tw, th), style = Stroke(1.dp.toPx()))
+            val glyph = Color.White.copy(alpha = if (light) 0.85f else 0.55f)
             val u = minOf(tw, th) * 0.18f
             val line = 2.dp.toPx()
-            when (idx % 4) {
+            when (kind) {
                 0 -> { for (bar in 0 until 5) {
-                    val level = u * (0.4f + 1.4f * abs(wave(t, 60f + bar * 13f, bar * 0.21f + d.phase)))
+                    val level = u * (0.4f + 1.4f * abs(wave(t, 60f + bar * 13f, bar * 0.21f + idx * 0.11f)))
                     drawRect(glyph, Offset(cx - u + bar * u * 0.45f, cy + u - level), Size(u * 0.28f, level))
                 } }
                 1 -> {
@@ -546,15 +523,33 @@ fun MetroBackground(
                     drawLine(glyph, Offset(cx + u * 1.05f, cy + u * 0.4f), Offset(cx + u * 1.05f, cy - u * 0.9f), line)
                     drawLine(glyph, Offset(cx - u * 0.1f, cy - u * 0.7f), Offset(cx + u * 1.05f, cy - u * 0.9f), line * 2f)
                 }
+                3 -> {
+                    val arrow = Path()
+                    arrow.moveTo(cx - u * 0.6f, cy - u); arrow.lineTo(cx + u, cy); arrow.lineTo(cx - u * 0.6f, cy + u); arrow.close()
+                    drawPath(arrow, glyph)
+                }
+                4 -> for (k in -4..4) {
+                    val tall = u * (0.25f + abs(sin(k * 1.7f + idx)) * 1.1f)
+                    drawLine(glyph, Offset(cx + k * u * 0.3f, cy - tall), Offset(cx + k * u * 0.3f, cy + tall), line, StrokeCap.Round)
+                }
                 else -> {
                     drawArc(glyph, 180f, 180f, false, Offset(cx - u, cy - u), Size(u * 2f, u * 2f), style = Stroke(line))
                     drawRoundRect(glyph, Offset(cx - u * 1.15f, cy - u * 0.1f), Size(u * 0.5f, u * 0.9f), CornerRadius(u * 0.2f, u * 0.2f))
                     drawRoundRect(glyph, Offset(cx + u * 0.65f, cy - u * 0.1f), Size(u * 0.5f, u * 0.9f), CornerRadius(u * 0.2f, u * 0.2f))
                 }
             }
+            }
         }
-        daylight(light)
-        drawRect(veil)
+        // Diagonal subtle Metro light sweep.
+        val sweepX = (-0.5f + ((t * 1f) % 1f) * 2.0f) * w
+        drawRect(
+            Brush.linearGradient(
+                listOf(Color.Transparent, Color.White.copy(alpha = if (light) 0.14f else 0.06f), Color.Transparent),
+                start = Offset(sweepX, 0f),
+                end = Offset(sweepX + w * 0.42f, h * 0.65f),
+            ),
+        )
+        daylight(light, 0.4f)
         if (showTouchEffects) {
             BackdropTouch.version
             drawBackdropTouchEffect()
@@ -845,6 +840,34 @@ fun TechnozenBackground(
         val tb = bubbleClock.value
         val w = size.width
         val h = size.height
+        // Techno: circuit traces with pulses of light running along them.
+        val glow = Color(0xFFC8FF5A)
+        fun between(from: Offset, to: Offset, f: Float) = from + (to - from) * f
+        for (i in 0 until 8) {
+            val way = if (i % 2 == 0) 1f else -1f
+            val y0 = h * (0.12f + i * 0.095f)
+            val a = Offset(if (way > 0) 0f else w, y0)
+            val b = Offset(a.x + way * w * (0.14f + 0.03f * (i % 3)), y0)
+            val c = Offset(b.x + way * w * 0.08f, y0 + w * 0.08f * (if (i % 4 < 2) 1f else -1f))
+            val d = Offset(c.x + way * w * 0.10f, c.y)
+            val wire = (if (light) Color(0xFF14663A) else glow).copy(alpha = 0.40f)
+            drawLine(wire, a, b, 1.5.dp.toPx()); drawLine(wire, b, c, 1.5.dp.toPx()); drawLine(wire, c, d, 1.5.dp.toPx())
+            drawCircle(wire, 4.dp.toPx(), d, style = Stroke(1.5.dp.toPx()))
+            val p = ((t * 8f + i * 0.37f) % 1f) * 3f
+            val at = if (p < 1f) between(a, b, p) else if (p < 2f) between(b, c, p - 1f) else between(c, d, p - 2f)
+            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.85f), Color.Transparent), center = at, radius = 12.dp.toPx()), 12.dp.toPx(), at)
+            drawCircle(Color.White, 2.5.dp.toPx(), at)
+        }
+        // Zen: a turning brush ring round the globe and ripples spreading over the floor.
+        for (k in 0 until 3) {
+            val r = w * (0.27f + 0.008f * k)
+            drawArc(Color.White.copy(alpha = (if (light) 0.75f else 0.40f) - 0.1f * k), t * 360f + k * 12f, 300f - k * 40f, false, Offset(w * 0.28f - r, h * 0.31f - r), Size(r * 2f, r * 2f), style = Stroke((9 - k * 3).dp.toPx(), cap = StrokeCap.Round))
+        }
+        for (k in 0 until 5) {
+            val p = (t * 6f + k * 0.2f) % 1f
+            val rw = w * 0.5f * p
+            drawOval(Color.White.copy(alpha = 0.6f * (1f - p)), Offset(w * 0.5f - rw, h * 0.92f - rw * 0.18f), Size(rw * 2f, rw * 0.36f), style = Stroke(1.5.dp.toPx()))
+        }
         // Bubbles rising in the round window.
         val pc = Offset(w * 0.86f, h * 0.22f)
         val pr = w * 0.30f
@@ -915,8 +938,7 @@ fun TechnozenBackground(
         }
         zenVisitors(t)
         zenRare(t)
-        daylight(light)
-        drawRect(veil)
+        daylight(light, 0.4f)
         if (showBubbles) drawBubbleField(AERO_BUBBLES, tb, animated)
         if (showTouchEffects) {
             BackdropTouch.version

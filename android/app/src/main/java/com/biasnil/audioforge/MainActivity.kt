@@ -59,12 +59,14 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val settings by container.store.settings.collectAsStateWithLifecycle()
+            androidx.compose.runtime.SideEffect { com.biasnil.audioforge.ui.AeroBubbles.glass3d.value = settings.glass3d }
             val darkTheme = isDark(settings.appearance)
 
             // The app's theme is independent of the phone's, so the system bar
             // icons (clock, battery...) have to be switched to match it.
-            LaunchedEffect(darkTheme) {
-                enableEdgeToEdge(statusBarStyle = barStyle(darkTheme), navigationBarStyle = barStyle(darkTheme))
+            val barsDark = darkTheme || com.biasnil.audioforge.ui.BackdropPolicy.nowPlayingPage
+            LaunchedEffect(barsDark) {
+                enableEdgeToEdge(statusBarStyle = barStyle(barsDark), navigationBarStyle = barStyle(barsDark))
             }
 
             // Home-screen shortcuts (long-press the icon) play as soon as there are songs to play.

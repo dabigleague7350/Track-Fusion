@@ -195,6 +195,8 @@ internal fun FirstRunSetupWizard(
         draft.frutigerAero && draft.extraLook == 4 -> Color(0xFF9DE639) // Technozen
         draft.frutigerAero && draft.extraLook == 6 -> Color(0xFFB07CFF) // Cosmos
         draft.frutigerAero && draft.extraLook == 7 -> Color(0xFFFF3D9A) // Synthwave
+        draft.frutigerAero && draft.extraLook == 8 -> Color(0xFFFF7A45) // Koi Pond
+        draft.frutigerAero && draft.extraLook == 9 -> Color(0xFFFFA23A) // Lanterns
         draft.frutigerAero -> Color(0xFF5FD9F0)                         // Aero
         else -> accent
     }

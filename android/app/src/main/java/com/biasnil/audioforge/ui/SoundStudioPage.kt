@@ -458,8 +458,8 @@ fun SoundStudioPage(
     )
 
     val cardShape = RoundedCornerShape(24.dp)
-    val glassBg = MaterialTheme.colorScheme.surface.copy(alpha = 0.80f)
-    val glassBorder = MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)
+    val glassBg = crystalFill()
+    val glassBorder = Color.White.copy(alpha = 0.55f)
 
     Box(Modifier.fillMaxSize()) {
         Column(

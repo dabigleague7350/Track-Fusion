@@ -85,29 +85,31 @@ fun PearlAeroBackground(modifier: Modifier = Modifier, veil: Color = Color.White
         val w = size.width
         val h = size.height
         fun mix(c: Color): Color = if (tint != null) lerp(c, tint, 0.20f) else c
-        drawRect(Brush.verticalGradient(listOf(mix(Color(0xFFCEE3FF)), Color(0xFFEEF4FF), mix(Color(0xFFE0D5FF)), mix(Color(0xFFB9D4F6)))))
+        drawRect(Brush.verticalGradient(listOf(mix(Color(0xFFB8DCFF)), Color(0xFFF3F0FF), mix(Color(0xFFFFD6EC)), mix(Color(0xFFBFB2FF)))))
         // Soft diffused glass light spheres in corners (no harsh white cutout circles).
         for ((k, drop) in listOf(Offset(w * 0.92f, h * 0.10f) to Color(0xFF1A84FF), Offset(w * 0.08f, h * 0.88f) to Color(0xFF8B4BFF)).withIndex()) {
             val r = w * 0.56f
             val c = drop.first + Offset(0f, wv(t, 1, k * 0.5f) * h * 0.015f)
             drawCircle(Brush.radialGradient(listOf(mix(drop.second).copy(alpha = 0.42f), mix(drop.second).copy(alpha = 0.12f), Color.Transparent), center = c, radius = r), radius = r, center = c)
         }
-        // Silk waves.
-        for (i in 0 until 16) {
-            val f = i / 15f - 0.5f
+        // iridescent silk ribbons, each with a bright hem
+        listOf(Color(0xFF29C5F6), Color(0xFF9B6BFF), Color(0xFFFF7EC0)).forEachIndexed { i, hue ->
+            fun edge(u: Float) = h * (0.36f + i * 0.17f - 0.05f * u) + h * 0.06f * wv(t, 1, u * 0.8f + i * 0.31f)
             path.reset()
-            for (s in 0..24) {
-                val u = s / 24f
-                val y = h * 0.54f + h * 0.05f * wv(t, 1, u) + f * h * 0.16f * wv(t, 1, u * 0.7f + 0.2f)
-                if (s == 0) path.moveTo(u * w, y) else path.lineTo(u * w, y)
-            }
-            drawPath(path, Color(0xFF66758F).copy(alpha = (0.16f - kotlin.math.abs(f) * 0.16f).coerceAtLeast(0f)), style = Stroke(1.dp.toPx()))
+            for (s in 0..24) if (s == 0) path.moveTo(0f, edge(0f)) else path.lineTo(w * s / 24f, edge(s / 24f))
+            drawPath(path, Color.White.copy(alpha = 0.9f), style = Stroke(1.6.dp.toPx()))
+            for (s in 24 downTo 0) path.lineTo(w * s / 24f, edge(s / 24f) + h * (0.06f + 0.03f * wv(t, 1, s / 24f + i * 0.2f)))
+            path.close()
+            drawPath(path, Brush.horizontalGradient(listOf(mix(hue).copy(alpha = 0.10f), mix(hue).copy(alpha = 0.38f), mix(hue).copy(alpha = 0.12f))))
         }
         // Glossy cubes, three faces each, gently rocking.
         for (k in 0 until 9) {
-            val s = (20 + (k * 17) % 30).dp.toPx()
+            val s = (18 + (k * 17) % 38).dp.toPx()
             val x = w * ((k * 0.39f + 0.10f) % 1f)
             val y = h * ((k * 0.27f + 0.14f) % 0.92f) + wv(t, 2, k * 0.13f) * s * 0.3f
+            val glow = mix(if (k % 2 == 0) Color(0xFF2B9CF0) else Color(0xFF8A54F0))
+            val low = Offset(x, y + s * 0.45f)
+            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.34f), Color.Transparent), center = low, radius = s * 1.9f), radius = s * 1.9f, center = low)
             rotate(k * 31f + wv(t, 1, k * 0.11f) * 18f, pivot = Offset(x, y)) {
                 fun face(a: Offset, b: Offset, c: Offset, d: Offset, top: Color, bottom: Color) {
                     path.reset()
@@ -128,9 +130,16 @@ fun PearlAeroBackground(modifier: Modifier = Modifier, veil: Color = Color.White
                 val mid = Offset(0f, 0f)
                 face(up, ur, mid, ul, Color.White, mix(Color(0xFFCEE3FF)))
                 face(ul, mid, down, ll, mix(Color(0xFF6B93D6)), mix(Color(0xFFB9D2F2)))
-                face(mid, ur, lr, down, mix(if (k % 2 == 0) Color(0xFF2B7CE0) else Color(0xFF6C54D9)), mix(if (k % 2 == 0) Color(0xFF6EC8FF) else Color(0xFFC6A6FF)))
+                face(mid, ur, lr, down, mix(if (k % 2 == 0) Color(0xFF1E63D6) else Color(0xFF7A3FE0)), mix(if (k % 2 == 0) Color(0xFF45D6FF) else Color(0xFFFF8FD0)))
             }
         }
-        drawRect(veil)
+        // twinkling four-point sparkles
+        for (k in 0 until 20) {
+            val p = Offset(w * ((k * 0.618f) % 1f), h * ((k * 0.377f + 0.05f) % 1f))
+            val tw = 0.5f + 0.5f * wv(t, 3, k * 0.21f)
+            val r = (3 + k % 4).dp.toPx() * tw
+            drawLine(Color.White.copy(alpha = tw), p - Offset(r, 0f), p + Offset(r, 0f), 1.4.dp.toPx())
+            drawLine(Color.White.copy(alpha = tw), p - Offset(0f, r), p + Offset(0f, r), 1.4.dp.toPx())
+        }
     }
 }

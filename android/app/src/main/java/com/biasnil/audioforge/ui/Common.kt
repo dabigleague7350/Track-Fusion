@@ -1,5 +1,6 @@
 package com.biasnil.audioforge.ui
 
+import androidx.compose.ui.graphics.luminance
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import android.graphics.Bitmap
@@ -332,7 +333,7 @@ fun TabHeader(
                 Icon(
                     icon ?: AppIcons.MusicNote,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = readableInk(),
                     modifier = Modifier.padding(end = 8.dp).size(24.dp),
                 )
                 Text(
@@ -383,21 +384,24 @@ fun TabHeader(
 /** A grey section title above a grouped card ("History", "Now Playing"...). */
 @Composable
 fun GroupedHeader(text: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = 32.dp, end = 20.dp, top = 20.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
+    Row(modifier.fillMaxWidth().padding(end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        SectionHeader(text, Modifier.weight(1f))
         action()
     }
+}
+
+/** The one clear-glass fill behind every option, so all option pages match. */
+@Composable
+fun crystalFill(): Color =
+    Color.White.copy(alpha = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.07f else 0.18f)
+
+/** Clear glass with a bright rim. */
+@Composable
+fun Modifier.crystalCard(shape: Shape = RoundedCornerShape(20.dp)): Modifier {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    return clip(shape)
+        .background(crystalFill())
+        .border(1.dp, Color.White.copy(alpha = if (dark) 0.28f else 0.65f), shape)
 }
 
 /**

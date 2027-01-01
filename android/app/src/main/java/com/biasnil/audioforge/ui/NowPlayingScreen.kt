@@ -215,7 +215,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
     val cover = settledCover.value.cover
     val themeColor = remember(cover) { cover?.themeColor() }
 
-    val npDark = com.biasnil.audioforge.ui.theme.isDark(settings.appearance)
+    val npDark = true
     AudioForgeTheme(darkTheme = npDark, style = settings.themeStyle, accent = themeColor) {
         // Read only where it's drawn (the seek bar, the lyrics), so the whole screen isn't
         // rebuilt four times a second.
@@ -289,9 +289,9 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         // only moved and faded (scaling it made it shimmer), and the two barely overlap, so no doubled words.
         val songChange: AnimatedContentTransitionScope<Track>.() -> ContentTransform = {
             val dir = slideDir.coerceIn(-1, 1)
-            (fadeIn(tween(MotionTokens.contentMs, delayMillis = 90, easing = MotionTokens.softLanding)) +
-                slideInHorizontally(tween(MotionTokens.stageMs, delayMillis = 60, easing = MotionTokens.softLanding)) { it * dir / 8 }) togetherWith
-                (fadeOut(tween(110, easing = MotionTokens.crispExit)) +
+            (fadeIn(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) +
+                slideInHorizontally(tween(MotionTokens.stageMs, easing = MotionTokens.softLanding)) { it * dir / 8 }) togetherWith
+                (fadeOut(tween(220, easing = MotionTokens.crispExit)) +
                     slideOutHorizontally(tween(MotionTokens.microMs, easing = MotionTokens.crispExit)) { -it * dir / 12 })
         }
 
@@ -370,14 +370,17 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     if (forward) playback.next() else playback.previous()
                     if (playback.state.value.current?.uri != leaving.track.uri) {
                         val outX = if (forward) -coverExit(width) else coverExit(width)
-                        coverSwipe.animateTo(outX, tween(320, easing = MotionTokens.crispExit))
+                        coverSwipe.animateTo(outX, tween(360, easing = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.7f, 1f)))
                         withTimeoutOrNull(900L) {
                             snapshotFlow { settledCover.value }.first { it.track.uri != leaving.track.uri }
                         }
                         swipeHold = null
                         coverSwipe.snapTo(if (forward) coverExit(width) else -coverExit(width))
                     }
-                    coverSwipe.animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 260f))
+                    coverSwipe.animateTo(
+                        0f, spring(dampingRatio = 0.9f, stiffness = 180f),
+                        initialVelocity = if (playback.state.value.current?.uri == leaving.track.uri) 0f else if (forward) -2400f else 2400f,
+                    )
                 } finally {
                     swipeHold = null
                     swiping = false
@@ -577,7 +580,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
             }
             val mirror = animateFloatAsState(
                 targetValue = if (backdropFrames.live && videoShowing && !lyricsMode && !showVisualizer) 0.85f else 0f,
-                animationSpec = tween(700),
+                animationSpec = tween(700, delayMillis = 360),
                 label = "mirror",
             )
             // Both fades are read only while drawing: read here, they rebuilt the whole screen on every frame.
@@ -593,7 +596,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     alpha = if (npDark) { if (liveColour != null) 0.26f else 0.14f }
                     else { if (liveColour != null) 0.10f else 0.055f },
                 ) ?: Color.Transparent,
-                animationSpec = tween(900),
+                animationSpec = tween(900, delayMillis = 360),
                 label = "tint",
             )
             // Top wash in the picture's colour, and a deeper one under the deck so the controls sit on a
@@ -880,7 +883,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                                                     if (playback.state.value.current?.uri != leaving.track.uri) {
                                                         // The old cover leaves the screen, the new one springs in from the other side.
                                                         val outX = if (forward) -coverExit(width) else coverExit(width)
-                                                        coverSwipe.animateTo(outX, tween(320, easing = MotionTokens.crispExit))
+                                                        coverSwipe.animateTo(outX, tween(360, easing = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.7f, 1f)))
                                                         // The next cover is normally ready by now; a slow one gets a moment.
                                                         withTimeoutOrNull(900L) {
                                                             snapshotFlow { settledCover.value }.first { it.track.uri != leaving.track.uri }
@@ -889,7 +892,10 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                                                         coverSwipe.snapTo(if (forward) coverExit(width) else -coverExit(width))
                                                     }
                                                     // Springs in. Still the same song (rewound, or the last one): the card just comes back.
-                                                    coverSwipe.animateTo(0f, spring(dampingRatio = 0.86f, stiffness = 260f))
+                                                    coverSwipe.animateTo(
+                        0f, spring(dampingRatio = 0.9f, stiffness = 180f),
+                        initialVelocity = if (playback.state.value.current?.uri == leaving.track.uri) 0f else if (forward) -2400f else 2400f,
+                    )
                                                 } finally {
                                                     swipeHold = null
                                                     swiping = false

@@ -590,43 +590,6 @@ private class RayGlRenderer(
                     alpha = max(alpha, (disc * 0.38 + moonGlow * 0.06) * uMoon);
                 }
 
-                // Camera ray intersects three animated glass spheres. Refraction, Fresnel and reflected sky
-                // create a lightweight ray-tracing-inspired effect without hardware RT or Vulkan RT extensions.
-                vec3 ro = vec3(0.0, 0.0, 0.0);
-                vec3 rd = normalize(vec3(p.x * 1.55, p.y * 1.55, 1.65));
-                vec3 n;
-                float nearest = 100.0;
-                float hitId = 0.0;
-                float t = sphereHit(ro, rd, vec3(-0.26 * aspect, 0.18, 2.45), 0.34, n);
-                if (t > 0.0 && t < nearest) { nearest = t; hitId = 1.0; }
-                t = sphereHit(ro, rd, vec3(0.28 * aspect, -0.18, 2.95), 0.28, n);
-                if (t > 0.0 && t < nearest) { nearest = t; hitId = 2.0; }
-                t = sphereHit(ro, rd, vec3(0.04 * aspect, 0.30, 3.65), 0.23, n);
-                if (t > 0.0 && t < nearest) { nearest = t; hitId = 3.0; }
-                if (hitId > 0.0) {
-                    vec3 center = hitId < 1.5 ? vec3(-0.26 * aspect, 0.18, 2.45) :
-                                  (hitId < 2.5 ? vec3(0.28 * aspect, -0.18, 2.95) : vec3(0.04 * aspect, 0.30, 3.65));
-                    float radius = hitId < 1.5 ? 0.34 : (hitId < 2.5 ? 0.28 : 0.23);
-                    vec3 hit = ro + rd * nearest;
-                    n = normalize(hit - center);
-                    float ndv = clamp(dot(n, -rd), 0.0, 1.0);
-                    vec3 sunDir = normalize(vec3(sunP.x * 1.5, max(sunP.y + 0.12, 0.08), 1.0));
-                    float fresnel = pow(1.0 - ndv, 3.1);
-                    vec3 reflected = envSky(reflect(rd, n), sunDir);
-                    vec3 refracted = envSky(refract(rd, n, 0.69), sunDir);
-                    float caustic = pow(max(dot(reflect(rd, n), sunDir), 0.0), 36.0);
-                    float rim = pow(1.0 - ndv, 2.0) * (0.42 + 0.58 * max(dot(n, sunDir), 0.0));
-                    vec3 glass = mix(refracted, reflected, 0.28 + 0.58 * fresnel);
-                    glass += uSunColor * (caustic * 0.9 + rim * 0.30);
-                    glass += uAccent * fresnel * 0.16;
-                    float glassAlpha = clamp(0.12 + 0.42 * fresnel + caustic * 0.38, 0.0, 0.66);
-                    color = mix(color, glass, glassAlpha);
-                    alpha = max(alpha, glassAlpha * 0.76);
-                    // A crisp reflected highlight and a fine inner ring keep the sphere readable at phone scale.
-                    float highlight = exp(-length((uv - vec2(0.5 + center.x / max(aspect, 0.01), 0.5 - center.y)) * vec2(1.8, 1.8)) * 34.0);
-                    color += vec3(1.0) * highlight * 0.06;
-                }
-
                 // Each touch sends a local ripple/glint into the glass field.
                 float touchDist = length(uv - uTouch.xy);
                 float touchGlow = exp(-touchDist * 18.0) * uTouch.z;

@@ -111,7 +111,7 @@ fun PlaylistsTab(onOpenPage: (Page) -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .background(glassColor(), RoundedCornerShape(12.dp))
+                        .background(crystalFill(), RoundedCornerShape(12.dp))
                         .padding(16.dp),
                 )
             }
@@ -372,7 +372,7 @@ fun GroupedRow(
         Modifier
             .padding(horizontal = 16.dp)
             .clip(groupedShape(index, count))
-            .background(glassColor())
+            .background(crystalFill())
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
         Row(

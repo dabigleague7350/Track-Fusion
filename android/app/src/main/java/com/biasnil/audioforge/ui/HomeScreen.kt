@@ -643,32 +643,10 @@ private fun GenreChips(genres: List<TrackGroup>, onOpenPage: (Page) -> Unit) {
 
 @Composable
 private fun SectionTitle(text: String, big: Boolean = true, trailing: @Composable (() -> Unit)? = null) {
-    // One consistent heading for every Home section: a short accent bar, title, and optional action pill.
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = if (big) 18.dp else 14.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .width(4.dp)
-                .height(if (big) 22.dp else 18.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(MaterialTheme.colorScheme.primary),
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = if (big) FontWeight.Black else FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (trailing != null) {
-            Spacer(Modifier.width(8.dp))
-            trailing()
-        }
+    // The same heading as every other page.
+    Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        SectionHeader(text, Modifier.weight(1f))
+        trailing?.invoke()
     }
 }
 
@@ -1164,8 +1142,7 @@ private fun MostPlayedSongRow(songs: List<Track>, index: Int) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+            .crystalCard(RoundedCornerShape(18.dp))
             .combinedClickable(
                 onClick = { playback.playQueue(songs, index, from = "Most played songs") },
                 onLongClick = { trackActions.showMenu(track) },

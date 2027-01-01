@@ -176,11 +176,11 @@ internal fun isNightPhase(): Boolean = dayPhaseSpec(currentDayPhase()).isNight
  * Prominent 10-phase atmospheric lighting wash inspired by cinematic sky cycles:
  * rich sky gradient, luminous backlit horizon mist, and soft volumetric sun/moon beams.
  */
-internal fun DrawScope.daylight(light: Boolean) {
+internal fun DrawScope.daylight(light: Boolean, amount: Float = 1f) {
     val phase = currentDayPhase()
     val spec = dayPhaseSpec(phase)
     val active = TimeOfDayState.dayCycleActive || TimeOfDayState.selectedMode > 0
-    val strength = when {
+    val strength = amount * when {
         active -> if (spec.isNight) 0.56f else 0.44f
         light -> 0.16f
         else -> 0.22f

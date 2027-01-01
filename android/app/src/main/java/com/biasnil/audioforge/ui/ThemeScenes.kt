@@ -600,13 +600,13 @@ fun SynthwaveBackground(
         val neon = tintMix(if (light) Color(0xFFD6188F) else Color(0xFFFF3D9A), tint, 0.18f)
         val cyan = if (light) Color(0xFF2D6BFF) else Color(0xFF3DE3FF)
         // the sky, deep violet to hot pink at the horizon (pastel by day)
-        val skyTop = if (light) Color(0xFF7B4EC9) else Color(0xFF08001A)
-        val skyMid = if (light) Color(0xFFDF6DA8) else Color(0xFF310758)
-        val skyLow = if (light) Color(0xFFFFA96E) else tintMix(Color(0xFFFF3686), tint, 0.12f)
+        val skyTop = if (light) Color(0xFFF4ECFF) else Color(0xFF05010F)
+        val skyMid = if (light) Color(0xFFFFC7E3) else Color(0xFF2A0A55)
+        val skyLow = if (light) Color(0xFFFF9D5C) else tintMix(Color(0xFFB81E7E), tint, 0.12f)
         drawRect(Brush.verticalGradient(listOf(skyTop, skyMid, skyLow), startY = 0f, endY = horizon), size = Size(w, horizon))
         drawRect(
             Brush.verticalGradient(
-                if (light) listOf(Color(0xFFFFBBE2), Color(0xFFE3D5FF)) else listOf(Color(0xFF1B0036), Color(0xFF08001A)),
+                if (light) listOf(Color(0xFFEFC1EE), Color(0xFFF7EFFF)) else listOf(Color(0xFF1A0233), Color(0xFF04000C)),
                 startY = horizon, endY = h,
             ),
             topLeft = Offset(0f, horizon), size = Size(w, h - horizon),
@@ -619,7 +619,7 @@ fun SynthwaveBackground(
         }
         // the sun: yellow to pink, the lower half cut into stripes that thin out toward the bottom
         val r = minOf(w * 0.27f, h * 0.2f)
-        val cy = horizon - r * 0.30f
+        val cy = horizon - r * 0.50f
         val c = Offset(w * 0.5f, cy)
         val sunBrush = Brush.verticalGradient(
             listOf(Color(0xFFFFE45E), Color(0xFFFF7A59), neon),
@@ -637,17 +637,19 @@ fun SynthwaveBackground(
             val thick = sliceH * (1f - (k + 1) / 8f)
             clipRect(0f, y0, w, y0 + thick) { drawCircle(sunBrush, radius = r, center = c) }
         }
-        // far mountains, flat violet
-        path.reset()
-        path.moveTo(0f, horizon)
-        val peaks = floatArrayOf(0.00f, 0.09f, 0.16f, 0.24f, 0.31f, 0.69f, 0.77f, 0.86f, 0.93f, 1.00f)
-        val rises = floatArrayOf(0.00f, 0.05f, 0.02f, 0.07f, 0.00f, 0.00f, 0.06f, 0.025f, 0.05f, 0.00f)
-        for (i in peaks.indices) path.lineTo(w * peaks[i], horizon - h * rises[i])
-        path.lineTo(w, horizon)
-        path.close()
-        synthSkyline(horizon, light)
-        drawPath(path, if (light) Color(0xFFE9A3CF) else Color(0xFF1E0541))
-        drawPath(path, cyan.copy(alpha = 0.65f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+        // two mountain ranges frame the sun and leave the middle open
+        fun range(xs: FloatArray, ys: FloatArray, fill: Color, edge: Color) {
+            for (mirror in 0..1) {
+                path.reset()
+                path.moveTo(if (mirror == 0) 0f else w, horizon)
+                for (i in xs.indices) path.lineTo(if (mirror == 0) w * xs[i] else w * (1f - xs[i]), horizon - h * ys[i])
+                path.close()
+                drawPath(path, fill)
+                drawPath(path, edge, style = Stroke(1.2.dp.toPx()))
+            }
+        }
+        range(floatArrayOf(0f, 0.12f, 0.22f, 0.30f, 0.40f), floatArrayOf(0.085f, 0.12f, 0.055f, 0.075f, 0f), if (light) Color(0xFFB791DC) else Color(0xFF2B0F5C), neon.copy(alpha = 0.45f))
+        range(floatArrayOf(0f, 0.08f, 0.15f, 0.21f, 0.31f), floatArrayOf(0.035f, 0.07f, 0.03f, 0.048f, 0f), if (light) Color(0xFF7A52B3) else Color(0xFF12032E), cyan.copy(alpha = 0.75f))
         // fuller palm silhouettes either side of the sun with tapered curved fronds
         val palm = if (light) Color(0xFF53135C) else Color(0xFF110029)
         for (side in listOf(0.11f, 0.89f)) {
@@ -687,31 +689,53 @@ fun SynthwaveBackground(
                 }
             }
         }
-        // the road: lines run to the vanishing point, and cross lines roll toward the viewer
-        drawLine(neon.copy(alpha = 0.9f), Offset(0f, horizon), Offset(w, horizon), strokeWidth = 2.dp.toPx())
-        for (i in -10..10) {
-            val xh = w * 0.5f + i * w * 0.05f
-            val xb = w * 0.5f + i * w * 0.30f
-            drawLine(neon.copy(alpha = if (light) 0.40f else 0.55f), Offset(xh, horizon), Offset(xb, h), strokeWidth = 1.2.dp.toPx())
+        // ground grid, then a lane with dashes rolling toward the viewer
+        val depth = h - horizon
+        for (i in -10..10) drawLine(neon.copy(alpha = 0.45f), Offset(w * (0.5f + i * 0.05f), horizon), Offset(w * (0.5f + i * 0.30f), h), 1.2.dp.toPx())
+        for (k in 0 until 12) {
+            val p = fract(k / 12f + t * 10f)
+            val gy = horizon + depth * p.pow(2.2f)
+            drawLine(cyan.copy(alpha = 0.55f * p.coerceIn(0.1f, 1f)), Offset(0f, gy), Offset(w, gy), (0.6f + 1.8f * p).dp.toPx())
         }
-        val rows = 12
-        for (j in 0 until rows) {
-            val p = fract(j / rows.toFloat() + t * 10f)
-            val y = horizon + (h - horizon) * p.pow(2.2f)
-            drawLine(cyan.copy(alpha = (if (light) 0.42f else 0.58f) * p.coerceIn(0.1f, 1f)), Offset(0f, y), Offset(w, y), strokeWidth = (0.6f + 1.8f * p).dp.toPx())
+        path.reset()
+        path.moveTo(w * 0.46f, horizon); path.lineTo(w * 0.54f, horizon)
+        path.lineTo(w * 0.96f, h); path.lineTo(w * 0.04f, h); path.close()
+        drawPath(path, if (light) Color(0xFF6A4A9E).copy(alpha = 0.55f) else Color(0xFF05000D).copy(alpha = 0.88f))
+        drawPath(path, neon, style = Stroke(2.dp.toPx()))
+        for (k in 0 until 6) {
+            val p = fract(k / 6f + t * 10f)
+            val q = p.pow(2.2f)
+            val dy = horizon + depth * q
+            drawLine(Color.White.copy(alpha = 0.85f * p), Offset(w * 0.5f, dy), Offset(w * 0.5f, dy + depth * 0.07f * q), (1f + 5f * q).dp.toPx(), StrokeCap.Round)
         }
-        // A crisp glowing cyan-neon beam along the horizon plus sunset shimmer on the road.
-        drawLine(cyan.copy(alpha = if (light) 0.55f else 0.82f), Offset(0f, horizon), Offset(w, horizon), strokeWidth = 2.6.dp.toPx())
-        drawLine(Color.White.copy(alpha = if (light) 0.60f else 0.55f), Offset(0f, horizon), Offset(w, horizon), strokeWidth = 1.dp.toPx())
-        for (k in 0 until 10) {
-            val y = horizon + (k + 1) * (h - horizon) * 0.035f
-            val half = r * (0.95f - k * 0.072f) * (0.9f + 0.1f * wv(t, 30f, k * 0.23f))
-            drawLine(lerp(Color(0xFFFF7A59), neon, k / 10f).copy(alpha = 0.48f - k * 0.036f), Offset(w * 0.5f - half, y), Offset(w * 0.5f + half, y), (2.2f + k * 0.52f).dp.toPx(), StrokeCap.Round)
+        drawLine(cyan, Offset(0f, horizon), Offset(w, horizon), 2.dp.toPx())
+        // the car, seen from behind
+        val cw = w * 0.32f
+        val ch = cw * 0.42f
+        val x = w * 0.5f + w * 0.06f * wv(t, 3f, 0f)
+        val y = horizon + depth * 0.68f
+        val paint = if (light) Color(0xFFE0338A) else Color(0xFF7B1E86)
+        val shade = Color(0xFF260A3A)
+        fun quad(topHalf: Float, top: Float, lowHalf: Float, low: Float, colours: List<Color>) {
+            path.reset()
+            path.moveTo(x - cw * topHalf, y - ch * top); path.lineTo(x + cw * topHalf, y - ch * top)
+            path.lineTo(x + cw * lowHalf, y - ch * low); path.lineTo(x - cw * lowHalf, y - ch * low); path.close()
+            drawPath(path, Brush.verticalGradient(colours, startY = y - ch * top, endY = y - ch * low))
         }
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, neon.copy(alpha = if (light) 0.28f else 0.40f), Color.Transparent), startY = horizon - h * 0.055f, endY = horizon + h * 0.065f), topLeft = Offset(0f, horizon - h * 0.055f), size = Size(w, h * 0.12f))
-        synthDrive(t)
-        daylight(light)
-        drawRect(veil)
+        drawOval(Color.Black.copy(alpha = 0.35f), Offset(x - cw * 0.6f, y - ch * 0.14f), Size(cw * 1.2f, ch * 0.3f))
+        for (side in listOf(-0.47f, 0.31f)) drawRoundRect(Color(0xFF0B0612), Offset(x + cw * side, y - ch * 0.34f), Size(cw * 0.16f, ch * 0.36f), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+        quad(0.20f, 1.08f, 0.34f, 0.66f, listOf(paint, shade))
+        quad(0.17f, 1.00f, 0.27f, 0.72f, listOf(Color(0xFF6FD8FF), shade))
+        quad(0.44f, 0.68f, 0.50f, 0.16f, listOf(paint, shade))
+        drawLine(cyan, Offset(x - cw * 0.44f, y - ch * 0.68f), Offset(x + cw * 0.44f, y - ch * 0.68f), 1.5.dp.toPx())
+        drawRect(Color(0xFFFF2F55), Offset(x - cw * 0.41f, y - ch * 0.56f), Size(cw * 0.82f, ch * 0.16f))
+        for (k in 1..13) {
+            val lx = x - cw * 0.41f + cw * 0.82f * k / 14f
+            drawLine(shade, Offset(lx, y - ch * 0.56f), Offset(lx, y - ch * 0.40f), 1.5.dp.toPx())
+        }
+        drawRect(Color(0xFFFFE9B0), Offset(x - cw * 0.08f, y - ch * 0.33f), Size(cw * 0.16f, ch * 0.11f))
+        // time-of-day tint only when Day cycle is on; no veil washing out the colours
+        if (TimeOfDayState.dayCycleActive || TimeOfDayState.selectedMode > 0) daylight(light)
         drawBackdropTouchEffect()
     }
 }

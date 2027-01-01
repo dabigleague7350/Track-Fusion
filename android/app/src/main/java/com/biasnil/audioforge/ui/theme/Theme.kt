@@ -81,8 +81,7 @@ val AppSettings.themeStyle: ThemeStyle
 
 /** Whether [appearance] means dark right now (System follows the phone). */
 @Composable
-fun isDark(appearance: Appearance): Boolean = com.biasnil.audioforge.ui.BackdropPolicy.nowPlayingPage ||
-    com.biasnil.audioforge.ui.BackdropPolicy.coverPage || isDarkChoice(appearance)
+fun isDark(appearance: Appearance): Boolean = com.biasnil.audioforge.ui.BackdropPolicy.coverPage || isDarkChoice(appearance)
 
 /** What was picked, before Now Playing and the cover pages borrow the dark design. */
 @androidx.compose.runtime.Composable

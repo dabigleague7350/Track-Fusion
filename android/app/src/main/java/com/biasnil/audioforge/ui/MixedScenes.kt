@@ -99,6 +99,7 @@ private fun LegacySpecialBackdrop(scene: Int, light: Boolean, tint: Color?) {
                 showTouchEffects = false,
                 listenToTouch = false,
             )
+            8 -> KoiPondBackground(Modifier.fillMaxSize(), light, tint, showBubbles = false, showTouchEffects = false, listenToTouch = false)
             else -> Unit
         }
     }

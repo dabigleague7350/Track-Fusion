@@ -78,7 +78,7 @@ fun AboutSection(onOpenPage: (Page) -> Unit) {
         Modifier
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(glassColor())
+            .background(crystalFill())
     ) {
         SettingAnchor("about.report") {
             AboutRow(AppIcons.Feedback, stringResource(R.string.about_report), accent = true) {
@@ -244,7 +244,7 @@ fun AcknowledgementsPage(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                 Modifier
                     .padding(horizontal = 16.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(glassColor())
+                    .background(crystalFill())
             ) {
                 ACKNOWLEDGEMENTS.forEachIndexed { index, entry ->
                     Row(

@@ -22,7 +22,7 @@ internal fun settingsTabs(section: SettingsSection): List<String> = when (sectio
 
 /** The tab holding the setting a search result points at. */
 internal fun settingsTabFor(focus: String?): Int = when (focus) {
-    "appearance.look", "appearance.bubbles", "appearance.clear_mode", "appearance.clean_lyrics",
+    "appearance.look", "appearance.glass3d", "appearance.bubbles", "appearance.clear_mode", "appearance.clean_lyrics",
     "appearance.sky_tint", "appearance.ui_sounds", "appearance.cover_colours", "appearance.colourful_background",
     "playback.slowed_reverb", "playback.keep_screen_on", "extras.home_beat", "extras.home_browse" -> 1
     "appearance.strip_track_numbers", "appearance.track_numbers", "appearance.row_size",

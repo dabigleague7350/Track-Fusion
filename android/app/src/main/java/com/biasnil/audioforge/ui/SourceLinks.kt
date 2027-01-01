@@ -175,12 +175,18 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
             Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error,
                 style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
         }
-        results?.let { matches ->
+        results?.let { catalogued ->
+            // Bandcamp finds sit in the same list as the other catalogues.
+            val matches = catalogued + bandcamp.map {
+                com.biasnil.audioforge.data.FoundInfo(
+                    title = it.title, artist = it.artist, album = it.album, source = "Bandcamp",
+                    resourceUrl = it.url.ifBlank { "https://bandcamp.com/search?q=" + android.net.Uri.encode("${it.artist} ${it.title}") },
+                )
+            }
             SettingsSegments(
                 options = listOf(
                     stringResource(R.string.source_catalogues_tab, matches.size),
                     stringResource(R.string.source_youtube_tab, videos.size),
-                    stringResource(R.string.source_bandcamp_tab, bandcamp.size),
                 ),
                 selected = tab,
                 onSelect = { tab = it },
@@ -193,14 +199,6 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                     videos.map { Triple(it.title, listOf(it.channel, it.duration).filter { part -> part.isNotBlank() }.joinToString(" · "), "https://www.youtube.com/watch?v=${it.videoId}") },
                     none = stringResource(R.string.source_no_youtube),
                     infos = videos.map { infoFromVideo(it.title, it.channel, cleanTrackTitle(searchTitle)) },
-                    onUse = onUse,
-                )
-            } else if (tab == 2) {
-                SimpleResults(
-                    bandcamp.map { Triple(it.title, listOf(it.artist, it.album).filter { part -> part.isNotBlank() }.joinToString(" · "),
-                        it.url.ifBlank { "https://bandcamp.com/search?q=" + android.net.Uri.encode("${it.artist} ${it.title}") }) },
-                    none = stringResource(R.string.source_no_bandcamp),
-                    infos = bandcamp.map { com.biasnil.audioforge.data.FoundInfo(title = it.title, artist = it.artist, album = it.album) },
                     onUse = onUse,
                 )
             } else if (matches.isEmpty()) {
@@ -230,17 +228,28 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                 // the credited artist differs, but never display a long list of different songs.
                 val candidates = (sameArtist.sortedByDescending { key(it.title) == wantedTitle } +
                     (titleMatches - sameArtist.toSet()).sortedBy { if (it.year > 0) it.year else Int.MAX_VALUE }).take(12)
+                val firstYear = sameArtist.map { it.year }.filter { it > 0 }.minOrNull() ?: 0
+                val rows = candidates.map { match ->
+                    val others = match.artist
+                        .split(Regex("(?i)\\s*(?:,|;|&|\\band\\b|\\bfeat\\.?\\b|\\bft\\.?\\b)\\s*"))
+                        .map(::key)
+                        .filter { it.length >= 3 }
+                        .any { found -> wantedArtists.none { found.contains(it) || it.contains(found) } }
+                    val byArtist = if (wantedArtists.isEmpty()) null else match in sameArtist
+                    match to releaseKind(match, searchTitle.lowercase(), byArtist, others, firstYear)
+                }.sortedBy { it.second != null }
+                val originals = rows.count { it.second == null }
                 Text(
                     if (candidates.isEmpty()) "No close title matches. Try editing the title or adding the soundtrack album."
                     else if (sameArtist.isEmpty()) stringResource(R.string.source_result_summary_no_artist, candidates.size, searchArtist)
-                    else stringResource(R.string.source_result_summary, sameArtist.size, searchArtist, candidates.size - sameArtist.size),
+                    else stringResource(R.string.source_result_summary, originals, searchArtist, candidates.size - originals),
                     fontWeight = FontWeight.Bold,
                     color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                 Column(
                     Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
-                    candidates.forEach { match ->
+                    rows.forEach { (match, kind) ->
                         val encodedQuery = android.net.Uri.encode(listOf(match.artist, match.title).filter { it.isNotBlank() }.joinToString(" "))
                         val directUrl = match.resourceUrl?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
                             ?: when {
@@ -260,8 +269,8 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                             Text(match.title, fontWeight = FontWeight.SemiBold,
                                 color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2)
-                            if (match !in sameArtist) Text(
-                                "Alternate release / cover",
+                            if (kind != null) Text(
+                                kind,
                                 color = androidx.compose.material3.MaterialTheme.colorScheme.tertiary,
                                 style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
                             )
@@ -304,26 +313,6 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                                         }
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
                                 )
-                                listOf(
-                                    "Apple" to "https://music.apple.com/search?term=$encodedQuery",
-                                    "Deezer" to "https://www.deezer.com/search/$encodedQuery",
-                                    "VGMdb" to "https://vgmdb.net/search?q=$encodedQuery",
-                                    "Genius" to "https://genius.com/search?q=$encodedQuery",
-                                    "MusicBrainz" to "https://musicbrainz.org/search?type=recording&query=$encodedQuery",
-                                    "Bandcamp" to "https://bandcamp.com/search?q=$encodedQuery",
-                                    "YouTube" to "https://www.youtube.com/results?search_query=$encodedQuery",
-                                ).forEach { (lbl, url) ->
-                                    Text(
-                                        lbl,
-                                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                                        style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-                                            .clickable { InAppBrowser.open(url) }
-                                            .padding(horizontal = 7.dp, vertical = 4.dp),
-                                    )
-                                }
                             }
                             if (onUse != null) TextButton(onClick = { onUse(match) }) { Text("Use info") }
                         }
@@ -403,4 +392,37 @@ internal fun List<Pair<String, String>>.withPickedInfo(uri: String): List<Pair<S
     )
     found.values.removeAll { it.isBlank() }
     return map { (key, value) -> key to (found.remove(key) ?: value) } + found.toList()
+}
+
+private val versionWords = arrayOf(
+    "arrange", "arranged", "arrangement", "version", "ver", "edit", "piano", "jazz", "orchestral",
+    "orchestra", "acoustic", "8-bit", "8 bit", "chiptune", "lofi", "lo-fi", "metal",
+)
+
+/**
+ * Judges a search result by its title, album, credits and year. Null means it looks like the original release.
+ * Words that are already in the searched title do not count against a result.
+ */
+private fun releaseKind(
+    match: com.biasnil.audioforge.data.FoundInfo,
+    wantedTitle: String,
+    byArtist: Boolean?,
+    shared: Boolean,
+    firstYear: Int,
+): String? {
+    val text = "${match.title} ${match.album}".lowercase()
+    fun says(vararg words: String) = words.any {
+        val word = Regex("\\b" + Regex.escape(it) + "\\b")
+        word.containsMatchIn(text) && !word.containsMatchIn(wantedTitle)
+    }
+    return when {
+        says("karaoke", "instrumental") -> "Instrumental or karaoke"
+        says("cover", "covers", "tribute") -> "Cover"
+        says("remix", "remixed", "mashup") -> "Remix"
+        says(*versionWords) -> if (byArtist == true && !shared) "Alternate version" else "Arrangement"
+        says("live") -> "Live recording"
+        byArtist == false -> "Likely a cover"
+        firstYear > 0 && match.year > firstYear + 1 -> "Later release"
+        else -> null
+    }
 }

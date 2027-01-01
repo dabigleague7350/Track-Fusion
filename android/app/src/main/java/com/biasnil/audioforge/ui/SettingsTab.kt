@@ -645,6 +645,14 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
         }
         SettingsRowDivider()
         val bubblesAvailable = lookIndex != 0 && !metro
+        SettingAnchor("appearance.glass3d") {
+            SettingsSwitchRow(
+                label = "3D glass (graphics)",
+                checked = settings.glass3d,
+                onCheckedChange = { on -> store.update { it.copy(glass3d = on) } },
+            )
+        }
+        SettingsRowDivider()
         if (bubblesAvailable) {
             SettingAnchor("appearance.bubbles") {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

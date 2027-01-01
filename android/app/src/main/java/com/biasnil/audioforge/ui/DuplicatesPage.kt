@@ -99,7 +99,7 @@ fun DuplicatesPage(onBack: () -> Unit) {
         bottomBar = {
             if (selecting) {
                 val groups = result?.groups.orEmpty()
-                Column(Modifier.background(glassColor())) {
+                Column(Modifier.background(crystalFill())) {
                     HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
                     Row(
                         modifier = Modifier
@@ -186,7 +186,7 @@ fun DuplicatesPage(onBack: () -> Unit) {
                                 toggle()
                             },
                             trailing = if (track.uri == group.best) ({ BestQualityLabel() }) else null,
-                            containerColor = glassColor(),
+                            containerColor = crystalFill(),
                             shape = groupedShape(index, group.tracks.size),
                             showDivider = index < group.tracks.lastIndex,
                             extraLine = location(container.library.trackPath(track), track),
@@ -232,7 +232,7 @@ fun DuplicatesPage(onBack: () -> Unit) {
                                 track = track,
                                 isCurrent = false,
                                 onClick = { container.playback.playQueue(group.tracks, index, from = title) },
-                                containerColor = glassColor(),
+                                containerColor = crystalFill(),
                                 shape = groupedShape(index, group.tracks.size),
                                 showDivider = index < group.tracks.lastIndex,
                                 extraLine = location(container.library.trackPath(track), track),

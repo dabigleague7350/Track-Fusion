@@ -296,9 +296,9 @@ fun DeckCard(
             .clip(shape)
             .background(
                 if (highlighted) Brush.horizontalGradient(listOf(accent.copy(alpha = 0.30f), glassColor(0.08f)))
-                else Brush.horizontalGradient(listOf(glassColor(0.09f), glassColor(0.05f))),
+                else Brush.horizontalGradient(listOf(crystalFill(), crystalFill())),
             )
-            .border(1.dp, if (highlighted) accent.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.10f), shape)
+            .border(1.dp, if (highlighted) accent.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.50f), shape)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

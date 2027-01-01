@@ -59,8 +59,12 @@ internal fun DetailTopBar(
         ),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
-                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
+                Text(
+                    title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+               )
             }
         },
         navigationIcon = {

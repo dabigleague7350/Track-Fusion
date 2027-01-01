@@ -233,20 +233,8 @@ internal fun GameMenuCard(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (tab == 0) {
-                        GameOptionHeading("Quick preset")
-                        GameOptionGrid(
-                            labels = GameOptions.presetLabels(),
-                            selected = GameOptions.activePreset(settings.beatDifficulty, settings.beatApproach, settings.beatDensity),
-                            accent = Color(0xFF28C7FF),
-                            onPick = { GameOptions.applyPreset(container.store, menuCtx, it) },
-                        )
                         GameOptionHeading(stringResource(R.string.game_difficulty))
                         GameOptionGrid(GameOptions.difficultyLabels(), settings.beatDifficulty, accent, { GameOptions.setDifficulty(container.store, it) })
-                        Text(
-                            stringResource(R.string.game_combo_multiplier_ceiling, GameOptions.maximumComboMultiplier(settings.beatDifficulty)),
-                            color = Color.White.copy(alpha = 0.72f),
-                            style = MaterialTheme.typography.labelSmall,
-                        )
                         GameOptionHeading(stringResource(R.string.game_bubbles_follow))
                         GameOptionGrid(GameOptions.focusLabels(), settings.beatTuneFocus, accent, { GameOptions.setFocus(container.store, it) })
                         GameOptionHeading(stringResource(R.string.game_approach_speed))
