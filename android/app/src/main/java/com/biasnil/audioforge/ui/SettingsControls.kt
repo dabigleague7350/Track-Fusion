@@ -57,27 +57,8 @@ internal val LocalInSettingsPanel = staticCompositionLocalOf { false }
  * (flowers, rings, bubbles) stops competing with the words.
  */
 @Composable
-internal fun settingsSurface(): Modifier {
-    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val shape = RoundedCornerShape(22.dp)
-    val glassFill = Brush.verticalGradient(
-        listOf(
-            Color.White.copy(alpha = if (dark) 0.10f else 0.28f),
-            Color.White.copy(alpha = if (dark) 0.035f else 0.12f),
-        ),
-    )
-    val glassRim = Brush.linearGradient(
-        0f to Color.White.copy(alpha = if (dark) 0.34f else 0.62f),
-        0.52f to Color.White.copy(alpha = if (dark) 0.10f else 0.24f),
-        1f to Color.White.copy(alpha = if (dark) 0.22f else 0.44f),
-    )
-    return Modifier
-        .padding(horizontal = 12.dp, vertical = 5.dp)
-        .clip(shape)
-        .background(glassFill)
-        .crystalReflection(22.dp, if (dark) 0.58f else 0.42f)
-        .border(0.9.dp, glassRim, shape)
-}
+internal fun settingsSurface(): Modifier =
+    Modifier.padding(horizontal = 12.dp, vertical = 5.dp).crystalCard(RoundedCornerShape(22.dp))
 
 /** A faint white wash on dark looks instead of a black slab; light looks keep their pale card. */
 private fun panelFill(surface: androidx.compose.ui.graphics.Color) =
@@ -89,13 +70,7 @@ private fun panelFill(surface: androidx.compose.ui.graphics.Color) =
 internal fun SettingsPanel(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().then(settingsSurface()).padding(vertical = 6.dp)) {
         if (title != null) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
-            )
+            SectionHeader(title)
         }
         CompositionLocalProvider(LocalInSettingsPanel provides true) { content() }
     }
@@ -112,20 +87,7 @@ internal fun SettingsRowDivider() {
 
 /** A heading that sits on the scenery, on its own small pill so it can be read. */
 @Composable
-internal fun SettingsGroupLabel(text: String) {
-    val scheme = MaterialTheme.colorScheme
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = scheme.onSurface,
-        maxLines = 1,
-        modifier = Modifier
-            .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 3.dp)
-            .clip(RoundedCornerShape(50))
-            .background(panelFill(scheme.surface))
-            .padding(horizontal = 12.dp, vertical = 5.dp),
-    )
-}
+internal fun SettingsGroupLabel(text: String) = SectionHeader(text)
 
 /** Switches that stay readable when off or unavailable (no more black pills). */
 @Composable
@@ -166,7 +128,7 @@ internal fun SettingsSegments(
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .clip(pill)
-            .background(scheme.surfaceVariant.copy(alpha = 0.94f))
+            .background(scheme.surfaceVariant.copy(alpha = 0.40f))
             .selectableGroup()
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),

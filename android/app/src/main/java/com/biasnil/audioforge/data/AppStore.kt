@@ -233,6 +233,7 @@ data class AppSettings(
     val neoLightPercent: Int = 60,
     /** How many rays, reflections and flare ghosts are traced: 0 Low, 1 Medium, 2 High, 3 Ultra. */
     val rayQuality: Int = 1,
+    val glass3d: Boolean = false,
     /** Song rows: 0 compact, 1 comfortable, 2 large. */
     val rowSize: Int = 1,
     /** Album pages: the song's number in front of each row. */
@@ -502,6 +503,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
                 neoLight = root.optBoolean("neoLight", true),
                 neoLightPercent = root.optInt("neoLightPercent", 60).coerceIn(0, 100),
                 rayQuality = root.optInt("rayQuality", 1).coerceIn(0, 3),
+                glass3d = root.optBoolean("glass3d", false),
                 rowSize = root.optInt("rowSize", 1).coerceIn(0, 2),
                 showTrackNumbers = root.optBoolean("showTrackNumbers", true),
                 stripTrackNumbers = root.optBoolean("stripTrackNumbers", true),
@@ -658,6 +660,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
             .put("neoLight", settings.neoLight)
             .put("neoLightPercent", settings.neoLightPercent)
             .put("rayQuality", settings.rayQuality)
+            .put("glass3d", settings.glass3d)
             .put("rowSize", settings.rowSize)
             .put("showTrackNumbers", settings.showTrackNumbers)
             .put("stripTrackNumbers", settings.stripTrackNumbers)
