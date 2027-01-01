@@ -283,7 +283,7 @@ internal fun GameMenuCard(
                         GameOptionHeading("Quick presets")
                         GameOptionGrid(
                             labels = GameOptions.presetLabels(),
-                            selected = GameOptions.activePreset(settings),
+                            selected = GameOptions.activePreset(settings.beatDifficulty, settings.beatApproach, settings.beatDensity),
                             accent = accent,
                             onPick = { idx ->
                                 GameOptions.applyPreset(container.store, menuCtx, idx)

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -304,7 +305,7 @@ private fun TopList(title: String, items: List<RankedItem>, verb: String = "Open
                 if (!detail.isNullOrBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.74f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 LinearProgressIndicator(
                     progress = { item.plays.toFloat() / most },
-                    modifier = Modifier.fillMaxWidth().height(3.dp).padding(top = 5.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 5.dp).height(3.dp),
                     color = scheme.primary,
                     trackColor = ink.copy(alpha = 0.14f),
                 )
