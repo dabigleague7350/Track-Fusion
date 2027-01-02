@@ -117,7 +117,7 @@ fun CleanScreenOverlay() {
         }
         // The same floating button on the other side: plays and stops the Sound Studio mix from any page.
         AnimatedVisibility(
-            visible = !UiReveal.permissionPending && !UiReveal.introHolding && !UiReveal.fullPage && (on || !BackdropPolicy.coverPage),
+            visible = AmbientMixerEngine.playing && !UiReveal.permissionPending && !UiReveal.introHolding && !UiReveal.fullPage && (on || !BackdropPolicy.coverPage),
             modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = side, bottom = bottom),
             enter = fadeIn(tween(300, delayMillis = if (on) 0 else 250)),
             exit = fadeOut(tween(150)),

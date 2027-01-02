@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import java.util.Calendar
@@ -49,6 +50,7 @@ internal data class DayPhaseSpec(
     val isNight: Boolean,
     val moonAmount: Float,
     val rayStrength: Float,
+    val fogAmount: Float = 0.8f,
 )
 
 internal val DAY_PHASES: List<DayPhaseSpec> = listOf(
@@ -150,6 +152,62 @@ private fun hourOfDay(): Int {
 }
 
 /** Resolves 1..10 phase from manual override or live clock. */
+/** Phase start hours, and how thick the fog lies in each phase. */
+private val PHASE_STARTS = intArrayOf(0, 4, 6, 8, 11, 14, 16, 18, 20, 22)
+private val FOG_BY_PHASE = floatArrayOf(0.85f, 0.95f, 1f, 0.75f, 0.55f, 0.60f, 0.70f, 0.80f, 0.85f, 0.90f)
+
+private var liveAt = 0L
+private var liveFor = -1
+private lateinit var liveSpec: DayPhaseSpec
+
+/** The sky as it is now: each phase melts into the next. A hand-picked phase stays put. */
+internal fun liveDayPhaseSpec(): DayPhaseSpec {
+    @Suppress("UNUSED_VARIABLE") val clockRevision = TimeOfDayState.clockRevision
+    val manual = TimeOfDayState.selectedMode
+    val now = System.currentTimeMillis()
+    // Some looks draw this every frame, so work it out only a few times a minute.
+    if (now - liveAt !in 0L..20_000L || manual != liveFor) {
+        liveAt = now
+        liveFor = manual
+        liveSpec = skyFor(manual)
+    }
+    return liveSpec
+}
+
+private fun skyFor(manual: Int): DayPhaseSpec {
+    if (manual in 1..DAY_PHASE_COUNT) return DAY_PHASES[manual - 1].copy(fogAmount = FOG_BY_PHASE[manual - 1])
+    val clock = Calendar.getInstance()
+    val minute = clock.get(Calendar.HOUR_OF_DAY) * 60 + clock.get(Calendar.MINUTE)
+    // Each phase looks exactly like itself in the middle of its hours.
+    fun middle(i: Int): Int {
+        val end = if (i + 1 < PHASE_STARTS.size) PHASE_STARTS[i + 1] else 24
+        return (PHASE_STARTS[i] + end) * 30
+    }
+    var from = DAY_PHASE_COUNT - 1
+    for (i in 0 until DAY_PHASE_COUNT) if (minute >= middle(i)) from = i
+    val to = (from + 1) % DAY_PHASE_COUNT
+    val t = ((minute - middle(from) + 1440) % 1440) / ((middle(to) - middle(from) + 1440) % 1440).toFloat()
+    val a = DAY_PHASES[from]
+    val b = DAY_PHASES[to]
+    fun mix(x: Float, y: Float) = x + (y - x) * t
+    return a.copy(
+        skyTop = lerp(a.skyTop, b.skyTop, t),
+        skyMid = lerp(a.skyMid, b.skyMid, t),
+        skyHorizon = lerp(a.skyHorizon, b.skyHorizon, t),
+        cloudLit = lerp(a.cloudLit, b.cloudLit, t),
+        cloudShade = lerp(a.cloudShade, b.cloudShade, t),
+        sunColor = lerp(a.sunColor, b.sunColor, t),
+        rayColor = lerp(a.rayColor, b.rayColor, t),
+        mistColor = lerp(a.mistColor, b.mistColor, t),
+        sunX = mix(a.sunX, b.sunX),
+        sunY = mix(a.sunY, b.sunY),
+        moonAmount = mix(a.moonAmount, b.moonAmount),
+        rayStrength = mix(a.rayStrength, b.rayStrength),
+        fogAmount = mix(FOG_BY_PHASE[from], FOG_BY_PHASE[to]),
+        isNight = dayPhaseSpec(currentDayPhase()).isNight,
+    )
+}
+
 internal fun currentDayPhase(): Int {
     // Reading this snapshot makes Compose-backed themes redraw when the local clock crosses a phase.
     @Suppress("UNUSED_VARIABLE") val clockRevision = TimeOfDayState.clockRevision
@@ -177,8 +235,7 @@ internal fun isNightPhase(): Boolean = dayPhaseSpec(currentDayPhase()).isNight
  * rich sky gradient, luminous backlit horizon mist, and soft volumetric sun/moon beams.
  */
 internal fun DrawScope.daylight(light: Boolean, amount: Float = 1f) {
-    val phase = currentDayPhase()
-    val spec = dayPhaseSpec(phase)
+    val spec = liveDayPhaseSpec()
     val active = TimeOfDayState.dayCycleActive || TimeOfDayState.selectedMode > 0
     // The sun/atmospheric cycle belongs only to Day Cycle. Normal themes keep their own
     // scenery and palette instead of receiving an extra universal sun wash.

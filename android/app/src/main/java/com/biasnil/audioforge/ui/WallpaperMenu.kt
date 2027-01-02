@@ -131,6 +131,7 @@ fun Modifier.wallpaperLook(): Modifier {
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
+    if (dim <= 0f && !mirror) return this // no extra layer unless a look is chosen
     return this
         .graphicsLayer { scaleX = if (mirror) -1f else 1f }
         .drawWithContent {

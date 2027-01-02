@@ -131,7 +131,7 @@ internal fun BackdropTouchTimer() {
             // Runs from the newest touch; a newer one restarts this effect, so every reaction gets its full time.
             val until = SystemClock.uptimeMillis() + BackdropTouch.LIFE_MS
             while (SystemClock.uptimeMillis() < until) {
-                BackdropTouch.invalidate()
+                if (!ScreenMotion.busy) BackdropTouch.invalidate()
                 kotlinx.coroutines.delay(16L)
             }
             BackdropTouch.expire(startedAt)

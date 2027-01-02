@@ -40,6 +40,7 @@ internal data class RayGlFrame(
     val touchAtMs: Long,
     val sun: Boolean = true,
     val fogTint: Color? = null,
+    val fogDrift: Boolean = true,
 )
 
 /**
@@ -148,6 +149,9 @@ private class RayGlRenderer(
     private var lightHandle = -1
     private var sunOnHandle = -1
     private var fogTintHandle = -1
+    private var mistHandle = -1
+    private var fogAmountHandle = -1
+    private var fogDriftHandle = -1
     private var sunHandle = -1
     private var touchHandle = -1
     private var moonHandle = -1
@@ -202,11 +206,11 @@ private class RayGlRenderer(
             while (running) {
                 val current = frame
                 if (current.animate || dirty.getAndSet(false)) {
-                    if (current.animate) frameTime += 1f / 24f
+                    if (current.animate) frameTime += if (current.sun) 1f / 24f else 1f / 12f
                     drawFrame(current)
                 }
                 if (current.animate) {
-                    try { sleep(41L) } catch (_: InterruptedException) { /* stop/update wakes the loop */ }
+                    try { sleep(if (current.sun) 41L else 83L) } catch (_: InterruptedException) { /* stop/update wakes the loop */ }
                 } else {
                     synchronized(wakeLock) {
                         if (running && !dirty.get()) {
@@ -286,6 +290,9 @@ private class RayGlRenderer(
         lightHandle = uniform("uLight")
         sunOnHandle = uniform("uSun")
         fogTintHandle = uniform("uFogTint")
+        mistHandle = uniform("uMist")
+        fogAmountHandle = uniform("uFogAmount")
+        fogDriftHandle = uniform("uFogDrift")
         sunHandle = uniform("uSunPos")
         touchHandle = uniform("uTouch")
         moonHandle = uniform("uMoon")
@@ -371,6 +378,9 @@ private class RayGlRenderer(
         GLES20.glUniform1f(alphaHandle, input.strength.coerceIn(0f, 0.90f))
         GLES20.glUniform1f(lightHandle, if (input.light) 1f else 0f)
         GLES20.glUniform1f(sunOnHandle, if (input.sun) 1f else 0f)
+        setColor(mistHandle, input.phase.mistColor)
+        GLES20.glUniform1f(fogAmountHandle, input.phase.fogAmount)
+        GLES20.glUniform1f(fogDriftHandle, if (input.fogDrift) 0.16f else 0f)
         val tint = input.fogTint
         GLES20.glUniform4f(fogTintHandle, tint?.red ?: 0f, tint?.green ?: 0f, tint?.blue ?: 0f, if (tint != null) 1f else 0f)
         GLES20.glUniform2f(sunHandle, input.phase.sunX, 1f - input.phase.sunY)
@@ -507,6 +517,9 @@ private class RayGlRenderer(
             uniform float uLight;
             uniform float uSun;
             uniform vec4 uFogTint;
+            uniform vec3 uMist;
+            uniform float uFogAmount;
+            uniform float uFogDrift;
             uniform vec2 uSunPos;
             uniform vec3 uTouch;
             uniform float uMoon;
@@ -607,14 +620,19 @@ private class RayGlRenderer(
                 float d = length(delta);
                 float t = uTime;
 
+                // Fog creeps on its own, far slower clock; uFogDrift 0 holds it still.
+                float ft = t * uFogDrift;
                 // Fog: two noise layers drifting against each other, thick at the bottom, wisps higher up.
-                float far = fbm(vec2(p.x * 1.7 + t * 0.055, down * 4.2 - t * 0.015));
-                float near = fbm(vec2(p.x * 3.1 - t * 0.100 + far * 1.8, down * 8.0 + t * 0.020));
+                float far = fbm(vec2(p.x * 1.7 + ft * 0.055, down * 4.2 - ft * 0.015));
+                float near = fbm(vec2(p.x * 3.1 - ft * 0.100 + far * 1.8, down * 8.0 + ft * 0.020));
                 float body = smoothstep(0.24, 0.62, mix(far, near, 0.42));
                 float fog = body * (0.30 + 0.70 * smoothstep(0.12, 0.85, down));
                 fog = max(fog, smoothstep(0.72, 1.02, down) * (0.65 + 0.35 * near));
-                vec3 fogCol = mix(mix(uCloudShade, uCloudLit, 0.35 + 0.65 * near), uAccent, 0.16 + 0.24 * uLight);
-                fogCol = mix(fogCol, vec3(0.78, 0.83, 0.93), 0.38);
+                fog *= uFogAmount;
+                // The day cycle sets the fog's colour; a touch of accent, and less white at night.
+                vec3 fogCol = mix(mix(uCloudShade, uCloudLit, 0.35 + 0.65 * near), uMist, 0.55);
+                fogCol = mix(fogCol, uAccent, 0.10 + 0.24 * uLight);
+                fogCol = mix(fogCol, vec3(0.78, 0.83, 0.93), 0.20 * (1.0 - uMoon));
 
                 vec3 lightCol = vec3(0.0);
                 vec3 cloudCol = vec3(0.0);
@@ -634,13 +652,13 @@ private class RayGlRenderer(
                         cover = max(cover, puff(c, sunP, sunEdge));
                         reach *= 1.0 - 0.80 * shadowOf(c, sunP, p);
                     }
-                    float day = 1.0 - clamp(uMoon, 0.0, 1.0);
+                    float day = 1.0 - smoothstep(0.0, 0.45, uMoon);
                     float angle = atan(delta.y, delta.x);
                     float disc = (1.0 - smoothstep(0.016, 0.046, d)) * day * (1.0 - cover * 0.9);
                     float open = 1.0 - cover * 0.72;
                     float sunGlow = disc + (exp(-d * 11.0) * 0.75 + exp(-d * 2.4) * 0.34) * open;
                     float beam = (0.5 + 0.5 * sin(angle * 9.0 + t * 0.16)) * (0.5 + 0.5 * sin(angle * 17.0 - t * 0.23));
-                    float rays = beam * exp(-d * 1.1) * smoothstep(0.04, 0.22, d) * (0.5 + uRayPower) * reach;
+                    float rays = beam * exp(-d * 1.1) * smoothstep(0.04, 0.22, d) * (0.5 + uRayPower) * reach * mix(1.0, 0.45, uMoon);
                     float streak = exp(-abs(delta.y) * 90.0) * exp(-abs(delta.x) * 3.2) * day * open;
                     float shafts = rays * 0.55 + streak * 0.45;
                     float r1 = (length(p + sunP * 0.30) - 0.085) * 55.0;
@@ -672,7 +690,7 @@ private class RayGlRenderer(
                 }
                 // The song's colour, lifted so that a dark cover still gives a visible fog.
                 float peak = max(uFogTint.r, max(uFogTint.g, uFogTint.b));
-                fogCol = mix(fogCol, uFogTint.rgb / max(peak, 0.2), uFogTint.a * 0.90);
+                fogCol = mix(fogCol, uFogTint.rgb / max(peak, 0.2) * mix(1.0, 0.65, uMoon), uFogTint.a * 0.90);
 
                 // Back to front: fog, shadow, light, clouds (premultiplied).
                 float aF = fog * 0.90;

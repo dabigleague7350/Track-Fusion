@@ -86,10 +86,10 @@ internal fun DrawScope.ecoRare(t: Float) {
     // Night-only life: quiet amber fireflies rise between the trees instead of daytime animals/UFOs.
     if (isNightPhase()) {
         for (i in 0 until 11) {
-            val drift = (t * FULL * (0.018f + (i % 4) * 0.003f) + i * 0.137f) % 1f
-            val x = w * (0.06f + ((i * 37) % 87) / 100f) + sin(t * 5f + i * 1.7f) * 10f * d
+            val drift = 0.5f + 0.5f * sin(t * FULL + i * 0.86f)
+            val x = w * (0.06f + ((i * 37) % 87) / 100f) + sin(t * FULL + i * 1.7f) * 10f * d
             val y = h * (0.48f + ((i * 19) % 35) / 100f) - drift * h * 0.12f
-            val pulse = (0.5f + 0.5f * sin(t * FULL * 0.8f + i * 2.1f)).coerceIn(0f, 1f)
+            val pulse = (0.5f + 0.5f * sin(t * FULL * 3f + i * 2.1f)).coerceIn(0f, 1f)
             val glow = Color(0xFFFFE7A0).copy(alpha = 0.10f + pulse * 0.20f)
             drawCircle(
                 Brush.radialGradient(listOf(glow, Color.Transparent), center = Offset(x, y), radius = (8f + pulse * 5f) * d),

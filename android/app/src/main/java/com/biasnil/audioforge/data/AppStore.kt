@@ -233,6 +233,9 @@ data class AppSettings(
 
     /** Atmospheric lighting: tint the fog with the playing cover's colour. */
     val neoFogSongColour: Boolean = false,
+
+    /** Atmospheric lighting: let the fog creep very slowly. */
+    val neoFogDrift: Boolean = true,
     /** Shader detail: 0 Low, 1 Balanced, 2 High, 3 Ultra. */
     val rayQuality: Int = 1,
     val glass3d: Boolean = false,
@@ -506,6 +509,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
                 neoLightPercent = root.optInt("neoLightPercent", 60).coerceIn(0, 100),
                 rayQuality = root.optInt("rayQuality", 1).coerceIn(0, 3),
                 neoFogSongColour = root.optBoolean("neoFogSongColour", false),
+                neoFogDrift = root.optBoolean("neoFogDrift", true),
                 glass3d = root.optBoolean("glass3d", false),
                 rowSize = root.optInt("rowSize", 1).coerceIn(0, 2),
                 showTrackNumbers = root.optBoolean("showTrackNumbers", true),
@@ -656,7 +660,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
             .put("uiSounds", settings.uiSounds)
             .put("uiSoundsMuteWhilePlaying", settings.uiSoundsMuteWhilePlaying)
             .put("skyTint", settings.skyTint)
-            .put("timeOfDayMode", settings.timeOfDayMode.coerceIn(0, 7))
+            .put("timeOfDayMode", settings.timeOfDayMode.coerceIn(0, 10))
             .put("slowedReverb", settings.slowedReverb)
             .put("colourfulBackground", settings.colourfulBackground)
             .put("mirrorLayout", settings.mirrorLayout)
@@ -664,6 +668,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
             .put("neoLightPercent", settings.neoLightPercent)
             .put("rayQuality", settings.rayQuality)
             .put("neoFogSongColour", settings.neoFogSongColour)
+            .put("neoFogDrift", settings.neoFogDrift)
             .put("glass3d", settings.glass3d)
             .put("rowSize", settings.rowSize)
             .put("showTrackNumbers", settings.showTrackNumbers)

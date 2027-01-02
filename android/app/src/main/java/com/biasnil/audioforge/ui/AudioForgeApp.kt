@@ -517,6 +517,7 @@ private fun AudioForgeAppContent(
                 val covered = stack.isNotEmpty()
                 // One clock for the album box, shared by the page and its background.
                 val boxOpen = stack.any { isBoxPage(it) }
+        remember(stack) { ScreenMotion.start(); stack.size }
                 val box = remember { androidx.compose.animation.core.Animatable(if (boxOpen) 1f else 0f) }
                 val boxShut by remember { derivedStateOf { box.value == 0f } }
                 LaunchedEffect(boxOpen) {
@@ -528,7 +529,7 @@ private fun AudioForgeAppContent(
                             androidx.compose.runtime.withFrameNanos { }
                         }
                         val ms = if (boxOpen) MotionTokens.boxOpenMs else MotionTokens.boxCloseMs
-                        box.animateTo(target, tween(ms, easing = LinearEasing))
+                        box.glideTo(target, if (boxOpen) ms else ms + 120)
                     }
                 }
                 // Lag fix: once a real page has finished sliding over Home (or a game is being played),
@@ -724,7 +725,7 @@ private fun AudioForgeAppContent(
                                 fadeIn(tween(1)) togetherWith fadeOut(tween(160, easing = MotionTokens.crispExit))
                             closing && boxed ->
                                 (fadeIn(tween(200, delayMillis = 180)) togetherWith
-                                    fadeOut(tween(1, delayMillis = MotionTokens.boxCloseMs + 120)))
+                                    fadeOut(tween(1, delayMillis = MotionTokens.boxCloseMs + 340)))
                                     .apply { targetContentZIndex = -1f }
                             opening && detailMove ->
                                 (fadeIn(tween(230, delayMillis = 40, easing = LinearOutSlowInEasing)) +
@@ -770,6 +771,7 @@ Box(lightFade().fillMaxSize(), propagateMinConstraints = true) {
                                 time = { box.value },
                                 // Leaving onto another page or the player: close the back so they don't mix.
                                 backWall = page !in stack && stack.isNotEmpty(),
+                                    cover = boxCover(page),
                                 content = shown,
                             )
                         } else {

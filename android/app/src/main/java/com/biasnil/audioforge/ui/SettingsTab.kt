@@ -609,6 +609,11 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
                 )
                 if (settings.neoLight) {
                     SettingsSwitchRow(
+                        label = "Slow moving fog",
+                        checked = settings.neoFogDrift,
+                        onCheckedChange = { on -> store.update { it.copy(neoFogDrift = on) } },
+                    )
+                    SettingsSwitchRow(
                         label = "Fog follows song colour",
                         checked = settings.neoFogSongColour,
                         onCheckedChange = { on -> store.update { it.copy(neoFogSongColour = on) } },

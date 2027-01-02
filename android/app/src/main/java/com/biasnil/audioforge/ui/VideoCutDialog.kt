@@ -330,8 +330,12 @@ fun VideoCutDialog(
         ) {
             Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 AndroidView(
-                    modifier = Modifier.width(64.dp).height(36.dp).clip(RoundedCornerShape(8.dp)),
-                    factory = { PlayerView(it).apply { useController = false } },
+                    modifier = Modifier.width(96.dp).height(54.dp).clip(RoundedCornerShape(8.dp)),
+                    // A texture view, so the picture shows inside the rounded bar.
+                    factory = {
+                        val view = android.view.LayoutInflater.from(it).inflate(com.biasnil.audioforge.R.layout.video_wallpaper, null) as PlayerView
+                        view.apply { useController = false }
+                    },
                     update = {
                         it.player = player
                         it.resizeMode = if (fitWhole) AspectRatioFrameLayout.RESIZE_MODE_FIT else AspectRatioFrameLayout.RESIZE_MODE_ZOOM

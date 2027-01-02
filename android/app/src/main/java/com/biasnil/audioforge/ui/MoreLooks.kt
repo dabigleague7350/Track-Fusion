@@ -1,5 +1,7 @@
 package com.biasnil.audioforge.ui
 
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
@@ -753,27 +755,22 @@ fun TechnozenBackground(
     val clock = rememberAmbientClock(MotionTokens.ambientLoopMs)
     val path = remember { Path() }
     val jade = tint ?: if (light) Color(0xFF23805F) else Color(0xFF4FE0B0)
-    val bamboo = if (light) Color(0xFF3F7D4E) else Color(0xFF2F8F68)
 
-    // A calm sky and two quiet hills.
+    // A futuristic zen room: lime walls over a glossy floor.
     Canvas(modifier.fillMaxSize().cachedLayer()) {
         val w = size.width
         val h = size.height
+        val floor = h * 0.76f
         drawRect(Brush.verticalGradient(
-            if (light) listOf(Color(0xFFF6F8F1), Color(0xFFDCEFE3), Color(0xFFB9DFCF))
-            else listOf(Color(0xFF04110F), Color(0xFF0A2423), Color(0xFF103A34)),
+            if (light) listOf(Color(0xFFFBFFF2), Color(0xFFE4F6C4), Color(0xFFC3E887))
+            else listOf(Color(0xFF031208), Color(0xFF0B2A16), Color(0xFF1B4A24)),
+            endY = floor,
         ))
-        for (layer in 0..1) {
-            val top = h * (0.74f + layer * 0.07f)
-            val hill = Path().apply {
-                moveTo(0f, h); lineTo(0f, top)
-                quadraticBezierTo(w * (0.3f + layer * 0.4f), top - h * 0.07f, w, top + h * 0.02f)
-                lineTo(w, h); close()
-            }
-            drawPath(hill, jade.copy(alpha = 0.16f + layer * 0.12f))
-        }
+        val gloss = if (light) listOf(Color.White, Color(0xFFE3F2D2)) else listOf(Color(0xFF24502F), Color(0xFF06140B))
+        drawRect(Brush.verticalGradient(gloss, startY = floor, endY = h), Offset(0f, floor), Size(w, h - floor))
+        for (i in -4..4) drawLine(jade.copy(alpha = 0.16f), Offset(w * (0.5f + i * 0.07f), floor), Offset(w * (0.5f + i * 0.34f), h), 1.dp.toPx())
+        drawLine(Color.White.copy(alpha = 0.6f), Offset(0f, floor), Offset(w, floor), 1.5.dp.toPx())
     }
-
     Canvas(Modifier.fillMaxSize()) {
         val t = clock.value
         val w = size.width
@@ -781,71 +778,78 @@ fun TechnozenBackground(
         val lv = song.value
         val bass = if (lv.size < 4) 0f else (lv[0] + lv[1] + lv[2] + lv[3]) / 4f
         val turn = 2f * PI.toFloat()
-        // One moon gate, ringed by the song's spectrum.
+        val floor = h * 0.76f
+        // The round white-ringed window, with bubbles rising in it.
         val c = Offset(w * 0.5f, h * 0.27f)
-        val r = w * 0.25f * (1f + 0.08f * bass)
-        drawCircle(Brush.radialGradient(listOf(jade.copy(alpha = 0.20f + 0.35f * bass), Color.Transparent), center = c, radius = r * 1.8f), r * 1.8f, c)
-        drawArc(jade.copy(alpha = 0.8f), t * 360f, 320f, false, Offset(c.x - r, c.y - r), Size(r * 2f, r * 2f), style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
+        val r = w * 0.27f * (1f + 0.06f * bass)
+        drawCircle(Brush.radialGradient(listOf(jade.copy(alpha = 0.30f + 0.35f * bass), Color.Transparent), center = c, radius = r * 1.8f), r * 1.8f, c)
+        drawCircle(Brush.verticalGradient(
+            if (light) listOf(Color(0xFFBFE9FF), Color(0xFFF4FFE0)) else listOf(Color(0xFF06222C), Color(0xFF1F5A3A)),
+            startY = c.y - r, endY = c.y + r,
+        ), r, c)
+        path.reset()
+        path.addOval(Rect(c.x - r, c.y - r, c.x + r, c.y + r))
+        clipPath(path) {
+            for (i in 0 until 12) {
+                val p = (t * (4 + i % 3) + i * 0.083f) % 1f
+                val at = Offset(c.x - r + 2f * r * ((i * 0.618f) % 1f) + wave(t, 12f, i * 0.2f) * 6.dp.toPx(), c.y + r - p * 2f * r)
+                val br = (3 + i % 4 * 2).dp.toPx()
+                drawCircle(Color.White.copy(alpha = 0.25f), br, at)
+                drawCircle(Color.White.copy(alpha = 0.75f), br, at, style = Stroke(1.dp.toPx()))
+            }
+        }
+        drawCircle(Color.White, r, c, style = Stroke(9.dp.toPx()))
+        // The song's spectrum round the window.
         for (i in 0 until 48) {
             val a = i / 48f * turn
             val level = if (lv.isEmpty()) 0.12f + 0.08f * wave(t, 12f, i / 8f) else lv[minOf(i, 47 - i) % lv.size]
             val from = r + 11.dp.toPx()
-            val to = from + 3.dp.toPx() + w * 0.13f * level
+            val to = from + 3.dp.toPx() + w * 0.11f * level
             drawLine(jade.copy(alpha = 0.6f), Offset(c.x + cos(a) * from, c.y + sin(a) * from), Offset(c.x + cos(a) * to, c.y + sin(a) * to), 3.dp.toPx(), StrokeCap.Round)
         }
-        // Circuit traces carrying light towards the gate.
-        for (i in 0 until 4) {
-            val dir = if (i % 2 == 0) 1f else -1f
-            val x0 = if (i % 2 == 0) 0f else w
-            val y = h * (if (i < 2) 0.10f else 0.47f)
-            val start = Offset(x0, y)
-            val elbow = Offset(x0 + dir * w * 0.08f, y)
-            val end = Offset(x0 + dir * w * 0.20f, y + h * (if (i < 2) 0.06f else -0.06f))
-            drawLine(jade.copy(alpha = 0.35f), start, elbow, 1.5.dp.toPx())
-            drawLine(jade.copy(alpha = 0.35f), elbow, end, 1.5.dp.toPx())
-            val p = (t * 8f + i * 0.25f) % 1f
-            val dot = if (p < 0.5f) start + (elbow - start) * (p * 2f) else elbow + (end - elbow) * (p * 2f - 1f)
-            drawCircle(jade, (2.5f + 3f * bass).dp.toPx(), dot)
+        drawOval(Color.White.copy(alpha = if (light) 0.6f else 0.08f + 0.15f * bass), Offset(c.x - r, floor + h * 0.03f), Size(r * 2f, r * 0.45f))
+        // A glass globe turning on the floor, with its meridians.
+        val gr = w * 0.13f
+        val g = Offset(w * 0.75f, floor - gr * 0.6f)
+        drawOval(Color.Black.copy(alpha = 0.18f), Offset(g.x - gr, g.y + gr * 0.85f), Size(gr * 2f, gr * 0.35f))
+        drawCircle(Brush.radialGradient(
+            listOf(Color.White.copy(alpha = 0.9f), jade.copy(alpha = 0.45f), jade.copy(alpha = 0.8f)),
+            center = g + Offset(-gr * 0.35f, -gr * 0.4f), radius = gr * 1.7f,
+        ), gr, g)
+        for (i in 0 until 6) {
+            val half = gr * abs(cos(t * turn * 3f + i * turn / 12f))
+            drawOval(Color.White.copy(alpha = 0.6f), Offset(g.x - half, g.y - gr), Size(half * 2f, gr * 2f), style = Stroke(1.dp.toPx()))
         }
-        // The pond: ripples grow with the bass while two koi circle it.
-        val pond = Offset(w * 0.46f, h * 0.90f)
-        drawOval(Color(0xFF3E8FA0).copy(alpha = 0.35f), Offset(pond.x - w * 0.40f, pond.y - h * 0.055f), Size(w * 0.80f, h * 0.11f))
-        for (i in 0..2) {
-            val q = (t * 10f + i / 3f) % 1f
-            val rw = w * (0.06f + 0.30f * q) * (1f + 0.15f * bass)
-            drawOval(Color.White.copy(alpha = (1f - q) * (0.4f + 0.4f * bass)), Offset(pond.x - rw, pond.y - rw * 0.13f), Size(rw * 2f, rw * 0.26f), style = Stroke(1.5.dp.toPx()))
+        for (lat in listOf(-0.5f, 0f, 0.5f)) {
+            val half = gr * sqrt(1f - lat * lat)
+            drawOval(Color.White.copy(alpha = 0.45f), Offset(g.x - half, g.y + lat * gr - half * 0.12f), Size(half * 2f, half * 0.24f), style = Stroke(1.dp.toPx()))
         }
-        for (k in 0..1) {
-            val a = t * turn * 3f + k * PI.toFloat()
-            val fish = Offset(pond.x + cos(a) * w * 0.26f, pond.y + sin(a) * h * 0.032f)
-            val body = if (k == 0) Color(0xFFFF8A4C) else Color(0xFFF4F1EA)
-            rotate(degrees = atan2(cos(a) * h * 0.032f, -sin(a) * w * 0.26f) * 360f / turn, pivot = fish) {
-                drawOval(body, Offset(fish.x - 15.dp.toPx(), fish.y - 6.dp.toPx()), Size(30.dp.toPx(), 12.dp.toPx()))
-                path.reset()
-                path.moveTo(fish.x - 13.dp.toPx(), fish.y)
-                path.lineTo(fish.x - 24.dp.toPx(), fish.y - 7.dp.toPx())
-                path.lineTo(fish.x - 24.dp.toPx(), fish.y + 7.dp.toPx())
-                path.close()
-                drawPath(path, body)
+        // White globe lamps swaying on their cords.
+        val lampX = floatArrayOf(0.09f, 0.91f, 0.22f)
+        val cord = floatArrayOf(0.16f, 0.22f, 0.07f)
+        for (i in 0 until 3) lamp(w * lampX[i], h * cord[i], (18 - i * 3).dp.toPx(), wave(t, 9f, i * 0.33f) * 4f, light)
+        // Little white cubes drifting down.
+        for (i in 0 until 8) {
+            val p = (t * (2 + i % 2) + i * 0.127f) % 1f
+            val edge = (7 + i % 3 * 3).dp.toPx()
+            val at = Offset(w * ((i * 0.618f + 0.2f) % 1f), p * h * 1.1f - h * 0.05f)
+            rotate(p * 360f + i * 40f, at) {
+                drawRoundRect(Color.White.copy(alpha = if (light) 0.95f else 0.5f), at - Offset(edge / 2f, edge / 2f), Size(edge, edge), CornerRadius(edge * 0.25f))
             }
         }
-        // Three bamboo stalks swaying, and a few leaves on the wind.
-        for (i in 0..2) {
-            val x = w * (0.97f - i * 0.05f)
-            val top = h * (0.55f + i * 0.08f)
-            val sway = wave(t, 6f, i * 0.3f) * (5f + 10f * bass).dp.toPx()
-            drawLine(bamboo, Offset(x, h), Offset(x + sway, top), (7 - i).dp.toPx(), StrokeCap.Round)
-            for (n in 1..3) {
-                val joint = Offset(x + sway * n / 3f, h + (top - h) * n / 3f)
-                drawLine(bamboo, joint, Offset(joint.x - 24.dp.toPx() + sway, joint.y - 12.dp.toPx()), 4.dp.toPx(), StrokeCap.Round)
+        // Green butterflies.
+        for (i in 0 until 3) {
+            val a = turn * (t * (2 + i) + i * 0.37f)
+            val at = Offset(w * (0.5f + 0.38f * sin(a)), h * (0.44f + 0.13f * i) + sin(a * 3f) * h * 0.04f)
+            val open = 0.25f + 0.75f * abs(sin(t * turn * 90f + i))
+            val wing = 12.dp.toPx()
+            for (side in listOf(-1f, 1f)) {
+                val upper = wing * open
+                val lower = upper * 0.75f
+                drawOval(Color(0xFF4FBF34), Offset(if (side < 0f) at.x - upper else at.x, at.y - wing * 0.9f), Size(upper, wing))
+                drawOval(Color(0xFF9FE05F), Offset(if (side < 0f) at.x - lower else at.x, at.y), Size(lower, wing * 0.7f))
             }
-        }
-        for (i in 0 until 7) {
-            val p = (t * 2f * (1 + i % 2) + i * 0.143f) % 1f
-            val at = Offset(w * ((i * 0.618f) % 1f) + wave(t, 5f, i * 0.2f) * 20.dp.toPx(), h * (p * 1.1f - 0.05f))
-            rotate(degrees = t * 720f + i * 50f, pivot = at) {
-                drawOval(jade.copy(alpha = 0.55f), Offset(at.x - 7.dp.toPx(), at.y - 3.dp.toPx()), Size(14.dp.toPx(), 6.dp.toPx()))
-            }
+            drawLine(Color(0xFF2C5A22), at - Offset(0f, wing * 0.8f), at + Offset(0f, wing * 0.7f), 2.dp.toPx(), StrokeCap.Round)
         }
         drawRect(veil)
         zenVisitors(t)

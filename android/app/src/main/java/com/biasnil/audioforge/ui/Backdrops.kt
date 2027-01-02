@@ -102,7 +102,7 @@ fun AquaBackground(
     val animated = LocalBackdropAnimated.current
     val (clock, bubbleClock) = rememberSceneClocks("aqua")
 
-    val phaseSpec = dayPhaseSpec()
+    val phaseSpec = liveDayPhaseSpec()
     val originalAqua = ImageBitmap.imageResource(R.drawable.bg_aqua)
     Canvas(modifier.fillMaxSize().cachedLayer()) {
         drawImage(originalAqua, dstSize = IntSize(size.width.toInt(), size.height.toInt()))

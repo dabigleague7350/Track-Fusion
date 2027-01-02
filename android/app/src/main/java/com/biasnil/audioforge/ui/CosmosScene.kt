@@ -99,7 +99,7 @@ fun CosmosBackground(
             val directionLength = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
             val nx = dx / directionLength
             val ny = dy / directionLength
-            val scatter = fract(t * (0.55f + s.cycles * 0.16f) + s.phase)
+            val scatter = fract(t * (1 + s.cycles.toInt() % 2) + s.phase)
             val distance = 0.04f + scatter * 0.92f
             val x = w * (0.5f + nx * distance)
             val y = h * (0.5f + ny * distance)
@@ -158,7 +158,7 @@ fun CosmosBackground(
         if (sin(orbit) >= 0f) drawCircle(moonColour, pr * 0.16f, moon)
         // Two small companion worlds add motion without crowding the main planet.
         for (k in 0 until 2) {
-            val companionOrbit = t * (1.8f + k * 0.7f) * 6.2832f + k * 2.4f
+            val companionOrbit = t * (2 + k) * 6.2832f + k * 2.4f
             val companionR = pr * (0.42f + k * 0.16f)
             val companion = Offset(
                 w * (0.18f + k * 0.10f) + cos(companionOrbit) * w * (0.085f + k * 0.025f),

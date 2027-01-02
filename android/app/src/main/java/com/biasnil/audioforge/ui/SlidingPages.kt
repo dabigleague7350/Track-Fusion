@@ -78,13 +78,14 @@ internal fun SlidingPages(
         }
         if (current != shown) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         val target = if (current == shown) 0f else 1f
-        animate(progress, target, release[0], landing) { value, _ -> progress = value }
+        animate(progress, target, release[0], landing) { value, _ -> progress = value; UiBusy.hold() }
         release[0] = 0f
         if (current != shown) settle()
         incoming = null
     }
 
     val drag = rememberDraggableState { delta ->
+        UiBusy.hold()
         pull -= delta * mirror
         val at = swipeable.indexOf(shown)
         val toward = if (pull > 0f) 1 else -1
@@ -118,7 +119,7 @@ internal fun SlidingPages(
                     } else {
                         returning[0] = scope.launch {
                             val back = if (to == null) 0f else forward // no fling past either end
-                            animate(progress, 0f, back, landing) { value, _ -> progress = value }
+                            animate(progress, 0f, back, landing) { value, _ -> progress = value; UiBusy.hold() }
                             incoming = null
                         }
                     }

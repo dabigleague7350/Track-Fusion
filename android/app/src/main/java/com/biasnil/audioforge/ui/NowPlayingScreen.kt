@@ -939,7 +939,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                         ) {
                     if (showVisualizer) {
                         Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-                            NowPlayingVisualizer(track, themeColor ?: MaterialTheme.colorScheme.primary, cover, Modifier.aspectRatio(1f))
+                            if (rememberSettled()) NowPlayingVisualizer(track, themeColor ?: MaterialTheme.colorScheme.primary, cover, Modifier.aspectRatio(1f))
                         }
                     } else {
                         val videoFit = remember(videoUri) { videoUri != null && readWallpaperFit(context, videoUri) }
@@ -2229,3 +2229,14 @@ private fun rememberGenre(track: Track): String? {
 /** How far a swiped cover travels: right off the screen, not just out of its own half. */
 private fun coverExit(width: Float): Float =
     maxOf(width * 1.1f, android.content.res.Resources.getSystem().displayMetrics.widthPixels.toFloat())
+
+/** True once the screen has finished sliding in, so heavy drawing does not compete with the transition. */
+@Composable
+private fun rememberSettled(): Boolean {
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(MotionTokens.sheetEnterMs + 60L)
+        settled = true
+    }
+    return settled
+}

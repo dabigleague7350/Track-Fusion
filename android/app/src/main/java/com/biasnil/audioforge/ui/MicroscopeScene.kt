@@ -1,5 +1,6 @@
 package com.biasnil.audioforge.ui
 
+import kotlin.math.atan2
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -49,10 +50,6 @@ internal fun MicroscopeBackground(
         )
         val ink = if (light) Color(0xFF245B61) else Color(0xFF9FFFE6)
         val middle = Offset(w / 2f, h / 2f)
-        for (k in 1..2) drawCircle(ink.copy(alpha = 0.14f), unit * 0.22f * k, middle, style = Stroke(1.dp.toPx()))
-        drawLine(ink.copy(alpha = 0.14f), Offset(0f, middle.y), Offset(w, middle.y), 1.dp.toPx())
-        drawLine(ink.copy(alpha = 0.14f), Offset(middle.x, 0f), Offset(middle.x, h), 1.dp.toPx())
-        for (k in -12..12) drawLine(ink.copy(alpha = 0.3f), Offset(middle.x + k * unit * 0.04f, middle.y - (if (k % 5 == 0) 7 else 3).dp.toPx()), Offset(middle.x + k * unit * 0.04f, middle.y), 1.dp.toPx())
         fun stain(argb: Long): Color {
             val base = Color(argb)
             if (!light) return base.copy(alpha = 0.9f)
@@ -70,7 +67,13 @@ internal fun MicroscopeBackground(
             }
         }
         // Every drift is a whole number of cycles, so nothing jumps when the clock wraps.
-        fun drift(x: Float, y: Float, k: Int) = Offset(w * x + sin(tau * (t * (1 + k % 2) + k * 0.21f)) * w * 0.07f, h * y + cos(tau * (t * (2 - k % 2) + k * 0.37f)) * h * 0.035f)
+        fun drift(x: Float, y: Float, k: Int) = Offset(w * x + sin(tau * (t * (1 + k % 2) + k * 0.21f)) * w * 0.14f, h * y + cos(tau * (t * (2 - k % 2) + k * 0.37f)) * h * 0.08f)
+        // Out-of-focus shapes deeper in the drop.
+        for (i in 0 until 8) {
+            val p = drift((i * 0.618f + 0.3f) % 1f, (i * 0.377f + 0.5f) % 1f, i + 23)
+            val r = unit * (0.07f + 0.03f * (i % 3))
+            drawCircle(Brush.radialGradient(listOf(ink.copy(alpha = 0.13f), Color.Transparent), center = p, radius = r), r, p)
+        }
         for (i in 0 until 40) {
             val p = drift((i * 0.618f) % 1f, (i * 0.377f) % 1f, i)
             val lean = tau * (t * 3f + i * 0.13f)
@@ -122,11 +125,16 @@ internal fun MicroscopeBackground(
             drawCircle(colour, r * 0.30f, c, style = Stroke(1.5.dp.toPx()))
         }
         for (i in 0 until 3) {
-            val c = drift(listOf(0.42f, 0.66f, 0.40f)[i], listOf(0.38f, 0.58f, 0.72f)[i], i + 17)
+            val dir = if (i % 2 == 0) 1f else -1f
+            val a = dir * tau * (t * (2 + i % 2) + i * 0.31f)
+            val rx = w * (0.28f + 0.05f * i)
+            val ry = h * (0.15f + 0.06f * i)
+            val c = Offset(w * 0.5f + rx * cos(a), h * (0.30f + 0.20f * i) + ry * sin(a))
+            val heading = atan2(dir * ry * cos(a), -dir * rx * sin(a)) * 360f / tau
             val long = unit * (0.24f - 0.03f * i)
             val wide = long * 0.40f
             val colour = stain(listOf(0xFFE0558F, 0xFF2FA8C8, 0xFF8C72E8)[i])
-            rotate(i * 55f - 30f + sin(tau * (t * 2f + i * 0.3f)) * 35f, c) {
+            rotate(heading + sin(tau * t * 45f + i) * 5f, c) {
                 val corner = c - Offset(long / 2f, wide / 2f)
                 for (n in 0 until 44) {
                     val a = n * tau / 44f
@@ -140,6 +148,14 @@ internal fun MicroscopeBackground(
                 for (k in listOf(-0.28f, 0.24f, 0.34f)) drawCircle(colour.copy(alpha = 0.5f), wide * 0.10f, c + Offset(long * k, wide * (if (k > 0.3f) -0.12f else 0.1f)), style = Stroke(1.5.dp.toPx()))
             }
         }
+        // The round field of the eyepiece.
+        val reachOut = hypot(w, h) * 0.5f
+        drawRect(Brush.radialGradient(
+            0.55f to Color.Transparent,
+            1f to Color.Black.copy(alpha = if (light) 0.34f else 0.72f),
+            center = middle, radius = reachOut,
+        ))
+        drawCircle(ink.copy(alpha = 0.22f), minOf(w, h) * 0.62f, middle, style = Stroke(2.dp.toPx()))
         daylight(light, 0.35f)
         if (tint != null) drawRect(tint.copy(alpha = 0.06f))
         if (showTouchEffects) {

@@ -1,5 +1,7 @@
 package com.biasnil.audioforge.ui
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,6 +48,7 @@ fun NeoLightOverlay(
     modifier: Modifier = Modifier,
     quality: Int = 2,
     sun: Boolean = true,
+    fogDrift: Boolean = true,
     followSong: Boolean = false,
 ) {
     if (strength <= 0.01f) return
@@ -62,8 +65,7 @@ fun NeoLightOverlay(
         onDispose { lifecycle.removeObserver(observer) }
     }
     val animate = LocalBackdropAnimated.current && started
-    val phase = currentDayPhase()
-    val spec = dayPhaseSpec(phase)
+    val spec = liveDayPhaseSpec()
     val touchRevision = BackdropTouch.version
     val touchX = BackdropTouch.x
     val touchY = BackdropTouch.y
@@ -74,11 +76,12 @@ fun NeoLightOverlay(
     val songColour = if (followSong) rememberSongColour() else null
     // Glide from one song's colour to the next.
     val fogTint = songColour?.let { animateColorAsState(it, tween(1200), label = "fogTint").value }
-    val frame = remember(sun, fogTint, light, strength, animate, quality, phase, accent, touchRevision, touchX, touchY, touchAt) {
+    val frame = remember(sun, fogDrift, fogTint, light, strength, animate, quality, spec, accent, touchRevision, touchX, touchY, touchAt) {
         RayGlFrame(
             light = light,
             strength = strength.coerceIn(0f, 1f),
-            animate = animate,
+            // With no clouds and still fog there is nothing to animate.
+            animate = animate && (sun || fogDrift),
             quality = quality.coerceIn(0, 3),
             phase = spec,
             accent = accent,
@@ -87,6 +90,7 @@ fun NeoLightOverlay(
             touchAtMs = touchAt,
             sun = sun,
             fogTint = fogTint,
+            fogDrift = fogDrift,
         )
     }
 

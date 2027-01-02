@@ -130,6 +130,7 @@ private val PAGES: List<Pair<String, List<Opt>>> = listOf(
         flag("Video wallpapers", { videoWallpaperEnabled }) { copy(videoWallpaperEnabled = it) },
         flag("Clear mode button", { cleanScreenButton }) { copy(cleanScreenButton = it) },
         flag("Interface sounds", { uiSounds }) { copy(uiSounds = it) },
+        flag("Mute SFX on music", { uiSoundsMuteWhilePlaying }) { copy(uiSoundsMuteWhilePlaying = it) },
     ),
     "Audio" to listOf(
         flag("Auto DJ", { autoDj }) { copy(autoDj = it) },

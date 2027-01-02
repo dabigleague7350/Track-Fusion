@@ -46,7 +46,7 @@ object SceneLife {
 internal class Mote(val x: Float, val y: Float, val size: Float, val cycles: Int, val phase: Float)
 
 /** One step of the scenery clock: 20 updates per second is enough for slow ambient motion. */
-private const val AMBIENT_STEP_MS = 50L
+private const val AMBIENT_WAIT_MS = 24L // then the next refresh: a steady 30-40 steps a second
 
 /**
  * Calls [onStep] at a restrained ambient rate, and only while the owning screen is visible and
@@ -64,11 +64,12 @@ internal fun DriftLoop(onStep: (elapsedMs: Long) -> Unit) {
             // covered/backgrounded scene resumes from its last phase instead of jumping with uptime.
             var lastStepAt = SystemClock.uptimeMillis()
             while (true) {
-                delay(AMBIENT_STEP_MS)
+                delay(AMBIENT_WAIT_MS)
+                androidx.compose.runtime.withFrameNanos { } // move in step with the screen
                 val now = SystemClock.uptimeMillis()
                 val elapsed = (now - lastStepAt).coerceAtLeast(0L)
                 lastStepAt = now
-                latestStep(elapsed)
+                if (!UiBusy.isBusy) latestStep(elapsed)
             }
         }
     }

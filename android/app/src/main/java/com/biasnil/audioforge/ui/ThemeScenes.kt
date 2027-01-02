@@ -382,7 +382,7 @@ fun AuroraCurtainBackground(
                 drawCircle(Color.White.copy(alpha = 0.88f * twinkle), radius = s.size.dp.toPx() * 0.7f, center = Offset(s.x * w, s.y * h * 0.84f))
             }
             // Subtle drifting shooting-star glint across the upper night sky.
-            val cometP = fract(t * 2.5f)
+            val cometP = fract(t * 3f)
             if (cometP < 0.16f) {
                 val q = cometP / 0.16f
                 val head = Offset(w * (0.12f + 0.68f * q), h * (0.09f + 0.18f * q))
@@ -678,7 +678,7 @@ fun SynthwaveBackground(
         }
         if (!light) {
             for (i in 0 until 2) {
-                val p = fract(t * 0.8f + i * 0.53f)
+                val p = fract(t + i * 0.53f)
                 val start = Offset(w * (0.22f + i * 0.57f + p * 0.12f), h * (0.10f + i * 0.13f + p * 0.06f))
                 val end = start + Offset(-w * 0.055f, h * 0.018f)
                 val fade = sin(p * Math.PI.toFloat())
