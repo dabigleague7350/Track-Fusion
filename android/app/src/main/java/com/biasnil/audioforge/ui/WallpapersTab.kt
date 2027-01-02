@@ -1,4 +1,5 @@
 package com.biasnil.audioforge.ui
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 
@@ -503,33 +504,13 @@ fun WallpaperTracksPage(entryId: String?, newVideoUri: String?, onBack: () -> Un
         allowNone = entry != null,
         onBack = onBack,
         header = {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1f).clickable { followSong = !followSong }, verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = followSong, onCheckedChange = { followSong = it })
-                        Text("Follow song", style = MaterialTheme.typography.labelLarge)
-                    }
-                    Row(Modifier.weight(1f).clickable { fitWhole = !fitWhole }, verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = fitWhole, onCheckedChange = { fitWhole = it })
-                        Text("Fit whole video", style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Wallpaper audio", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-                    Text("${(volume * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                }
-                Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..1f)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Playback speed", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-                    Text("${"%.2f".format(speed)}×", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                }
-                Slider(value = speed, onValueChange = { speed = it }, valueRange = 0.5f..2f, enabled = !followSong)
-                if (followSong) {
-                    Text("Follow song uses the song's timing; speed is fixed at 1× while it is on.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                WallpaperMenu(
+                    volume = volume, onVolume = { volume = it },
+                    speed = speed, onSpeed = { speed = it },
+                    fit = fitWhole, onFit = { fitWhole = it },
+                    follow = followSong, onFollow = { followSong = it },
+                )
             }
         },
     ) { chosen ->
@@ -636,17 +617,21 @@ private const val MIN_WALLPAPER_SECONDS = 3
 private fun ArchiveDownloadButton(identifier: String, onSaved: (Uri) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
-    var busy by remember(identifier) { mutableStateOf(false) }
-    var error by remember(identifier) { mutableStateOf<String?>(null) }
+    var busy by remember(identifier) { com.biasnil.audioforge.ui.WallpaperJobs.state("archive1:busy:$identifier", false) }
+    DisposableEffect(Unit) {
+        com.biasnil.audioforge.ui.WallpaperJobs.watching++
+        onDispose { com.biasnil.audioforge.ui.WallpaperJobs.watching-- }
+    }
+    var error by remember(identifier) { com.biasnil.audioforge.ui.WallpaperJobs.state<String?>("archive2:error:$identifier", null) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-        var stage by remember(identifier) { mutableStateOf("Connecting\u2026") }
+        var stage by remember(identifier) { com.biasnil.audioforge.ui.WallpaperJobs.state("archive3:stage:$identifier", "Connecting\u2026") }
         OutlinedButton(
             enabled = !busy,
             onClick = {
                 busy = true
                 error = null
                 stage = "Finding stream\u2026"
-                scope.launch {
+                com.biasnil.audioforge.ui.WallpaperJobs.scope.launch {
                     try {
                         val mirrors = com.biasnil.audioforge.data.ArchiveDownloader.streamMirrors(identifier)
                         var pickedStream: String? = null
@@ -667,7 +652,7 @@ private fun ArchiveDownloadButton(identifier: String, onSaved: (Uri) -> Unit) {
                         } else {
                             AeroSounds.playSuccess()
                             val work = java.io.File(context.cacheDir, "archive-video-" + java.util.UUID.randomUUID())
-                            WallpaperDrafts.offer(WallpaperDraft(work, work, pickedMs, null, onSaved, pickedStream))
+                            WallpaperDrafts.offer(WallpaperDraft(work, work, pickedMs, null, onSaved, pickedStream), open = com.biasnil.audioforge.ui.WallpaperJobs.watching > 0)
                         }
                     } catch (e: CancellationException) {
                         throw e

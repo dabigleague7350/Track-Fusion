@@ -1,5 +1,10 @@
 package com.biasnil.audioforge.ui
 
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +45,8 @@ fun NeoLightOverlay(
     strength: Float,
     modifier: Modifier = Modifier,
     quality: Int = 2,
+    sun: Boolean = true,
+    followSong: Boolean = false,
 ) {
     if (strength <= 0.01f) return
 
@@ -64,7 +71,10 @@ fun NeoLightOverlay(
     // Once this process discovers an unsupported GLES/TextureView path, keep using the safe
     // Canvas renderer for subsequent compositions instead of retrying the failing view.
     var glFailed by remember { mutableStateOf(RayTracingRendererFallback.disabledForProcess) }
-    val frame = remember(light, strength, animate, quality, phase, accent, touchRevision, touchX, touchY, touchAt) {
+    val songColour = if (followSong) rememberSongColour() else null
+    // Glide from one song's colour to the next.
+    val fogTint = songColour?.let { animateColorAsState(it, tween(1200), label = "fogTint").value }
+    val frame = remember(sun, fogTint, light, strength, animate, quality, phase, accent, touchRevision, touchX, touchY, touchAt) {
         RayGlFrame(
             light = light,
             strength = strength.coerceIn(0f, 1f),
@@ -75,6 +85,8 @@ fun NeoLightOverlay(
             touchX = touchX,
             touchY = touchY,
             touchAtMs = touchAt,
+            sun = sun,
+            fogTint = fogTint,
         )
     }
 
@@ -88,7 +100,7 @@ fun NeoLightOverlay(
                     glFailed = true
                 },
             )
-        } else {
+        } else if (sun) {
             NeoLightCanvasFallback(
                 light = light,
                 accent = accent,
@@ -233,4 +245,14 @@ private fun NeoLightCanvasFallback(
             )
         }
     }
+}
+
+/** The main colour of the playing song's cover, or null when there is none. */
+@Composable
+private fun rememberSongColour(): Color? {
+    val playback = LocalAppContainer.current.playback
+    val track by remember { playback.state.map { it.current }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val cover = track?.let { rememberCoverArt(it, decodeSize = 64.dp).value }
+    return remember(cover) { cover?.themeColor() }
 }

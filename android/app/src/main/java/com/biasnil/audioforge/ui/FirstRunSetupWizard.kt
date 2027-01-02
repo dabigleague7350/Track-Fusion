@@ -1,4 +1,6 @@
 package com.biasnil.audioforge.ui
+import android.view.HapticFeedbackConstants
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.lerp
 
 import android.content.res.Configuration
@@ -128,7 +130,6 @@ private val PAGES: List<Pair<String, List<Opt>>> = listOf(
         flag("Video wallpapers", { videoWallpaperEnabled }) { copy(videoWallpaperEnabled = it) },
         flag("Clear mode button", { cleanScreenButton }) { copy(cleanScreenButton = it) },
         flag("Interface sounds", { uiSounds }) { copy(uiSounds = it) },
-        flag("Mute SFX on music", { uiSoundsMuteWhilePlaying }) { copy(uiSoundsMuteWhilePlaying = it) },
     ),
     "Audio" to listOf(
         flag("Auto DJ", { autoDj }) { copy(autoDj = it) },
@@ -181,6 +182,7 @@ internal fun FirstRunSetupWizard(
     onComplete: (String?, (AppSettings) -> AppSettings) -> Unit,
 ) {
     val baseContext = LocalContext.current
+    val view = LocalView.current
     val baseConfig = LocalConfiguration.current
     var page by rememberSaveable { mutableIntStateOf(0) }
     var language by rememberSaveable { mutableStateOf(initialLanguage ?: "system") }
@@ -296,10 +298,15 @@ internal fun FirstRunSetupWizard(
                     repeat(last + 1) { idx ->
                         val active = idx == page
                         val done = idx < page
+                        val stretch by androidx.compose.animation.core.animateFloatAsState(
+                            if (active) 2.2f else 1f,
+                            androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 300f),
+                            label = "step",
+                        )
                         Box(
                             Modifier
                                 .height(5.dp)
-                                .weight(if (active) 2.2f else 1f)
+                                .weight(stretch)
                                 .clip(CircleShape)
                                 .background(
                                     when {
@@ -319,8 +326,11 @@ internal fun FirstRunSetupWizard(
                     targetState = page,
                     transitionSpec = {
                         val forward = targetState > initialState
-                        (slideInHorizontally(tween(240)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(200))) togetherWith
-                            (slideOutHorizontally(tween(180)) { if (forward) -it / 5 else it / 5 } + fadeOut(tween(140)))
+                        val bounce = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.75f, stiffness = 260f)
+                        (slideInHorizontally(bounce) { if (forward) it / 2 else -it / 2 } + fadeIn(tween(220)) +
+                            androidx.compose.animation.scaleIn(tween(320), initialScale = 0.9f)) togetherWith
+                            (slideOutHorizontally(tween(220)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(160)) +
+                                androidx.compose.animation.scaleOut(tween(220), targetScale = 0.9f))
                     },
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     label = "wizardStep",
@@ -341,7 +351,7 @@ internal fun FirstRunSetupWizard(
                                 verticalArrangement = Arrangement.Center,
                             ) {
                                 // Interactive concentric Aero glass orb: tapping plays sound & cycles accent preview!
-                                Box(contentAlignment = Alignment.Center) {
+                                Box(Modifier.popIn(0), contentAlignment = Alignment.Center) {
                                     Box(
                                         Modifier
                                             .size(172.dp)
@@ -365,6 +375,7 @@ internal fun FirstRunSetupWizard(
                                     Box(
                                         Modifier
                                             .size(116.dp)
+                                            .squish()
                                             .clip(CircleShape)
                                             .background(
                                                 Brush.radialGradient(
@@ -392,6 +403,7 @@ internal fun FirstRunSetupWizard(
                                 Spacer(Modifier.height(22.dp))
                                 Text(
                                     "Track Fusion",
+                                    modifier = Modifier.popIn(2),
                                     color = Color.White,
                                     fontSize = 38.sp,
                                     fontWeight = FontWeight.Black,
@@ -410,9 +422,11 @@ internal fun FirstRunSetupWizard(
                                     verticalArrangement = Arrangement.spacedBy(10.dp),
                                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                                 ) {
-                                    featureActions.forEach { (icon, lbl, targetStep) ->
+                                    featureActions.forEachIndexed { n, (icon, lbl, targetStep) ->
                                         Row(
                                             Modifier
+                                                .popIn(3 + n)
+                                                .squish()
                                                 .clip(RoundedCornerShape(50))
                                                 .background(
                                                     Brush.horizontalGradient(
@@ -475,6 +489,7 @@ internal fun FirstRunSetupWizard(
                             Column(
                                 Modifier
                                     .fillMaxWidth()
+                                    .popIn(0)
                                     .clip(RoundedCornerShape(24.dp))
                                     .background(Color.White.copy(alpha = 0.09f))
                                     .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(24.dp))
@@ -483,7 +498,7 @@ internal fun FirstRunSetupWizard(
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Box(
-                                        Modifier.size(46.dp).clip(CircleShape).background(accent.copy(alpha = 0.25f)),
+                                        Modifier.size(46.dp).popIn(5).finishBurst(accent).clip(CircleShape).background(accent.copy(alpha = 0.25f)),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Icon(AppIcons.Check, contentDescription = null, tint = accent, modifier = Modifier.size(26.dp))
@@ -519,8 +534,8 @@ internal fun FirstRunSetupWizard(
                                 Modifier.fillMaxSize().verticalScroll(scroll),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                Text(heading, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
-                                opts.forEach { opt ->
+                                Text(heading, Modifier.popIn(0), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                                opts.forEachIndexed { n, opt ->
                                     val now = opt.read(draft)
                                     fun choose(i: Int) {
                                         picks = picks + (all.indexOf(opt) to i)
@@ -529,10 +544,13 @@ internal fun FirstRunSetupWizard(
                                         Row(
                                             Modifier
                                                 .fillMaxWidth()
+                                                .popIn(n + 1)
+                                                .squish()
                                                 .clip(RoundedCornerShape(18.dp))
                                                 .background(Color.White.copy(alpha = 0.09f))
                                                 .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp))
                                                 .clickable {
+                                                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                                     AeroSounds.playToggle(now != 1)
                                                     choose(if (now == 1) 0 else 1)
                                                 }
@@ -543,7 +561,7 @@ internal fun FirstRunSetupWizard(
                                             Switch(checked = now == 1, onCheckedChange = { choose(if (it) 1 else 0) })
                                         }
                                     } else {
-                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Column(Modifier.popIn(n + 1), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                             Text(opt.title, color = Color.White.copy(alpha = 0.90f), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                             FlowRow(
                                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -580,7 +598,11 @@ internal fun FirstRunSetupWizard(
                         }
                     }
                     Button(
+                        modifier = Modifier.squish(),
                         onClick = {
+                            view.performHapticFeedback(
+                                if (page < last) HapticFeedbackConstants.CLOCK_TICK else HapticFeedbackConstants.LONG_PRESS,
+                            )
                             if (page < last) {
                                 AeroSounds.play(AeroSounds.Kind.PageOpen)
                                 page++
@@ -610,13 +632,18 @@ internal fun FirstRunSetupWizard(
 
 @Composable
 private fun SetupChip(label: String, selected: Boolean, accent: Color, onClick: () -> Unit) {
+    val view = LocalView.current
     Text(
         label,
         Modifier
+            .squish(selected)
             .clip(RoundedCornerShape(50))
             .background(if (selected) accent else Color.White.copy(alpha = 0.11f))
             .border(1.dp, if (selected) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
-            .clickable(onClick = onClick)
+            .clickable {
+                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                onClick()
+            }
             .padding(horizontal = 15.dp, vertical = 10.dp),
         color = if (selected) Color(0xFF061526) else Color.White,
         fontSize = 13.sp,

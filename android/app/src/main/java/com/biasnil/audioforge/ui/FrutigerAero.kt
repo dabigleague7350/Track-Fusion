@@ -1080,7 +1080,7 @@ private fun handleBubbleTap(x: Float, y: Float) {
         AeroSounds.playHit(BeatBubbles.lastHitKind, BeatBubbles.combo, BeatBubbles.lastSpeedBonus > 0)
         if (golden) AeroSounds.playPop(true)
         BeatBubbles.hitFeedback()
-    } else if (AeroBubbles.tap(x, y)) {
+    } else if (!BeatBubbles.gameMode && AeroBubbles.tap(x, y)) { // no background bubbles are on screen in a game
         val rare = AeroBubbles.registerPop()
         AeroSounds.playPop(rare, comboStep = AeroBubbles.total % 12)
         if (!rare && AeroBubbles.total > 0 && AeroBubbles.total % 10 == 0) {

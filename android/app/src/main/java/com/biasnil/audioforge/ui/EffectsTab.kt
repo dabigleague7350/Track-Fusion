@@ -105,7 +105,7 @@ fun EffectsTab(onOpenPage: (Page) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.tone_bass), style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(72.dp))
-            Slider(
+            SfxSlider(
                 value = settings.bassBoostDb,
                 onValueChange = { db -> store.update { it.copy(bassBoostDb = db.roundToInt().toFloat()) } },
                 valueRange = 0f..ToneParams.MAX_BASS_BOOST_DB,
@@ -199,7 +199,7 @@ fun EffectsTab(onOpenPage: (Page) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.karaoke_key), style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(72.dp))
-            Slider(
+            SfxSlider(
                 value = settings.karaokeKeySemitones.toFloat(),
                 onValueChange = { value -> store.update { it.copy(karaokeKeySemitones = value.roundToInt()) } },
                 valueRange = -AppSettings.MAX_KEY_SEMITONES.toFloat()..AppSettings.MAX_KEY_SEMITONES.toFloat(),
@@ -229,7 +229,7 @@ fun EffectsTab(onOpenPage: (Page) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.listening_balance), style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(72.dp))
-            Slider(
+            SfxSlider(
                 value = settings.balancePercent.toFloat(),
                 onValueChange = { value -> store.update { it.copy(balancePercent = (value / 5).roundToInt() * 5) } },
                 valueRange = -100f..100f,
@@ -406,7 +406,7 @@ private fun PercentRow(label: String, percent: Int, max: Int, enabled: Boolean, 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(72.dp))
-        Slider(
+        SfxSlider(
             value = percent.toFloat(),
             onValueChange = { onChange(((it / 5).roundToInt() * 5).coerceIn(0, max)) },
             valueRange = 0f..max.toFloat(),

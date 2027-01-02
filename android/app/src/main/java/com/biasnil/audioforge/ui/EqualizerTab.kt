@@ -153,7 +153,7 @@ private fun GainRow(label: String, gainDb: Float, enabled: Boolean, info: String
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(72.dp))
-        Slider(
+        SfxSlider(
             value = gainDb,
             onValueChange = { onGainChange((it * 2).roundToInt() / 2f) },
             valueRange = EqualizerSettings.MIN_GAIN_DB..EqualizerSettings.MAX_GAIN_DB,

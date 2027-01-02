@@ -86,7 +86,7 @@ class ReorderState<T>(private val listState: LazyListState, private val keyOf: (
 
     /** The drag handle's gesture. [current] is read when the drag starts and ends. */
     fun handleModifier(key: String, current: () -> List<T>, onMoved: (List<T>) -> Unit): Modifier =
-        Modifier.pointerInput(key) {
+        Modifier.dragSfx().pointerInput(key) {
             detectDragGestures(
                 onDragStart = { start(key, current()) },
                 onDrag = { change, amount ->

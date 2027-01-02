@@ -1239,7 +1239,7 @@ private fun GenreRouletteDialog(
         val delta = ((desiredMod - curMod) + 360f) % 360f
         val finalTarget = cur + 360f * 5f + delta
         scope.launch {
-            AeroSounds.playWhoosh()
+            AeroSounds.playRouletteSpin()
             rotation.animateTo(
                 targetValue = finalTarget,
                 animationSpec = tween(
@@ -1258,7 +1258,7 @@ private fun GenreRouletteDialog(
             val finalNorm = (((360f - (rotation.value % 360f)) % 360f) + 360f) % 360f
             pickedIndex = ((finalNorm / sliceAngle).toInt()).coerceIn(0, grouped.lastIndex)
             spinning = false
-            AeroSounds.playSuccess()
+            AeroSounds.playRouletteWin()
         }
     }
 

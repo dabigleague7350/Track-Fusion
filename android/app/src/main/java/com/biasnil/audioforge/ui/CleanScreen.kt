@@ -63,8 +63,8 @@ fun CleanScreenOverlay() {
         UiReveal.fullPage -> 96.dp
         else -> 158.dp
     }
-    val bottom by animateDpAsState(clearance, tween(380), label = "clearButtonY")
-    val side by animateDpAsState(if (on) 16.dp else 10.dp, tween(380), label = "clearButtonX")
+    val bottom by animateDpAsState(clearance, tween(260), label = "clearButtonY")
+    val side by animateDpAsState(if (on) 16.dp else 10.dp, tween(260), label = "clearButtonX")
     Box(Modifier.fillMaxSize()) {
         // Round 8: Clear mode is the look's own screen again -- no cover, no live wallpaper behind it.
         AnimatedVisibility(
@@ -112,6 +112,29 @@ fun CleanScreenOverlay() {
                     } else {
                         Icon(AppIcons.Fullscreen, contentDescription = "Clear mode", modifier = Modifier.size(22.dp), tint = Color.White)
                     }
+                }
+            }
+        }
+        // The same floating button on the other side: plays and stops the Sound Studio mix from any page.
+        AnimatedVisibility(
+            visible = !UiReveal.permissionPending && !UiReveal.introHolding && !UiReveal.fullPage && (on || !BackdropPolicy.coverPage),
+            modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = side, bottom = bottom),
+            enter = fadeIn(tween(300, delayMillis = if (on) 0 else 250)),
+            exit = fadeOut(tween(150)),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = accent.copy(alpha = if (AmbientMixerEngine.playing) 0.92f else 0.78f),
+                contentColor = Color.White,
+                modifier = Modifier.size(46.dp).clip(CircleShape).clickable { AmbientMixerEngine.toggle() },
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        if (AmbientMixerEngine.playing) AppIcons.Pause else AppIcons.Speaker,
+                        contentDescription = "Play or stop Sound Studio",
+                        modifier = Modifier.size(22.dp),
+                        tint = Color.White,
+                    )
                 }
             }
         }

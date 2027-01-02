@@ -115,87 +115,36 @@ internal object GameOptions {
     )
 
     private const val PREFS = "minigame_prefs"
-    private const val KEY_POWER_UPS = "power_ups_on"
-    private const val KEY_RELAX = "relax_mode_on"
     private const val KEY_NO_HOLDS = "no_holds_on"
-    private const val KEY_NO_BOMBS = "no_bombs_on"
-    private const val KEY_MIRROR = "mirror_lanes_on"
-    private const val KEY_STRICT = "strict_timing_on"
     private var prefsLoaded = false
 
-    /** Special power-up notes (Star Nova, Shield, Slow-Time) across all 3 minigames. */
-    var powerUpsOn by mutableStateOf(false)
-        private set
 
-    /** Relaxed / No-fail mode: misses never break your combo or end a run abruptly. */
-    var relaxMode by mutableStateOf(false)
-        private set
 
     /** Removes hold notes so every note is a single clean tap. */
     var noHolds by mutableStateOf(false)
         private set
 
-    /** Removes hazard bombs in Bubbles Orbit. */
-    var noBombs by mutableStateOf(false)
-        private set
 
-    /** Mirrors lanes/positions left-to-right for fresh replayability. */
-    var mirrorLanes by mutableStateOf(false)
-        private set
 
-    /** Tightens timing windows by 25% for score hunters (ignored on Easy or Relaxed). */
-    var strictTiming by mutableStateOf(false)
-        private set
 
     fun presetLabels(): List<String> = listOf("Chill", "Classic", "Arcade", "Chaos")
 
-    fun activePreset(difficulty: Int, approach: Int, density: Int): Int = when {
-        difficulty == 0 && approach == 0 && density == 0 && relaxMode -> 0
-        difficulty == 1 && approach == 1 && density == 1 && !relaxMode && !noHolds && !noBombs && !mirrorLanes -> 1
-        difficulty == 2 && approach == 2 && density == 2 && !relaxMode && !mirrorLanes -> 2
-        difficulty == 3 && approach == 3 && density == 3 && mirrorLanes -> 3
-        else -> -1
-    }
+    fun activePreset(difficulty: Int, approach: Int, density: Int): Int =
+        if (difficulty == approach && approach == density && !noHolds) difficulty else -1
 
+    /** Each preset moves difficulty, speed and density up one step together. */
     fun applyPreset(store: AppStore, context: Context, index: Int) {
-        when (index) {
-            0 -> {
-                setDifficulty(store, 0); setApproach(store, 0); setDensity(store, 0)
-                setPowerUps(context, false); setRelaxMode(context, true)
-                setNoHolds(context, false); setNoBombs(context, true)
-                setMirrorLanes(context, false); setStrictTiming(context, false)
-            }
-            1 -> {
-                setDifficulty(store, 1); setApproach(store, 1); setDensity(store, 1)
-                setPowerUps(context, false); setRelaxMode(context, false)
-                setNoHolds(context, false); setNoBombs(context, false)
-                setMirrorLanes(context, false); setStrictTiming(context, false)
-            }
-            2 -> {
-                setDifficulty(store, 2); setApproach(store, 2); setDensity(store, 2)
-                setPowerUps(context, false); setRelaxMode(context, false)
-                setNoHolds(context, false); setNoBombs(context, false)
-                setMirrorLanes(context, false); setStrictTiming(context, false)
-            }
-            3 -> {
-                setDifficulty(store, 3); setApproach(store, 3); setDensity(store, 3)
-                setPowerUps(context, false); setRelaxMode(context, false)
-                setNoHolds(context, false); setNoBombs(context, false)
-                setMirrorLanes(context, true); setStrictTiming(context, false)
-            }
-        }
+        setDifficulty(store, index)
+        setApproach(store, index)
+        setDensity(store, index)
+        setNoHolds(context, false)
     }
 
     fun ensureLoaded(context: Context) {
         if (prefsLoaded) return
         prefsLoaded = true
         val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        powerUpsOn = p.getBoolean(KEY_POWER_UPS, false)
-        relaxMode = p.getBoolean(KEY_RELAX, false)
         noHolds = p.getBoolean(KEY_NO_HOLDS, false)
-        noBombs = p.getBoolean(KEY_NO_BOMBS, false)
-        mirrorLanes = p.getBoolean(KEY_MIRROR, false)
-        strictTiming = p.getBoolean(KEY_STRICT, false)
     }
 
     private fun saveBool(context: Context, key: String, value: Boolean) {
@@ -203,16 +152,8 @@ internal object GameOptions {
             .edit().putBoolean(key, value).apply()
     }
 
-    fun setPowerUps(context: Context, on: Boolean) { powerUpsOn = on; saveBool(context, KEY_POWER_UPS, on) }
-    fun setRelaxMode(context: Context, on: Boolean) { relaxMode = on; saveBool(context, KEY_RELAX, on) }
     fun setNoHolds(context: Context, on: Boolean) { noHolds = on; saveBool(context, KEY_NO_HOLDS, on) }
-    fun setNoBombs(context: Context, on: Boolean) { noBombs = on; saveBool(context, KEY_NO_BOMBS, on) }
-    fun setMirrorLanes(context: Context, on: Boolean) { mirrorLanes = on; saveBool(context, KEY_MIRROR, on) }
-    fun setStrictTiming(context: Context, on: Boolean) { strictTiming = on; saveBool(context, KEY_STRICT, on) }
 
-    /** Window multiplier when Strict Timing is active (no penalty on Easy or Relaxed). */
-    fun timingScale(difficulty: Int): Float =
-        if (strictTiming && difficulty > 0 && !relaxMode) 0.75f else 1f
 }
 
 /**

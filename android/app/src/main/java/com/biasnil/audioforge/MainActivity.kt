@@ -1,5 +1,6 @@
 package com.biasnil.audioforge
 
+import com.biasnil.audioforge.ui.tapSfx
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -58,6 +59,7 @@ class MainActivity : ComponentActivity() {
         CrashLog.showPending(this)
 
         setContent {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.tapSfx(), propagateMinConstraints = true) {
             val settings by container.store.settings.collectAsStateWithLifecycle()
             androidx.compose.runtime.SideEffect { com.biasnil.audioforge.ui.AeroBubbles.glass3d.value = settings.glass3d }
             val darkTheme = isDark(settings.appearance)
@@ -95,6 +97,7 @@ class MainActivity : ComponentActivity() {
                     AudioForgeApp(container)
                 }
             }
+        }
         }
         if (savedInstanceState == null) {
             if (!openAudio(intent)) {
@@ -221,6 +224,10 @@ class MainActivity : ComponentActivity() {
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
         super.onStop()
+        // Leaving the app stops the Sound Studio mix. Locking the screen does not, so sleep sounds carry on.
+        if (!isChangingConfigurations && getSystemService(android.os.PowerManager::class.java)?.isInteractive != false) {
+            com.biasnil.audioforge.ui.AmbientMixerEngine.stop()
+        }
     }
 
     private fun barStyle(darkTheme: Boolean): SystemBarStyle =

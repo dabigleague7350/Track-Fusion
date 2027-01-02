@@ -77,15 +77,16 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.tanh
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * Lightweight, 100% native real-time ambient soundscape synthesizer backed by a single stereo AudioTrack.
- * Includes rain, ocean surf, forest breeze, vinyl crackle, day-phase pad, and stereo binaural focus tone.
- */
+/** Real-time soundscape synthesizer on one stereo AudioTrack: six core layers plus [EXTRA]. */
 object AmbientMixerEngine {
-    @Volatile var playing: Boolean = false
+    val EXTRA = listOf("Thunder", "Campfire", "Babbling stream", "Birdsong", "Crickets", "Wind chimes", "Underwater bubbles", "Brown noise", "Train ride")
+    val extra = FloatArray(9)
+
+    var playing: Boolean by mutableStateOf(false)
         private set
     @Volatile var master: Float = 0.72f
     @Volatile var rain: Float = 0f
@@ -94,175 +95,191 @@ object AmbientMixerEngine {
     @Volatile var vinyl: Float = 0f
     @Volatile var pad: Float = 0f
     @Volatile var binaural: Float = 0f
+    @Volatile var beatHz: Float = 0f
     @Volatile var dayPhase: Int = 3
     @Volatile var fadeMultiplier: Float = 1f
 
     private const val RATE = 22050
-    private var worker: Thread? = null
-    @Volatile private var running = false
+    @Volatile private var generation = 0
 
-    fun activeLayerCount(): Int {
-        var count = 0
-        if (rain > 0.02f) count++
-        if (ocean > 0.02f) count++
-        if (wind > 0.02f) count++
-        if (vinyl > 0.02f) count++
-        if (pad > 0.02f) count++
-        if (binaural > 0.02f) count++
-        return count
+    private fun levels() = floatArrayOf(rain, ocean, wind, vinyl, pad, binaural) + extra
+
+    fun activeLayerCount(): Int = levels().count { it > 0.02f }
+
+    private class Ping {
+        var layer = 0
+        var env = 0.0
+        var freq = 0.0
+        var phase = 0.0
+        var decay = 0.0
+        var glide = 1.0
+        var pan = 0.5
     }
 
     fun start() {
-        if (running) return
-        running = true
+        if (playing) return
         playing = true
         fadeMultiplier = 1f
-        worker = Thread({
-            val bufSize = AudioTrack.getMinBufferSize(
-                RATE,
-                AudioFormat.CHANNEL_OUT_STEREO,
-                AudioFormat.ENCODING_PCM_16BIT,
-            ).coerceAtLeast(8192)
+        val gen = ++generation
+        Thread({
             val track = try {
                 AudioTrack.Builder()
-                    .setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                            .build(),
-                    )
-                    .setAudioFormat(
-                        AudioFormat.Builder()
-                            .setSampleRate(RATE)
-                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
-                            .build(),
-                    )
-                    .setBufferSizeInBytes(bufSize)
+                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setAudioFormat(AudioFormat.Builder().setSampleRate(RATE).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
+                    .setBufferSizeInBytes(AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(8192))
                     .setTransferMode(AudioTrack.MODE_STREAM)
                     .build()
             } catch (_: Throwable) {
-                running = false
-                playing = false
+                if (gen == generation) playing = false
                 return@Thread
             }
+            val random = java.util.Random()
+            val dt = 1.0 / RATE
+            fun noise() = random.nextDouble() * 2.0 - 1.0
+            fun chance(perSecond: Double) = random.nextDouble() < perSecond * dt
+            fun between(a: Double, b: Double) = a + random.nextDouble() * (b - a)
+            val pool = Array(32) { Ping() }
+            var near = 0
+            var far = 24
+            fun hit(layer: Int, amp: Double, freq: Double, ms: Double, glide: Double = 1.0) {
+                val ping: Ping
+                if (ms > 200.0) {
+                    ping = pool[far]
+                    far = if (far == 31) 24 else far + 1
+                } else {
+                    ping = pool[near]
+                    near = (near + 1) % 24
+                }
+                ping.layer = layer
+                ping.env = amp
+                ping.freq = freq
+                ping.phase = 0.0
+                ping.decay = exp(-1000.0 / (ms * RATE))
+                ping.glide = glide
+                ping.pan = random.nextDouble()
+            }
+            val level = DoubleArray(15)
+            val ph = DoubleArray(8)
             val chunk = ShortArray(2048)
-            var rngState = 0x1337CAFE91B45L
+            var gain = 0.0
+            var t = 0.0
+            var sample = 0L
             var b0 = 0.0
             var b1 = 0.0
             var b2 = 0.0
-            var windLp = 0.0
+            var brown = 0.0
+            var rainLp = 0.0
             var oceanLp = 0.0
-            var phase1 = 0.0
-            var phase2 = 0.0
-            var phase3 = 0.0
-            var binL = 0.0
-            var binR = 0.0
-            var tSec = 0.0
-            var dropEnv = 0.0
-            var dropFreq = 1600.0
-            var dropPh = 0.0
-            val dt = 1.0 / RATE
-
-            fun nextRand(): Double {
-                var x = rngState
-                x = x xor (x shl 13)
-                x = x xor (x shr 7)
-                x = x xor (x shl 17)
-                rngState = x
-                return ((x and 0xFFFFFFL).toDouble() / 0x800000L.toDouble()) - 1.0
-            }
-
+            var windA = 0.0
+            var windB = 0.0
+            var fireLp = 0.0
+            var rumble = 0.0
+            var crack = 0.0
+            var spark = 0.0
+            var thunder = 0.0
+            var clack = 0.0
+            var chirps = 0
+            var chirpWait = 0
             try {
                 track.play()
-                while (running) {
-                    val m = (master * fadeMultiplier).coerceIn(0f, 1f).toDouble()
-                    val rAmt = rain.coerceIn(0f, 1f).toDouble()
-                    val oAmt = ocean.coerceIn(0f, 1f).toDouble()
-                    val wAmt = wind.coerceIn(0f, 1f).toDouble()
-                    val vAmt = vinyl.coerceIn(0f, 1f).toDouble()
-                    val pAmt = pad.coerceIn(0f, 1f).toDouble()
-                    val bnAmt = binaural.coerceIn(0f, 1f).toDouble()
+                // A stopped mixer fades out and ends, even if a new one has already started.
+                while (gen == generation || gain > 0.002) {
+                    val goal = levels()
+                    val target = if (gen == generation) (master * fadeMultiplier).coerceIn(0f, 1f).toDouble() else 0.0
                     val chord = when (dayPhase) {
-                        1 -> Triple(110.0, 130.81, 164.81)  // Midnight: deep Am drone
-                        2 -> Triple(146.83, 174.61, 220.0)  // Pre-Dawn: cool Dm mist
-                        3 -> Triple(196.0, 246.94, 293.66)  // Dawn: rising G major
-                        4 -> Triple(220.0, 277.18, 329.63)  // Morning: bright A major
-                        5 -> Triple(261.63, 329.63, 392.0)  // High Noon: luminous C major
-                        6 -> Triple(246.94, 293.66, 369.99) // Afternoon: warm Bm7 shimmer
-                        7 -> Triple(174.61, 220.0, 261.63)  // Golden Hour: amber F major
-                        8 -> Triple(164.81, 196.0, 246.94)  // Dusk: fiery Em twilight
-                        9 -> Triple(146.83, 185.0, 220.0)   // Twilight: velvet D9
-                        else -> Triple(130.81, 164.81, 196.0) // Moonlit Night: crystal C5
+                        1 -> doubleArrayOf(110.0, 130.81, 164.81)
+                        2 -> doubleArrayOf(146.83, 174.61, 220.0)
+                        3 -> doubleArrayOf(196.0, 246.94, 293.66)
+                        4 -> doubleArrayOf(220.0, 277.18, 329.63)
+                        5 -> doubleArrayOf(261.63, 329.63, 392.0)
+                        6 -> doubleArrayOf(246.94, 293.66, 369.99)
+                        7 -> doubleArrayOf(174.61, 220.0, 261.63)
+                        8 -> doubleArrayOf(164.81, 196.0, 246.94)
+                        9 -> doubleArrayOf(146.83, 185.0, 220.0)
+                        else -> doubleArrayOf(130.81, 164.81, 196.0)
                     }
-                    // Gentle stereo binaural beat: 4 Hz theta at night phases, 10 Hz alpha by day
-                    val isNightChord = dayPhase in listOf(1, 2, 8, 9, 10)
-                    val binBase = if (isNightChord) 136.1 else 200.0
-                    val binBeat = if (isNightChord) 4.0 else 10.0
-
+                    val night = dayPhase in listOf(1, 2, 8, 9, 10)
+                    val base = if (night) 136.1 else 200.0
+                    val beat = if (beatHz > 0f) beatHz.toDouble() else if (night) 4.0 else 10.0
                     for (i in 0 until 1024) {
-                        val n = nextRand()
+                        for (k in level.indices) level[k] += (goal[k] - level[k]) * 0.002
+                        gain += (target - gain) * 0.0015
+                        val n = noise()
                         b0 = 0.997 * b0 + n * 0.029
                         b1 = 0.985 * b1 + n * 0.032
                         b2 = 0.950 * b2 + n * 0.048
                         val pink = (b0 + b1 + b2 + n * 0.12) * 0.45
+                        brown = (brown + 0.02 * noise()) / 1.02
+                        rainLp = 0.6 * rainLp + 0.4 * n
+                        oceanLp = 0.96 * oceanLp + 0.04 * pink
+                        fireLp = 0.98 * fireLp + 0.02 * n
+                        rumble = 0.97 * rumble + 0.03 * noise()
+                        crack *= 0.90
+                        spark *= 0.985
+                        thunder *= 0.99995
+                        clack *= 0.996
 
-                        var sRain = 0.0
-                        if (rAmt > 0.01) {
-                            if (dropEnv < 0.002 && abs(nextRand()) > 0.9978) {
-                                dropEnv = 0.55 + abs(nextRand()) * 0.45
-                                dropFreq = 1100.0 + abs(nextRand()) * 1700.0
-                                dropPh = 0.0
+                        if (level[0] > 0.01 && chance(45.0)) hit(0, between(0.05, 0.14), between(1200.0, 3200.0), 6.0)
+                        if (level[3] > 0.01 && chance(9.0)) crack = between(0.2, 0.9)
+                        if (level[6] > 0.01 && chance(0.09)) thunder = 1.0
+                        if (level[7] > 0.01 && chance(14.0)) spark = between(0.1, 0.9)
+                        if (level[8] > 0.01 && chance(40.0)) hit(8, between(0.04, 0.12), between(350.0, 1100.0), 18.0, 1.0008)
+                        if (level[9] > 0.01) {
+                            if (chirps == 0 && chance(0.6)) chirps = 2 + random.nextInt(4)
+                            if (chirps > 0 && --chirpWait <= 0) {
+                                hit(9, 0.13, between(2400.0, 4200.0), 45.0, if (random.nextBoolean()) 1.0005 else 0.9995)
+                                chirps--
+                                chirpWait = RATE / 9
                             }
-                            dropPh += 2.0 * PI * dropFreq * dt
-                            dropEnv *= 0.993
-                            sRain = (pink * 0.55 + sin(dropPh) * dropEnv * 0.20) * rAmt
+                        }
+                        if (level[11] > 0.01 && chance(0.7)) hit(11, 0.11, doubleArrayOf(1046.5, 1174.66, 1318.51, 1567.98, 1760.0)[random.nextInt(5)], 900.0)
+                        if (level[12] > 0.01 && chance(5.0)) hit(12, between(0.1, 0.22), between(220.0, 650.0), 55.0, 1.0009)
+                        val q = (sample % 26460L).toInt()
+                        if (level[14] > 0.01 && (q == 0 || q == 2866 || q == 12789 || q == 15655)) {
+                            clack = 1.0
+                            hit(14, 0.22, 170.0, 30.0)
                         }
 
-                        var sOcean = 0.0
-                        if (oAmt > 0.01) {
-                            val swell = 0.42 + 0.58 * ((sin(tSec * 0.52) + 1.0) * 0.5)
-                            oceanLp = 0.94 * oceanLp + pink * 0.06
-                            sOcean = oceanLp * swell * 1.45 * oAmt
+                        val wave = 0.5 + 0.5 * sin(t * 0.57)
+                        val gust = 0.5 + 0.5 * sin(t * 0.23) * sin(t * 0.11 + 1.3)
+                        val cut = 0.02 + 0.10 * gust
+                        windA += cut * (n - windA)
+                        windB += cut * (windA - windB)
+
+                        var bed = (pink * 0.4 + (n - rainLp) * 0.12) * level[0]
+                        bed += (oceanLp * (0.4 + 2.6 * wave * wave) + pink * wave * wave * wave * wave * 0.22) * level[1]
+                        bed += windB * (0.6 + 2.4 * gust) * level[2]
+                        bed += (crack * n + n * 0.012 + sin(2.0 * PI * 48.0 * t) * 0.012) * level[3]
+                        bed += rumble * thunder * 6.0 * level[6]
+                        bed += (spark * n * 0.6 + fireLp * 2.4) * level[7]
+                        bed += (n - rainLp) * 0.03 * level[8]
+                        if ((t * 2.1) % 1.0 < 0.45 && sin(2.0 * PI * 36.0 * t) > 0) bed += sin(2.0 * PI * 4300.0 * t) * 0.045 * level[10]
+                        bed += brown * 3.2 * level[13]
+                        bed += (brown * 1.2 + clack * n * 0.25) * level[14]
+                        var tone = 0.0
+                        for (v in 0 until 6) {
+                            ph[v] += 2.0 * PI * chord[v % 3] * (if (v < 3) 1.0 else 1.004) * dt
+                            tone += sin(ph[v]) * (if (v % 3 == 0) 0.22 else 0.15)
                         }
-
-                        var sWind = 0.0
-                        if (wAmt > 0.01) {
-                            val gust = 0.48 + 0.52 * sin(tSec * 0.34 + 0.7) * sin(tSec * 0.17)
-                            windLp = 0.90 * windLp + n * 0.032
-                            sWind = windLp * gust * 1.85 * wAmt
+                        bed += tone * 0.19 * (0.8 + 0.2 * sin(t * 0.41)) * level[4]
+                        ph[6] += 2.0 * PI * base * dt
+                        ph[7] += 2.0 * PI * (base + beat) * dt
+                        var left = bed + sin(ph[6]) * 0.11 * level[5]
+                        var right = bed + sin(ph[7]) * 0.11 * level[5]
+                        for (p in pool) {
+                            if (p.env < 0.001) continue
+                            p.glide += (1.0 - p.glide) * 0.001
+                            p.freq *= p.glide
+                            p.phase += 2.0 * PI * p.freq * dt
+                            p.env *= p.decay
+                            val v = sin(p.phase) * p.env * level[p.layer]
+                            left += v * (1.3 - 0.6 * p.pan)
+                            right += v * (0.7 + 0.6 * p.pan)
                         }
-
-                        var sVinyl = 0.0
-                        if (vAmt > 0.01) {
-                            val pop = if (abs(nextRand()) > 0.9985) nextRand() * 0.95 else 0.0
-                            sVinyl = (pop + n * 0.015) * vAmt
-                        }
-
-                        var sPad = 0.0
-                        if (pAmt > 0.01) {
-                            val drift = 0.78 + 0.22 * sin(tSec * 0.41)
-                            phase1 += 2.0 * PI * chord.first * dt
-                            phase2 += 2.0 * PI * chord.second * dt
-                            phase3 += 2.0 * PI * chord.third * dt
-                            sPad = (sin(phase1) * 0.42 + sin(phase2) * 0.33 + sin(phase3) * 0.25) * 0.19 * drift * pAmt
-                        }
-
-                        var left = sRain + sOcean + sWind + sVinyl + sPad
-                        var right = sRain * 0.94 + sOcean * 1.04 + sWind * 0.92 + sVinyl + sPad
-
-                        if (bnAmt > 0.01) {
-                            binL += 2.0 * PI * binBase * dt
-                            binR += 2.0 * PI * (binBase + binBeat) * dt
-                            left += sin(binL) * 0.11 * bnAmt
-                            right += sin(binR) * 0.11 * bnAmt
-                        }
-
-                        left *= m
-                        right *= m
-                        chunk[i * 2] = (left.coerceIn(-0.98, 0.98) * 32000.0).toInt().toShort()
-                        chunk[i * 2 + 1] = (right.coerceIn(-0.98, 0.98) * 32000.0).toInt().toShort()
-                        tSec += dt
+                        chunk[i * 2] = (tanh(left * gain) * 32000.0).toInt().toShort()
+                        chunk[i * 2 + 1] = (tanh(right * gain) * 32000.0).toInt().toShort()
+                        t += dt
+                        sample++
                     }
                     track.write(chunk, 0, chunk.size)
                 }
@@ -273,11 +290,28 @@ object AmbientMixerEngine {
         }, "AmbientMixer").apply { isDaemon = true; start() }
     }
 
+    /** The floating button: stop, or play the current mix (a calm one if nothing is set). */
+    fun toggle() {
+        if (playing) {
+            stop()
+            AeroSounds.playToggle(false)
+            return
+        }
+        if (activeLayerCount() == 0) {
+            rain = 0.22f
+            ocean = 0.28f
+            wind = 0.35f
+            pad = 0.62f
+            binaural = 0.35f
+        }
+        start()
+        AeroSounds.playToggle(true)
+    }
+
     fun stop() {
-        running = false
         playing = false
+        generation++
         fadeMultiplier = 1f
-        worker = null
     }
 }
 
@@ -289,6 +323,7 @@ private data class SoundPreset(
     val vinyl: Float,
     val pad: Float,
     val binaural: Float,
+    val extra: Map<Int, Float> = emptyMap(),
 )
 
 private val STUDIO_PRESETS = listOf(
@@ -300,7 +335,21 @@ private val STUDIO_PRESETS = listOf(
     SoundPreset("Dawn Meadow", 0.08f, 0.22f, 0.62f, 0f, 0.68f, 0.30f),
     SoundPreset("Deep Ocean", 0.16f, 0.88f, 0.18f, 0f, 0.36f, 0.18f),
     SoundPreset("Rainy Window", 0.82f, 0.14f, 0.30f, 0.08f, 0.42f, 0.10f),
+    SoundPreset("Thunderstorm", 0.85f, 0f, 0.4f, 0f, 0f, 0f, mapOf(0 to 0.8f)),
+    SoundPreset("Campfire Night", 0f, 0f, 0.15f, 0f, 0f, 0f, mapOf(1 to 0.8f, 4 to 0.5f)),
+    SoundPreset("Forest Stream", 0f, 0f, 0.3f, 0f, 0f, 0f, mapOf(2 to 0.75f, 3 to 0.45f)),
+    SoundPreset("Zen Garden", 0f, 0f, 0f, 0f, 0.45f, 0f, mapOf(2 to 0.3f, 5 to 0.6f)),
+    SoundPreset("Underwater", 0f, 0.35f, 0f, 0f, 0.3f, 0f, mapOf(6 to 0.7f)),
+    SoundPreset("Night Train", 0.3f, 0f, 0f, 0f, 0f, 0f, mapOf(8 to 0.75f)),
+    SoundPreset("Deep Focus", 0f, 0f, 0f, 0f, 0f, 0.3f, mapOf(7 to 0.7f)),
+    SoundPreset("Surprise me", 0f, 0f, 0f, 0f, 0f, 0f),
 )
+
+private fun surprisePreset(): SoundPreset {
+    val picks = (0 until 14).shuffled().take(3).associateWith { (30..80).random() / 100f }
+    fun core(i: Int) = picks[i] ?: 0f
+    return SoundPreset("Surprise me", core(0), core(1), core(2), core(3), core(4), 0f, picks.filterKeys { it >= 5 }.mapKeys { it.key - 5 })
+}
 
 private data class StudioMilestone(val title: String, val metric: String, val progress: Float, val unlocked: Boolean)
 private data class TapBurst(val x: Float, val y: Float, val bornMs: Long, val hue: Color)
@@ -331,6 +380,18 @@ fun SoundStudioPage(
     var vinyl by remember { mutableFloatStateOf(AmbientMixerEngine.vinyl) }
     var pad by remember { mutableFloatStateOf(AmbientMixerEngine.pad) }
     var binaural by remember { mutableFloatStateOf(AmbientMixerEngine.binaural) }
+    val more = remember { mutableStateListOf(*AmbientMixerEngine.extra.toTypedArray()) }
+    var beat by remember { mutableFloatStateOf(AmbientMixerEngine.beatHz) }
+    LaunchedEffect(AmbientMixerEngine.playing) {
+        mixerPlaying = AmbientMixerEngine.playing
+        if (mixerPlaying) {
+            rain = AmbientMixerEngine.rain
+            ocean = AmbientMixerEngine.ocean
+            wind = AmbientMixerEngine.wind
+            pad = AmbientMixerEngine.pad
+            binaural = AmbientMixerEngine.binaural
+        }
+    }
     var selectedPreset by remember { mutableStateOf<String?>(null) }
 
     // Sleep fade timer (0 = Off, else minutes)
@@ -404,6 +465,10 @@ fun SoundStudioPage(
     }
 
     fun applyPreset(p: SoundPreset) {
+        for (i in more.indices) {
+            more[i] = p.extra[i] ?: 0f
+            AmbientMixerEngine.extra[i] = more[i]
+        }
         selectedPreset = p.name
         rain = p.rain; ocean = p.ocean; wind = p.wind; vinyl = p.vinyl; pad = p.pad; binaural = p.binaural
         // Set the engine first: starting the worker before the Compose effect runs used the previous mix.
@@ -565,7 +630,7 @@ fun SoundStudioPage(
                                         .background(if (selectedPreset == preset.name) accent.copy(alpha = 0.30f) else accent.copy(alpha = 0.10f))
                                         .border(1.dp, if (selectedPreset == preset.name) accent else accent.copy(alpha = 0.30f), RoundedCornerShape(50))
                                         .crystalReflection(50.dp, 0.34f)
-                                        .clickable { applyPreset(preset) }
+                                        .clickable { applyPreset(if (preset.name == "Surprise me") surprisePreset() else preset) }
                                         .padding(horizontal = 13.dp, vertical = 7.dp),
                                 ) {
                                     Text(preset.name, color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -581,6 +646,18 @@ fun SoundStudioPage(
                         LayerSlider("Vinyl crackle", vinyl, ink) { vinyl = it; selectedPreset = null }
                         LayerSlider("Day-phase pad", pad, ink) { pad = it; selectedPreset = null }
                         LayerSlider("Binaural focus wave", binaural, ink) { binaural = it; selectedPreset = null }
+                        Text("Focus wave type", color = ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(0f to "Auto", 2f to "Delta", 5f to "Theta", 10f to "Alpha", 16f to "Beta").forEach { (hz, label) ->
+                                Box(
+                                    Modifier.clip(RoundedCornerShape(50)).background(accent.copy(alpha = if (beat == hz) 0.35f else 0.10f))
+                                        .clickable { beat = hz; AmbientMixerEngine.beatHz = hz }.padding(horizontal = 13.dp, vertical = 7.dp),
+                                ) { Text(label, color = ink, fontSize = 12.sp) }
+                            }
+                        }
+                        AmbientMixerEngine.EXTRA.forEachIndexed { i, name ->
+                            LayerSlider(name, more[i], ink) { more[i] = it; AmbientMixerEngine.extra[i] = it; selectedPreset = null }
+                        }
                     }
 
                     // Sleep Fade Timer card
@@ -606,7 +683,7 @@ fun SoundStudioPage(
                             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            listOf(0 to "Off", 5 to "5m", 15 to "15m", 30 to "30m", 60 to "60m").forEach { (mins, label) ->
+                            listOf(0 to "Off", 5 to "5m", 15 to "15m", 30 to "30m", 45 to "45m", 60 to "60m", 90 to "90m", 120 to "2h").forEach { (mins, label) ->
                                 val selected = sleepMinutes == mins
                                 Box(
                                     Modifier
@@ -644,7 +721,7 @@ private fun LayerSlider(label: String, value: Float, ink: Color, onChange: (Floa
             Text(label, color = ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Text("${(value * 100).roundToInt()}%", color = ink.copy(alpha = 0.75f), fontSize = 12.sp)
         }
-        Slider(
+        SfxSlider(
             value = value,
             onValueChange = {
                 AeroSounds.playSlider(it)

@@ -69,15 +69,15 @@ fun LivingAccent(kind: Int = ThemeObjectKind.NONE) {
     val fromCover = remember(cover) { cover?.themeColor() }
     val followsCover = settings.colourStyle == ColourStyle.AudioForge && settings.coverColours && track != null && track?.isRadio == false
     val targetColour = if (followsCover) fromCover ?: MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
-    val colour by animateColorAsState(targetColour, tween(900), label = "livingAccent")
+    val colourState = animateColorAsState(targetColour, tween(450), label = "livingAccent")
     val clock = rememberAmbientClock(40_000)
-    val shades = remember(colour) {
-        listOf(colour, colour.hueShifted(35f), colour.hueShifted(-35f), lerp(colour, Color.White, 0.55f))
-    }
     val scratch = remember { Path() }
 
     Spacer(
         Modifier.fillMaxSize().drawWithCache {
+            // Read here, not in composition: a colour change redraws without recomposing.
+            val colour = colourState.value
+            val shades = listOf(colour, colour.hueShifted(35f), colour.hueShifted(-35f), lerp(colour, Color.White, 0.55f))
             val w = size.width
             val h = size.height
             val radius = w * 0.65f

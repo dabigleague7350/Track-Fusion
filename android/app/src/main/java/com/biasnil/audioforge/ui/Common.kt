@@ -431,7 +431,7 @@ fun AlphabetIndex(letters: List<String>, onSelect: (String) -> Unit, modifier: M
             .clip(RoundedCornerShape(50))
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
             .padding(vertical = 4.dp)
-            .pointerInput(letters) {
+            .dragSfx().pointerInput(letters) {
                 detectVerticalDragGestures(
                     onDragStart = { held = true; pick(it.y) },
                     onDragEnd = { lastLetter = null; held = false },

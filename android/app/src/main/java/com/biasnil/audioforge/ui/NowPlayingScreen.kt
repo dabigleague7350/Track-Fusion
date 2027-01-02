@@ -34,6 +34,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.key
 import androidx.compose.animation.animateColorAsState
@@ -110,7 +113,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -224,6 +226,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         var showVisualizer by rememberSaveable { mutableStateOf(false) }
         var showSourceLinks by rememberSaveable { mutableStateOf(false) }
         var gamePicker by rememberSaveable { mutableStateOf(false) }
+        var toolsPicker by rememberSaveable { mutableStateOf(false) }
         var sleepPicker by rememberSaveable { mutableStateOf(false) }
         val lyricsAvailable = lyrics is LyricsState.Plain || lyrics is LyricsState.Synced
         val lyricsMode = showLyrics && lyricsAvailable
@@ -291,7 +294,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
             val dir = slideDir.coerceIn(-1, 1)
             (fadeIn(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) +
                 slideInHorizontally(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) { it * dir / 16 }) togetherWith
-                (fadeOut(tween(220, easing = MotionTokens.crispExit)) +
+                (fadeOut(tween(160, easing = MotionTokens.crispExit)) +
                     slideOutHorizontally(tween(MotionTokens.microMs, easing = MotionTokens.crispExit)) { -it * dir / 20 })
         }
 
@@ -328,8 +331,12 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
             } else {
                 // Keep the last bars up until the new ones are ready, so the waveform never goes flat.
                 val hadBars = value.data != null
-                // The first seconds show up almost at once; the whole song replaces them.
-                val whole = Waveforms.load(context, track.uri) { firstPart -> if (!hadBars) value = WaveformResult(track.uri, firstPart, false) }
+                // The first seconds show up almost at once; the whole song replaces them. After a skip they
+                // also replace the last song's bars, as long as they reach past what's on screen.
+                val whole = Waveforms.load(context, track.uri) { firstPart ->
+                    val reaches = playback.positionMs() + 15_000 < firstPart.size * 1000L / Waveforms.PER_SECOND
+                    if (!hadBars || reaches) value = WaveformResult(track.uri, firstPart, false)
+                }
                 value = WaveformResult(track.uri, whole, true)
             }
         }
@@ -370,7 +377,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     if (forward) playback.next() else playback.previous()
                     if (playback.state.value.current?.uri != leaving.track.uri) {
                         val outX = if (forward) -coverExit(width) else coverExit(width)
-                        coverSwipe.animateTo(outX, tween(360, easing = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.7f, 1f)))
+                        coverSwipe.animateTo(outX, tween(220, easing = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.7f, 1f)))
                         withTimeoutOrNull(900L) {
                             snapshotFlow { settledCover.value }.first { it.track.uri != leaving.track.uri }
                         }
@@ -378,7 +385,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                         coverSwipe.snapTo(if (forward) coverExit(width) else -coverExit(width))
                     }
                     coverSwipe.animateTo(
-                        0f, spring(dampingRatio = 0.9f, stiffness = 180f),
+                        0f, spring(dampingRatio = 0.9f, stiffness = 420f),
                         initialVelocity = if (playback.state.value.current?.uri == leaving.track.uri) 0f else if (forward) -2400f else 2400f,
                     )
                 } finally {
@@ -523,13 +530,14 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         }
         val bottomNav: @Composable () -> Unit = {
             BottomScaled { BottomNav(
-                onEqualizer = { onOpenPage(Page.Equalizer) },
-                onEffects = { onOpenPage(Page.Effects) },
-                onSoundStudio = { onOpenPage(Page.SoundStudio) },
+                onTools = { toolsPicker = true },
+                playlistEnabled = !track.isRadio,
+                onPlaylist = { trackActions.addToPlaylist(listOf(track)) },
+                sleepOn = state.sleepTimer != SleepTimer.Off,
+                onSleep = { sleepPicker = true },
                 // The minigames start from the dock now (the page closes this screen when a game begins).
                 gameEnabled = !track.isRadio,
                 onGame = { gamePicker = true },
-                onFind = { showSourceLinks = true },
             ) }
         }
 
@@ -580,7 +588,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
             }
             val mirror = animateFloatAsState(
                 targetValue = if (backdropFrames.live && videoShowing && !lyricsMode && !showVisualizer) 0.85f else 0f,
-                animationSpec = tween(700, delayMillis = 360),
+                animationSpec = tween(400, delayMillis = 200),
                 label = "mirror",
             )
             // Both fades are read only while drawing: read here, they rebuilt the whole screen on every frame.
@@ -601,7 +609,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                         else { if (liveColour != null) 0.10f else 0.055f },
                     ) ?: Color.Transparent
                 },
-                animationSpec = tween(900, delayMillis = 360),
+                animationSpec = tween(500, delayMillis = 200),
                 label = "tint",
             )
             // Top wash in the picture's colour, and a deeper one under the deck so the controls sit on a
@@ -611,12 +619,8 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                     drawRect(Brush.verticalGradient(listOf(tint.value, Color.Transparent, Color.Transparent)))
                 },
             )
-            val baseBottom = when {
-                daySync && !npDark -> androidx.compose.ui.graphics.lerp(npDayPal.skyHorizon, Color(0xFFF4F8FD), 0.86f)
-                daySync -> androidx.compose.ui.graphics.lerp(Color(0xFF060E1E), npDayPal.skyTop, 0.42f)
-                !npDark -> Color(0xFFF4F7FC)
-                else -> Color.Black
-            }
+            // The floor under the controls stays neutral on the day cycle too; the sky colour stays up top.
+            val baseBottom = if (npDark) Color.Black else Color(0xFFF4F7FC)
             val topWash = if (daySync && npDark) npDayPal.rayColor.copy(alpha = 0.14f)
                 else if (!npDark) Color.White.copy(alpha = 0.34f)
                 else Color.Transparent
@@ -796,7 +800,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                                 }
                                 // Pull the cover down to put the player away (it follows the finger), push it up
                                 // for the album.
-                                .pointerInput(Unit) {
+                                .dragSfx().pointerInput(Unit) {
                                     var dy = 0f
                                     val speed = androidx.compose.ui.input.pointer.util.VelocityTracker()
                                     var settling: Job? = null
@@ -842,7 +846,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                                 // Swipe left for the next song, right for the previous one. This sits before the
                                 // moving layer, so the finger's position doesn't shift under it.
                                 .onSizeChanged { if (it.width > 0) swipeWidthPx = it.width.toFloat() }
-                                .pointerInput(Unit) {
+                                .dragSfx().pointerInput(Unit) {
                                     var start = 0f // where the card was when the finger landed
                                     var moved = 0f // how far the finger itself has travelled
                                     val speed = androidx.compose.ui.input.pointer.util.VelocityTracker()
@@ -887,7 +891,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                                                     if (playback.state.value.current?.uri != leaving.track.uri) {
                                                         // The old cover leaves the screen, the new one springs in from the other side.
                                                         val outX = if (forward) -coverExit(width) else coverExit(width)
-                                                        coverSwipe.animateTo(outX, tween(360, easing = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.7f, 1f)))
+                                                        coverSwipe.animateTo(outX, tween(220, easing = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.7f, 1f)))
                                                         // The next cover is normally ready by now; a slow one gets a moment.
                                                         withTimeoutOrNull(900L) {
                                                             snapshotFlow { settledCover.value }.first { it.track.uri != leaving.track.uri }
@@ -897,7 +901,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
                                                     }
                                                     // Springs in. Still the same song (rewound, or the last one): the card just comes back.
                                                     coverSwipe.animateTo(
-                        0f, spring(dampingRatio = 0.9f, stiffness = 180f),
+                        0f, spring(dampingRatio = 0.9f, stiffness = 420f),
                         initialVelocity = if (playback.state.value.current?.uri == leaving.track.uri) 0f else if (forward) -2400f else 2400f,
                     )
                                                 } finally {
@@ -1064,6 +1068,13 @@ fun NowPlayingScreen(onBack: () -> Unit, onOpenPage: (Page) -> Unit) {
         if (sleepPicker) SleepTimerDialog { sleepPicker = false }
 
         if (gamePicker) MinigamesSheet(onDismiss = { gamePicker = false }, onOpenGame = onOpenPage)
+        // Hosted beside the Games sheet so both get the same theme colour and scale.
+        if (toolsPicker) ToolsSheet(
+            onDismiss = { toolsPicker = false },
+            onEqualizer = { onOpenPage(Page.Equalizer) },
+            onEffects = { onOpenPage(Page.Effects) },
+            onSoundStudio = { onOpenPage(Page.SoundStudio) },
+        )
 
         if (showSourceLinks) {
             AlertDialog(
@@ -1130,7 +1141,7 @@ private fun TopBar(
 }
 
 /** How the player settles back after a pull on its cover: quick, with the smallest of overshoots. */
-private val PullSettle = spring<Float>(dampingRatio = 0.82f, stiffness = 380f)
+private val PullSettle = spring<Float>(dampingRatio = 0.9f, stiffness = 550f)
 
 /** The colour rounded to a coarse grid, so a slow fade changes it a few dozen times rather than every frame. */
 private fun Color.stepped(): Color =
@@ -1142,7 +1153,7 @@ private fun coverChange(direction: Int): ContentTransform {
     return (fadeIn(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) +
         slideInHorizontally(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) { dir * it / 20 }) togetherWith
         (slideOutHorizontally(tween(MotionTokens.microMs, easing = MotionTokens.crispExit)) { -dir * it / 32 } +
-            fadeOut(tween(260, easing = MotionTokens.crispExit)))
+            fadeOut(tween(180, easing = MotionTokens.crispExit)))
 }
 
 /** One song's picture on the card: its cover over a soft wash of the cover's colours, or the stand-in. */
@@ -1207,42 +1218,28 @@ private fun TitleBlock(
         horizontalAlignment = if (large) Alignment.CenterHorizontally else Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(if (large) 6.dp else 3.dp, Alignment.CenterVertically),
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            contentAlignment = if (large) Alignment.Center else Alignment.CenterStart,
-        ) {
-            TitleButton(
-                title,
-                if (large) type.titleLarge else type.titleMedium,
-                FontWeight.Bold,
-                onTitle,
-                maxLines = 1,
-            )
+        // A long name scrolls inside its capsule, so the capsule's round ends never leave the screen.
+        Box(Modifier.fillMaxWidth(), contentAlignment = if (large) Alignment.Center else Alignment.CenterStart) {
+            TitleButton(title, if (large) type.titleLarge else type.titleMedium, FontWeight.Bold, onTitle)
         }
         if (artistParts.size <= 1) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                contentAlignment = if (large) Alignment.Center else Alignment.CenterStart,
-            ) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = if (large) Alignment.Center else Alignment.CenterStart) {
                 TitleButton(
                     artistParts.firstOrNull() ?: stringResource(R.string.unknown_artist),
                     if (large) type.bodyMedium else type.bodySmall,
                     FontWeight.SemiBold,
                     onArtist,
-                    maxLines = 1,
                 )
             }
         } else {
+            val artistScroll = rememberScrollState()
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp, if (large) Alignment.CenterHorizontally else Alignment.Start),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                    .scrollEdgeFade(artistScroll, 32.dp)
+                    .horizontalScroll(artistScroll),
             ) {
                 artistParts.forEach { name ->
                     TitleButton(
@@ -1250,7 +1247,6 @@ private fun TitleBlock(
                         if (large) type.labelLarge else type.labelMedium,
                         FontWeight.SemiBold,
                         onArtist,
-                        maxLines = 1,
                         compact = true,
                     )
                 }
@@ -1259,40 +1255,77 @@ private fun TitleBlock(
     }
 }
 
-/** Static, non-scrolling title/artist pill. */
+/** A clear title/artist capsule. [compact] ones sit in a row that scrolls; the others scroll their own long name. */
 @Composable
 private fun TitleButton(
     text: String,
     style: androidx.compose.ui.text.TextStyle,
     weight: FontWeight,
     onClick: (() -> Unit)?,
-    maxLines: Int = 1,
     compact: Boolean = false,
 ) {
     val shape = RoundedCornerShape(50)
     val clickModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
     val pill = Modifier
         .clip(shape)
-        .background(Color.Black.copy(alpha = 0.26f))
-        .crystalReflection(50.dp, 0.34f)
+        .clearReflection()
         .border(0.8.dp, Color.White.copy(alpha = 0.30f), shape)
         .then(clickModifier)
     Row(
         pill.padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 3.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val nameScroll = if (compact) null else rememberScrollState()
         Text(
             text = text,
-            style = style,
+            // With no dark fill behind it, a soft shadow keeps the name readable on bright covers.
+            style = style.copy(shadow = Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 2f), 8f)),
             fontWeight = weight,
             color = Color.White,
-            maxLines = maxLines,
-            softWrap = maxLines > 1,
+            maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
+            modifier = if (nameScroll == null) Modifier else Modifier.scrollEdgeFade(nameScroll, 20.dp).horizontalScroll(nameScroll),
         )
     }
 }
+
+/** The capsules' reflection: white light only, so they put no colour of their own on the backdrop. */
+private fun Modifier.clearReflection(): Modifier = drawBehind {
+    if (!AeroBubbles.glass3d.value) return@drawBehind
+    drawRoundRect(
+        Brush.verticalGradient(0f to Color.White.copy(alpha = 0.12f), 0.45f to Color.Transparent, 1f to Color.White.copy(alpha = 0.05f)),
+        cornerRadius = CornerRadius(size.height / 2f),
+    )
+}
+
+/** Fades whichever side of a sideways-scrolling strip has more to show, so nothing ends in a hard cut. */
+private fun Modifier.scrollEdgeFade(scroll: ScrollState, width: Dp): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val fade = width.toPx().coerceAtMost(size.width / 3f)
+        // A right-to-left (mirrored) layout scrolls the other way round.
+        val back = scroll.value > 0
+        val ahead = scroll.value < scroll.maxValue
+        val rtl = layoutDirection == LayoutDirection.Rtl
+        if (if (rtl) ahead else back) {
+            drawRect(
+                Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = 0f, endX = fade),
+                size = Size(fade, size.height),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+        if (if (rtl) back else ahead) {
+            drawRect(
+                Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - fade, endX = size.width),
+                topLeft = Offset(size.width - fade, 0f),
+                size = Size(fade, size.height),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
 
 /** Fades two opposite edges of a picture out (top and bottom if [vertical]), so a fitted cover melts into the wash behind it. */
 private fun Modifier.fadingEdges(vertical: Boolean, fraction: Float = 0.07f): Modifier = this
@@ -1377,7 +1410,7 @@ private fun ProgressBar(
                 )
             }
         } else {
-            Slider(
+            SfxSlider(
                 value = shown.toFloat().coerceIn(0f, duration),
                 onValueChange = { dragPositionMs = it },
                 onValueChangeFinished = {
@@ -1420,11 +1453,8 @@ private fun rememberSeekUi(): SeekUi {
 @Composable
 private fun TimeRow(state: PlaybackState, seekUi: SeekUi, position: State<Long>) {
     val shown = seekUi.shown(position.value)
-    val appearance = LocalAppContainer.current.store.settings.collectAsStateWithLifecycle().value.appearance
-    val npDarkTime = com.biasnil.audioforge.ui.theme.isDark(appearance)
-    val phaseColor = if (appearance == com.biasnil.audioforge.data.Appearance.DayCycle) dayPhaseSpec().skyHorizon else dayBubblePalette().line
-    val pillBg = if (npDarkTime) Color.Black.copy(alpha = 0.52f) else androidx.compose.ui.graphics.lerp(Color.Black, phaseColor, 0.45f).copy(alpha = 0.42f)
-    val pill = Modifier.clip(RoundedCornerShape(50)).background(pillBg).padding(horizontal = 12.dp, vertical = 2.dp)
+    // Plain black glass in every appearance: Now Playing is always the dark design, so no day-cycle tint.
+    val pill = Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.52f)).padding(horizontal = 12.dp, vertical = 2.dp)
     Row(
         Modifier
             .fillMaxWidth()
@@ -1792,21 +1822,26 @@ private fun ModeStrip(
     }
 }
 
-/** Equalizer, the song's album, and the song editor, in a bar along the bottom. */
+/** Audio tools, add to playlist, sleep timer and games, in a bar along the bottom. */
 @Composable
 private fun BottomNav(
-    onEqualizer: () -> Unit,
-    onEffects: () -> Unit,
-    onSoundStudio: () -> Unit,
+    onTools: () -> Unit,
+    playlistEnabled: Boolean,
+    onPlaylist: () -> Unit,
+    /** A sleep timer is running (its button takes the accent colour). */
+    sleepOn: Boolean,
+    onSleep: () -> Unit,
     gameEnabled: Boolean = true,
     onGame: () -> Unit = {},
-    onFind: () -> Unit = {},
 ) {
     val content = Color.White.copy(alpha = 0.92f)
-    var toolsMenu by remember { mutableStateOf(false) }
     @Composable
-    fun Item(modifier: Modifier, icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
-        val tint = if (enabled) content else content.copy(alpha = 0.35f)
+    fun Item(modifier: Modifier, icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit, active: Boolean = false) {
+        val tint = when {
+            !enabled -> content.copy(alpha = 0.35f)
+            active -> MaterialTheme.colorScheme.primary
+            else -> content
+        }
         Column(
             modifier = modifier
                 .clip(RoundedCornerShape(12.dp))
@@ -1825,47 +1860,9 @@ private fun BottomNav(
             .background(Color.Transparent)
             .padding(horizontal = 4.dp, vertical = 1.dp),
     ) {
-        Item(Modifier.weight(1f), AppIcons.Equalizer, stringResource(R.string.tab_equalizer), true, onEqualizer)
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            Column(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = { toolsMenu = true })
-                    .padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(
-                    AppIcons.MoreHoriz,
-                    contentDescription = "Audio tools",
-                    tint = content,
-                    modifier = Modifier.size(21.dp),
-                )
-                Text(
-                    "Tools",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = content,
-                    maxLines = 1,
-                )
-            }
-            GlassMenu(expanded = toolsMenu, onDismissRequest = { toolsMenu = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.tab_equalizer)) },
-                    leadingIcon = { Icon(AppIcons.Equalizer, contentDescription = null) },
-                    onClick = { toolsMenu = false; onEqualizer() },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.effects)) },
-                    leadingIcon = { Icon(AppIcons.SurroundSound, contentDescription = null) },
-                    onClick = { toolsMenu = false; onEffects() },
-                )
-                DropdownMenuItem(
-                    text = { Text("Sound Studio") },
-                    leadingIcon = { Icon(AppIcons.Waveform, contentDescription = null) },
-                    onClick = { toolsMenu = false; onSoundStudio() },
-                )
-            }
-        }
-        Item(Modifier.weight(1f), AppIcons.Search, "Find", true, onFind)
+        Item(Modifier.weight(1f), AppIcons.Equalizer, "Audio", true, onTools)
+        Item(Modifier.weight(1f), AppIcons.PlaylistAdd, "Playlist", playlistEnabled, onPlaylist)
+        Item(Modifier.weight(1f), AppIcons.Moon, "Sleep", true, onSleep, active = sleepOn)
         Item(Modifier.weight(1f), AppIcons.Gamepad, "Games", gameEnabled, onGame)
     }
 }
@@ -1969,25 +1966,14 @@ private fun Extras(
 ) {
     val accent = MaterialTheme.colorScheme.primary
     val normal = Color.White
-    val appearance = LocalAppContainer.current.store.settings.collectAsStateWithLifecycle().value.appearance
-    val dayCycle = appearance == com.biasnil.audioforge.data.Appearance.DayCycle
-    val phase = dayPhaseSpec()
-    val dayCycleDark = com.biasnil.audioforge.ui.theme.isDark(appearance)
     val visible = keys.filter { key -> key in NowPlayingExtras.all && (key != NowPlayingExtras.SPEED || !live) }
     // One tidy glass panel holds everything: speed on the left, the round buttons evenly spaced on the right.
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(30.dp))
-            .background(
-                if (dayCycle) {
-                    androidx.compose.ui.graphics.lerp(Color(0xFF102438), phase.skyTop, 0.32f).copy(alpha = 0.76f)
-                } else if (dayCycleDark) {
-                    Color.Black.copy(alpha = 0.50f)
-                } else {
-                    androidx.compose.ui.graphics.lerp(Color(0xFF102438), dayBubblePalette().line, 0.45f).copy(alpha = 0.42f)
-                },
-            )
+            // The same black glass as the transport buttons, whatever the appearance.
+            .background(Color.Black.copy(alpha = 0.50f))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -2021,7 +2007,7 @@ private fun Extras(
                                 )
                             }
                             Row(Modifier.width(240.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Slider(
+                                SfxSlider(
                                     value = state.rate.coerceIn(0.25f, 4f),
                                     onValueChange = { onRate(it) },
                                     valueRange = 0.25f..4f,
@@ -2118,7 +2104,7 @@ private fun Extras(
                                 modifier = Modifier.width(240.dp).padding(horizontal = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Slider(
+                                SfxSlider(
                                     value = state.volumePercent.toFloat(),
                                     onValueChange = { onVolume(it.roundToInt()) },
                                     onValueChangeFinished = onVolumeDone,

@@ -97,6 +97,10 @@ private fun LegacySpecialBackdrop(scene: Int, light: Boolean, tint: Color?) {
                 listenToTouch = false,
             )
             8 -> KoiPondBackground(Modifier.fillMaxSize(), light, tint, showTouchEffects = false, listenToTouch = false)
+            9 -> LanternNightBackground(Modifier.fillMaxSize(), light, tint, showTouchEffects = false, listenToTouch = false)
+            10 -> SnowCabinBackground(Modifier.fillMaxSize(), light, tint, showTouchEffects = false, listenToTouch = false)
+            11 -> AntFarmBackground(Modifier.fillMaxSize(), light, tint, showTouchEffects = false, listenToTouch = false)
+            12 -> MicroscopeBackground(Modifier.fillMaxSize(), light, tint, showTouchEffects = false, listenToTouch = false)
             else -> Unit
         }
     }

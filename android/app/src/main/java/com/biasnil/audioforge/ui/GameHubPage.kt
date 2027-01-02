@@ -30,8 +30,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -88,6 +91,39 @@ fun GameHubPage(onBack: () -> Unit, onOpenGame: (Page) -> Unit) {
 /** The Games button's menu on Now Playing: a sheet at the bottom with the same cards. */
 @Composable
 fun MinigamesSheet(onDismiss: () -> Unit, onOpenGame: (Page) -> Unit) {
+    HubSheet("Rhythm Games", onDismiss) {
+        HubGame.values().forEach { game ->
+            HubCard(game, Color.White, Modifier.height(82.dp)) {
+                onDismiss()
+                onOpenGame(game.page)
+            }
+        }
+    }
+}
+
+/** The Audio button's menu on Now Playing: the same sheet and cards as Games, in the same three colours. */
+@Composable
+fun ToolsSheet(onDismiss: () -> Unit, onEqualizer: () -> Unit, onEffects: () -> Unit, onSoundStudio: () -> Unit) {
+    fun openTool(go: () -> Unit) {
+        onDismiss()
+        go()
+    }
+    HubSheet("Audio Tools", onDismiss) {
+        SheetCard(stringResource(R.string.tab_equalizer), HubGame.ORBIT.tint, Color.White, Modifier.height(82.dp), { openTool(onEqualizer) }) { tint, tile ->
+            EqualizerArt(tint, tile)
+        }
+        SheetCard(stringResource(R.string.effects), HubGame.TILES.tint, Color.White, Modifier.height(82.dp), { openTool(onEffects) }) { tint, tile ->
+            EffectsArt(tint, tile)
+        }
+        SheetCard("Sound Studio", HubGame.BEAT.tint, Color.White, Modifier.height(82.dp), { openTool(onSoundStudio) }) { tint, tile ->
+            SoundStudioHubArt(tint, tile)
+        }
+    }
+}
+
+/** The bottom sheet both Now Playing menus are built on: change it here and both follow. */
+@Composable
+private fun HubSheet(title: String, onDismiss: () -> Unit, cards: @Composable () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // Tapping above the sheet closes it.
         Box(
@@ -108,13 +144,8 @@ fun MinigamesSheet(onDismiss: () -> Unit, onOpenGame: (Page) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(44.dp, 5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.35f)))
-                Text("Rhythm Games", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                HubGame.values().forEach { game ->
-                    HubCard(game, Color.White, Modifier.height(82.dp)) {
-                        onDismiss()
-                        onOpenGame(game.page)
-                    }
-                }
+                Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                cards()
             }
         }
     }
@@ -123,8 +154,21 @@ fun MinigamesSheet(onDismiss: () -> Unit, onOpenGame: (Page) -> Unit) {
 /** One game as a glass card: a little picture of how it plays, its name and a play bubble. */
 @Composable
 private fun HubCard(game: HubGame, ink: Color, modifier: Modifier, onClick: () -> Unit) {
-    // The card takes on the current colour and keeps a hint of the game's own.
-    val tint = lerp(game.tint, MaterialTheme.colorScheme.primary, 0.4f)
+    SheetCard(stringResource(game.title), game.tint, ink, modifier, onClick) { tint, tile -> HubArt(game, tint, tile) }
+}
+
+/** The glass card itself, shared by games and audio tools: picture, name and a play bubble. */
+@Composable
+private fun SheetCard(
+    title: String,
+    colour: Color,
+    ink: Color,
+    modifier: Modifier,
+    onClick: () -> Unit,
+    picture: @Composable (tint: Color, modifier: Modifier) -> Unit,
+) {
+    // The card takes on the current colour and keeps a hint of its own.
+    val tint = lerp(colour, MaterialTheme.colorScheme.primary, 0.4f)
     val shape = RoundedCornerShape(28.dp)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -148,11 +192,49 @@ private fun HubCard(game: HubGame, ink: Color, modifier: Modifier, onClick: () -
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        HubArt(game, tint, Modifier.size(72.dp))
-        Text(stringResource(game.title), color = ink, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+        picture(tint, Modifier.size(72.dp))
+        Text(title, color = ink, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
         Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
             Icon(AppIcons.Play, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
         }
+    }
+}
+
+/** The glossy bubble the thumbnails are drawn with; [x], [y] and [r] are shares of the tile's size. */
+private fun DrawScope.artBubble(tint: Color, x: Float, y: Float, r: Float) {
+    val u = size.minDimension
+    val c = Offset(u * x, u * y)
+    drawCircle(tint, u * r, c)
+    drawCircle(Color.White, u * r, c, style = Stroke(u * 0.035f))
+    drawCircle(Color.White, u * r * 0.24f, c - Offset(u * r * 0.4f, u * r * 0.4f))
+}
+
+/** Equalizer thumbnail: three sliders, each knob at its own height. */
+@Composable
+private fun EqualizerArt(tint: Color, modifier: Modifier) {
+    Canvas(modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xFF0E1626))) {
+        val u = size.minDimension
+        listOf(0.22f to 0.66f, 0.5f to 0.32f, 0.78f to 0.54f).forEach { (x, y) ->
+            drawLine(Color.White.copy(alpha = 0.2f), Offset(u * x, u * 0.12f), Offset(u * x, u * 0.88f), u * 0.045f, StrokeCap.Round)
+            drawLine(tint, Offset(u * x, u * y), Offset(u * x, u * 0.88f), u * 0.045f, StrokeCap.Round)
+            artBubble(tint, x, y, 0.11f)
+        }
+    }
+}
+
+/** Effects thumbnail: a bubble with sound spreading out to both sides. */
+@Composable
+private fun EffectsArt(tint: Color, modifier: Modifier) {
+    Canvas(modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xFF0E1626))) {
+        val u = size.minDimension
+        listOf(0.28f to 1f, 0.40f to 0.5f).forEach { (radius, alpha) ->
+            val topLeft = Offset(u * (0.5f - radius), u * (0.5f - radius))
+            val bounds = Size(u * radius * 2f, u * radius * 2f)
+            listOf(-45f, 135f).forEach { start ->
+                drawArc(tint.copy(alpha = alpha), start, 90f, false, topLeft, bounds, style = Stroke(u * 0.045f, cap = StrokeCap.Round))
+            }
+        }
+        artBubble(tint, 0.5f, 0.5f, 0.16f)
     }
 }
 
@@ -161,12 +243,7 @@ private fun HubCard(game: HubGame, ink: Color, modifier: Modifier, onClick: () -
 private fun HubArt(game: HubGame, tint: Color, modifier: Modifier) {
     Canvas(modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xFF0E1626))) {
         val u = size.minDimension
-        fun bubble(x: Float, y: Float, r: Float) {
-            val c = Offset(u * x, u * y)
-            drawCircle(tint, u * r, c)
-            drawCircle(Color.White, u * r, c, style = Stroke(u * 0.035f))
-            drawCircle(Color.White, u * r * 0.24f, c - Offset(u * r * 0.4f, u * r * 0.4f))
-        }
+        fun bubble(x: Float, y: Float, r: Float) = artBubble(tint, x, y, r)
         when (game) {
             // A bubble and the ring closing in on it.
             HubGame.BEAT -> {

@@ -36,6 +36,7 @@ fun WallpaperEditor(uri: Uri, onDone: (Uri?) -> Unit) {
     val savedPrefs = remember(context) { context.getSharedPreferences(WALL_PREFS, 0) }
     var volume by remember(uri) { mutableFloatStateOf(savedPrefs.getFloat("vol:$uri", 0.70f).coerceIn(0f, 1f)) }
     var speed by remember(uri) { mutableFloatStateOf(savedPrefs.getFloat("speed:$uri", 1f).coerceIn(0.5f, 2f)) }
+    var fit by remember(uri) { mutableStateOf(readWallpaperFit(context, uri.toString())) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var view by remember { mutableStateOf<VideoView?>(null) }
@@ -67,13 +68,13 @@ fun WallpaperEditor(uri: Uri, onDone: (Uri?) -> Unit) {
         }
     }
 
-    Dialog(onDismissRequest = { onDone(null) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = { if (!busy) onDone(null) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(
                 Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("Edit wallpaper", style = MaterialTheme.typography.titleLarge)
+                Text("Edit wallpaper", style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 AndroidView(
                     factory = { c ->
                         VideoView(c).apply {
@@ -92,21 +93,19 @@ fun WallpaperEditor(uri: Uri, onDone: (Uri?) -> Unit) {
                             view = this
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                    modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
                 )
-                Text("Part: ${clock(range.start)} to ${clock(range.endInclusive)}")
-                RangeSlider(value = range, onValueChange = { pick(it.start, it.endInclusive) }, valueRange = 0f..total.coerceAtLeast(1_000f))
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val slot = Modifier.weight(1f)
-                    TextButton({ AeroSounds.playCounter(0, 4); pick(range.start - 1000f, range.endInclusive) }, slot) { Text("Start −1s") }
-                    TextButton({ AeroSounds.playCounter(2, 4); pick(range.start + 1000f, range.endInclusive) }, slot) { Text("Start +1s") }
-                    TextButton({ AeroSounds.playCounter(1, 4); pick(range.start, range.endInclusive - 1000f) }, slot) { Text("End −1s") }
-                    TextButton({ AeroSounds.playCounter(3, 4); pick(range.start, range.endInclusive + 1000f) }, slot) { Text("End +1s") }
-                }
-                Text("Video sound: ${(volume * 100).toInt()}%")
-                Slider(volume, { AeroSounds.playSlider(it); volume = it })
-                Text("Speed: ${"%.2f".format(speed)}×")
-                Slider(speed, { AeroSounds.playSlider(it - 0.5f); speed = it }, valueRange = 0.5f..2f)
+                    WallpaperMenu(
+                        volume = volume, onVolume = { volume = it },
+                        speed = speed, onSpeed = { speed = it },
+                        fit = fit, onFit = { fit = it },
+                        total = (total / 1000f).toLong(),
+                        start = (range.start / 1000f).toLong(),
+                        end = (range.endInclusive / 1000f).toLong(),
+                        now = { (view?.currentPosition ?: 0) / 1000L },
+                        onRange = { from, to -> pick(from * 1000f, if (to >= (total / 1000f).toLong()) total else to * 1000f) },
+                        enabled = !busy,
+                    )
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Button(
                     enabled = !busy,
@@ -127,7 +126,8 @@ fun WallpaperEditor(uri: Uri, onDone: (Uri?) -> Unit) {
                                     .putFloat("vol:$uri", volume)
                                     .putFloat("speed:$uri", speed)
                                     .apply()
-                                AeroSounds.playSuccess()
+                                saveWallpaperFit(context, out.toString(), fit)
+                                    AeroSounds.playSuccess()
                                 onDone(out)
                             }.onFailure { error = it.message ?: "Could not save."; busy = false }
                         }

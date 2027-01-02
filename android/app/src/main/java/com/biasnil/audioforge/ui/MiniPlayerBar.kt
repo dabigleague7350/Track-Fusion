@@ -97,7 +97,7 @@ fun MiniPlayerBar(state: PlaybackState, onOpenNowPlaying: () -> Unit, modifier: 
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(interactionSource = interaction, indication = null, onClick = onOpenNowPlaying)
-                    .pointerInput(Unit) {
+                    .dragSfx().pointerInput(Unit) {
                         var dragged = 0f
                         detectVerticalDragGestures(
                             onDragStart = { dragged = 0f },

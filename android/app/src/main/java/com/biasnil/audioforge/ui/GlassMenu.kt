@@ -42,7 +42,7 @@ internal fun GlassMenu(
 ) {
     if (!expanded) return
     val rise = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { rise.animateTo(1f, tween(220)) }
+    LaunchedEffect(Unit) { rise.animateTo(1f, tween(160)) }
     Dialog(onDismissRequest, DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClick = onDismissRequest),

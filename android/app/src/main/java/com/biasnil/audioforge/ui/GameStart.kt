@@ -90,11 +90,12 @@ fun GameStartScreen(
     val settings by container.store.settings.collectAsStateWithLifecycle()
     val previewNotes = MinigamePreviewAnalysis.notes
     val previewLoading = MinigamePreviewAnalysis.loading
-    val previewAnalysis = remember(previewNotes, previewLoading, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, GameOptions.noHolds) {
+    val previewAnalysis = remember(previewNotes, previewLoading, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, GameOptions.noHolds, mode) {
         previewNotes?.let { found ->
             val chart = GameBalance.chart(NoteMap.pickForFlow(found, settings.beatTuneFocus, settings.beatDensity), settings.beatDifficulty, settings.beatDensity, GameOptions.noHolds)
             val bpm = found.bpm?.let { " · %.0f BPM".format(it) }.orEmpty()
-            "${chart.timesMs.size} notes · ${chart.holdMs.count { it > 0 }} holds$bpm"
+            val holds = if (mode == 2) "" else " · ${chart.holdMs.count { it > 0 }} holds"
+            "${chart.timesMs.size} notes$holds$bpm"
         } ?: if (previewLoading) "Analyzing Audacity…" else "Analysis unavailable"
     }
     val white = Color.White
@@ -297,16 +298,18 @@ fun GameStartScreen(
                 )
             }
 
-            Column(card, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Gameplay", color = white, fontWeight = FontWeight.SemiBold)
-                ScreenToggle(
-                    "Hold notes",
-                    "Keep long bubbles and tiles in the chart. Turn this off for tap-only runs.",
-                    !GameOptions.noHolds,
-                    white,
-                    soft,
-                    accent,
-                ) { enabled -> GameOptions.setNoHolds(context, !enabled) }
+            if (mode != 2) {
+                Column(card, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Gameplay", color = white, fontWeight = FontWeight.SemiBold)
+                    ScreenToggle(
+                        "Hold notes",
+                        "Keep long bubbles and tiles in the chart. Turn this off for tap-only runs.",
+                        !GameOptions.noHolds,
+                        white,
+                        soft,
+                        accent,
+                    ) { enabled -> GameOptions.setNoHolds(context, !enabled) }
+                }
             }
 
             // Timing.
@@ -314,7 +317,7 @@ fun GameStartScreen(
                 var sync by remember(settings.beatSyncMs) { mutableFloatStateOf(settings.beatSyncMs.toFloat()) }
                 val shown = sync.toInt()
                 Text(stringResource(R.string.game_sound_timing, (if (shown > 0) "+" else "") + shown), color = white, fontWeight = FontWeight.SemiBold)
-                Slider(
+                SfxSlider(
                     value = sync,
                     onValueChange = { sync = (it / 10f).toInt() * 10f },
                     onValueChangeFinished = { container.store.update { it.copy(beatSyncMs = sync.toInt()) } },

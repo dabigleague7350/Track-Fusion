@@ -343,7 +343,7 @@ private fun ExtrasSettings(onOpenPage: (Page) -> Unit) {
                 style = MaterialTheme.typography.titleSmall,
                 color = scheme.onSurface,
             )
-            Slider(
+            SfxSlider(
                 value = sync,
                 onValueChange = { sync = (it / 10f).toInt() * 10f },
                 onValueChangeFinished = { store.update { it.copy(beatSyncMs = sync.toInt()) } },
@@ -601,12 +601,22 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
 
     SettingsPanel("Effects") {
         SettingAnchor("appearance.neo_light") {
-            SettingsSwitchRow(
-                label = "Atmospheric lighting",
-                checked = settings.neoLight,
-                onCheckedChange = { on -> store.update { it.copy(neoLight = on) } },
-            )
+            Column {
+                SettingsSwitchRow(
+                    label = "Atmospheric lighting",
+                    checked = settings.neoLight,
+                    onCheckedChange = { on -> store.update { it.copy(neoLight = on) } },
+                )
+                if (settings.neoLight) {
+                    SettingsSwitchRow(
+                        label = "Fog follows song colour",
+                        checked = settings.neoFogSongColour,
+                        onCheckedChange = { on -> store.update { it.copy(neoFogSongColour = on) } },
+                    )
+                }
+            }
         }
+        if (settings.neoLight) {
         SettingsRowDivider()
         SettingAnchor("appearance.ray_quality") {
             Column(
@@ -626,6 +636,7 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
                 )
             }
         }
+        }
         SettingsRowDivider()
         SettingAnchor("appearance.ray_strength") {
             Column(
@@ -633,7 +644,7 @@ private fun AppearanceSettings(onOpenPage: (Page) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text("Lighting strength · ${settings.neoLightPercent}%", style = MaterialTheme.typography.titleSmall)
-                Slider(
+                SfxSlider(
                     value = settings.neoLightPercent.coerceIn(0, 100).toFloat(),
                     onValueChange = { amount -> store.update { it.copy(neoLightPercent = amount.toInt().coerceIn(0, 100)) } },
                     valueRange = 0f..100f,
@@ -1031,7 +1042,7 @@ private fun WallpaperSettings() {
             text = stringResource(R.string.settings_wallpaper_opacity, settings.videoWallpaperOpacityPercent),
             modifier = Modifier.padding(horizontal = 16.dp),
         )
-        Slider(
+        SfxSlider(
             value = settings.videoWallpaperOpacityPercent.toFloat(),
             onValueChange = { value -> store.update { it.copy(videoWallpaperOpacityPercent = value.roundToInt().coerceIn(0, 100)) } },
             valueRange = 0f..100f,
@@ -1044,7 +1055,7 @@ private fun WallpaperSettings() {
             text = stringResource(R.string.settings_wallpaper_size, settings.videoWallpaperSizePercent),
             modifier = Modifier.padding(horizontal = 16.dp),
         )
-        Slider(
+        SfxSlider(
             value = settings.videoWallpaperSizePercent.toFloat(),
             onValueChange = { value -> store.update { it.copy(videoWallpaperSizePercent = value.roundToInt().coerceIn(0, 100)) } },
             valueRange = 0f..100f,

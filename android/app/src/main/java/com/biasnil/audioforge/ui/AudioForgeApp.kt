@@ -160,6 +160,14 @@ internal const val AUTO_ANALYSIS_AFTER_MS = 7_000L
 
 internal val SOFT_LANDING = MotionTokens.softLanding
 
+/** Album, artist, genre and playlist pages zoom out of what was tapped, and back into it. */
+private fun isDetailPage(p: Page?): Boolean =
+    p is Page.AlbumDetail || p is Page.ArtistDetail || p is Page.GenreDetail || p is Page.PlaylistDetail
+
+/** The pages you go into through a box. */
+private fun isBoxPage(p: Page?): Boolean =
+    p is Page.AlbumDetail || p is Page.ArtistDetail || p is Page.GenreDetail
+
 /** Albums, artists and genres open with a richer chime; Now Playing is the big sparkle. */
 private fun openSoundFor(page: Page): AeroSounds.Kind = when (page) {
     is Page.AlbumDetail, is Page.ArtistDetail, is Page.GenreDetail -> AeroSounds.Kind.AlbumOpen
@@ -319,7 +327,7 @@ private fun AudioForgeAppContent(
         }
         LaunchedEffect(coverPageExitRevision) {
             if (coverPageExitRevision > 0) {
-                delay(PAGE_MS + 80L)
+                delay(PAGE_MS + 200L)
                 coverPageExitHold = false
             }
         }
@@ -332,7 +340,11 @@ private fun AudioForgeAppContent(
                 UiReveal.cleanScreen = false
             }
         }
+        // Where the finger last went down, and where each open detail page grew from.
+        val lastTap = remember { arrayOf(TransformOrigin.Center) }
+        val detailOrigins = remember { HashMap<Page, TransformOrigin>() }
         val openPage: (Page) -> Unit = { page ->
+            if (isDetailPage(page)) detailOrigins[page] = lastTap[0]
             if (stack.lastOrNull() == Page.NowPlaying || stack.lastOrNull() is Page.AlbumDetail) {
                 holdCoverPageDuringExit()
             }
@@ -472,8 +484,28 @@ private fun AudioForgeAppContent(
                 (topPage != Page.BeatGame || BeatBubbles.gameMode) &&
                 topPage != Page.BeatTiles &&
                 topPage != Page.BeatCatch
-            // Taps activate bubbles only in Aqua, never behind album art, Now Playing, or a minigame.
-            Box(Modifier.fillMaxSize().bubbleTaps(enabled = bubbleBackdropVisible)) {
+            // Taps pop background bubbles only in Aqua, never behind album art, Now Playing, or a minigame.
+            // Bubbles Beat reads its taps here too, so while it plays this is on whatever the look.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .bubbleTaps(enabled = BeatBubbles.gameMode || bubbleBackdropVisible)
+                    .pointerInput(Unit) {
+                        // Only watches, never consumes.
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                val down = event.changes.firstOrNull { it.pressed && !it.previousPressed } ?: continue
+                                if (size.width > 0 && size.height > 0) {
+                                    lastTap[0] = TransformOrigin(
+                                        (down.position.x / size.width).coerceIn(0f, 1f),
+                                        (down.position.y / size.height).coerceIn(0f, 1f),
+                                    )
+                                }
+                            }
+                        }
+                    }
+            ) {
                 // The library stays composed underneath the pages, so its tab,
                 // search text and scroll position are still there on the way back.
                 // While a page covers it, the library's animated background holds still.
@@ -483,12 +515,39 @@ private fun AudioForgeAppContent(
                 // page you were looking at. The library now swallows input (on the Main pass, so the page
                 // above it has already had its go) for as long as anything covers it.
                 val covered = stack.isNotEmpty()
+                // One clock for the album box, shared by the page and its background.
+                val boxOpen = stack.any { isBoxPage(it) }
+                val box = remember { androidx.compose.animation.core.Animatable(if (boxOpen) 1f else 0f) }
+                val boxShut by remember { derivedStateOf { box.value == 0f } }
+                LaunchedEffect(boxOpen) {
+                    val target = if (boxOpen) 1f else 0f
+                    if (box.value != target) {
+                        // Let the heavy frame (building the page, or laying Home out again) pass first.
+                        if (box.value == 0f || box.value == 1f) {
+                            androidx.compose.runtime.withFrameNanos { }
+                            androidx.compose.runtime.withFrameNanos { }
+                        }
+                        val ms = if (boxOpen) MotionTokens.boxOpenMs else MotionTokens.boxCloseMs
+                        box.animateTo(target, tween(ms, easing = LinearEasing))
+                    }
+                }
                 // Lag fix: once a real page has finished sliding over Home (or a game is being played),
                 // Home is taken out of composition altogether, so nothing of it runs behind the page.
                 // Its selected tab is kept and comes back with it. Behind the Now Playing sheet alone it
                 // only stops being laid out and drawn, because that sheet leaves quickly and Home has
                 // to be there, already built, underneath it.
-                val onRealPage = stack.any { it != Page.NowPlaying }
+                // Detail pages keep Home built too: rebuilding it on the way out made leaving an album stutter.
+                val onRealPage = stack.any { it != Page.NowPlaying && !isDetailPage(it) }
+                // Home leans in a little as a detail page opens, and settles back when it closes.
+                val detailOpen = stack.any { isDetailPage(it) }
+                val libraryZoom = animateFloatAsState(
+                    targetValue = if (detailOpen) 1f else 0f,
+                    animationSpec = tween(
+                        if (detailOpen) MotionTokens.detailOpenMs else MotionTokens.detailCloseMs,
+                        easing = MotionTokens.emphasized,
+                    ),
+                    label = "libraryZoom",
+                )
                 var libraryHidden by remember { mutableStateOf(false) }
                 val playerPulled by remember { derivedStateOf { PlayerPull.offset > 0.5f } }
                 LaunchedEffect(covered) {
@@ -511,6 +570,11 @@ private fun AudioForgeAppContent(
                                 if (!(covered && libraryHidden) || playerPulled) placeable.place(0, 0)
                             }
                         }
+                        .graphicsLayer {
+                            val zoom = 1f + 0.06f * libraryZoom.value
+                            scaleX = zoom
+                            scaleY = zoom
+                        }
                         .then(
                             if (covered) Modifier.pointerInput(Unit) {
                                 awaitPointerEventScope {
@@ -523,7 +587,7 @@ private fun AudioForgeAppContent(
                         )
                 ) {
                 if (libraryInComposition) libraryHolder.SaveableStateProvider("library") {
-                    CompositionLocalProvider(LocalBackdropAnimated provides stack.isEmpty()) {
+                    CompositionLocalProvider(LocalBackdropAnimated provides (stack.isEmpty() && boxShut)) {
                         LibraryScreen(onOpenPage = openPage, onRequestAudioPermission = requestAudioPermission, onLeaveGameOverlay = ::leaveGameOverlay)
                     }
                 }
@@ -531,9 +595,11 @@ private fun AudioForgeAppContent(
                 // After the library's own back handlers (leave the More tab, end
                 // a selection): the last one registered wins, and an open page
                 // has to close first. A page's own handlers come later still.
-                BackHandler(enabled = stack.isNotEmpty(), onBack = closePage)
-                // Clean screen: back brings the buttons back.
-                BackHandler(enabled = UiReveal.cleanScreen) { UiReveal.cleanScreen = false }
+                androidx.compose.runtime.key(libraryInComposition) {
+                    BackHandler(enabled = stack.isNotEmpty(), onBack = closePage)
+                    // Clean screen: back brings the buttons back.
+                    BackHandler(enabled = UiReveal.cleanScreen) { UiReveal.cleanScreen = false }
+                }
 
                 // A soft dim over the library while a page is open. Its value is only read
                 // while drawing, so the animation never recomposes the library underneath.
@@ -577,8 +643,13 @@ private fun AudioForgeAppContent(
                     targetValue = if (backdropOn) 1f else 0f,
                     animationSpec = when {
                         backdropOn && fromSheet -> snap()
+                        backdropOn && isBoxPage(shownPage) ->
+                            snap()
+                        backdropOn && isDetailPage(shownPage) -> tween(durationMillis = 260, easing = FastOutSlowInEasing)
                         backdropOn -> tween(durationMillis = 110, easing = LinearEasing)
                         sheetOpen -> snap(delayMillis = PAGE_MS + 60)
+                        isBoxPage(shownPage) -> snap(delayMillis = MotionTokens.boxCloseMs + 150)
+                        isDetailPage(shownPage) -> tween(durationMillis = 250, delayMillis = 70, easing = FastOutSlowInEasing)
                         else -> tween(durationMillis = 140, delayMillis = PAGE_MS - 90, easing = LinearEasing)
                     },
                     label = "pageBackdrop",
@@ -595,14 +666,26 @@ private fun AudioForgeAppContent(
                     BackdropPolicy.minigamePage = top == Page.BeatGame || top == Page.BeatTiles || top == Page.BeatCatch
                 }
                 if (backdropOn || backdropShowing) {
-                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlpha.value }) {
+                    // Over Home, the album's background is the far wall of the box (drawn once, not twice).
+                    val boxOverHome = pageStack.size <= 1
+                    Box(
+                        Modifier.fillMaxSize().graphicsLayer {
+                            alpha = backdropAlpha.value
+                            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                            val inBox = shownPage
+                            if (inBox != null && isBoxPage(inBox) && boxOverHome) {
+                                onFarWall(detailOrigins[inBox] ?: TransformOrigin.Center, box.value)
+                                alpha = backdropAlpha.value * boxAlpha(box.value)
+                            }
+                        }
+                    ) {
                         val key: Any = when (val p = shownPage) {
                             is Page.AlbumDetail, is Page.ArtistDetail, is Page.GenreDetail -> p
                             else -> "main"
                         }
                         androidx.compose.animation.Crossfade(
                             targetState = key,
-                            animationSpec = tween(280, easing = MotionTokens.softLanding),
+                            animationSpec = tween(200, easing = MotionTokens.softLanding),
                             modifier = Modifier.fillMaxSize(),
                             label = "pageBackdropKind",
                         ) { kind -> PageBackdrop(kind as? Page) }
@@ -616,7 +699,7 @@ private fun AudioForgeAppContent(
                 LaunchedEffect(returningToSheet, pageStack.size) {
                     if (returningToSheet) {
                         holdOverSheet = true
-                        delay(PAGE_MS + 60L)
+                        delay(PAGE_MS + 180L)
                         holdOverSheet = false
                     } else if (pageStack.isNotEmpty()) {
                         holdOverSheet = false
@@ -630,41 +713,47 @@ private fun AudioForgeAppContent(
                     transitionSpec = {
                         val opening = targetState.size > initialState.size
                         val closing = targetState.size < initialState.size
-                        val isDetail = { p: Page? ->
-                            p is Page.AlbumDetail || p is Page.ArtistDetail || p is Page.GenreDetail || p is Page.PlaylistDetail
-                        }
-                        val detailMove = isDetail(targetState.lastOrNull()) || isDetail(initialState.lastOrNull())
+                        val detailMove = isDetailPage(targetState.lastOrNull()) || isDetailPage(initialState.lastOrNull())
+                        val moving = (if (closing) initialState else targetState).lastOrNull()
+                        val origin = moving?.let { detailOrigins[it] } ?: TransformOrigin.Center
+                        val boxMoves = targetState.any { isBoxPage(it) } != initialState.any { isBoxPage(it) }
+                        val boxed = boxMoves && isBoxPage(moving)
                         when {
+                            // The box draws its own movement; these only keep both pages around for it.
+                            opening && boxed ->
+                                fadeIn(tween(1)) togetherWith fadeOut(tween(160, easing = MotionTokens.crispExit))
+                            closing && boxed ->
+                                (fadeIn(tween(200, delayMillis = 180)) togetherWith
+                                    fadeOut(tween(1, delayMillis = MotionTokens.boxCloseMs + 120)))
+                                    .apply { targetContentZIndex = -1f }
                             opening && detailMove ->
-                                (fadeIn(tween(170, easing = MotionTokens.softLanding)) +
+                                (fadeIn(tween(230, delayMillis = 40, easing = LinearOutSlowInEasing)) +
                                     androidx.compose.animation.scaleIn(
-                                        tween(170, easing = MotionTokens.softLanding),
-                                        initialScale = 0.96f,
+                                        tween(MotionTokens.detailOpenMs, easing = MotionTokens.emphasized),
+                                        initialScale = 0.86f,
+                                        transformOrigin = origin,
                                     )) togetherWith
-                                    fadeOut(tween(110, easing = MotionTokens.crispExit))
+                                    fadeOut(tween(140, easing = MotionTokens.crispExit))
                             closing && detailMove ->
-                                (fadeIn(tween(140, easing = MotionTokens.softLanding)) togetherWith
-                                    (fadeOut(tween(120, easing = MotionTokens.crispExit)) +
+                                (fadeIn(tween(220, delayMillis = 80, easing = LinearOutSlowInEasing)) togetherWith
+                                    (fadeOut(tween(220, delayMillis = 50, easing = LinearEasing)) +
                                         androidx.compose.animation.scaleOut(
-                                            tween(120, easing = MotionTokens.crispExit),
-                                            targetScale = 0.97f,
+                                            tween(MotionTokens.detailCloseMs, easing = MotionTokens.emphasized),
+                                            targetScale = 0.86f,
+                                            transformOrigin = origin,
                                         ))).apply { targetContentZIndex = -1f }
                             opening ->
-                                (slideInHorizontally(pageSlide) { dir * it } +
-                                    fadeIn(tween(MotionTokens.microMs, easing = MotionTokens.softLanding))) togetherWith
-                                    ExitTransition.None
+                                slideInHorizontally(pageSlide) { dir * it } togetherWith ExitTransition.None
                             closing ->
-                                (EnterTransition.None togetherWith
-                                    (slideOutHorizontally(pageSlide) { dir * it } +
-                                        fadeOut(tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit))))
+                                (EnterTransition.None togetherWith slideOutHorizontally(pageSlide) { dir * it })
                                     .apply { targetContentZIndex = -1f }
-                            else ->
-                                fadeIn(MotionTokens.quickTween()) togetherWith fadeOut(MotionTokens.quickTween())
+                            else -> EnterTransition.None togetherWith ExitTransition.None
                         }
                     },
                     modifier = Modifier.fillMaxSize().zIndex(if ((returningToSheet || holdOverSheet) && pageStack.isEmpty()) 2f else 0f),
                     label = "pages",
                 ) { pages ->
+Box(lightFade().fillMaxSize(), propagateMinConstraints = true) {
                     val page = pages.lastOrNull()
                     // Clear mode clears every page, not just the library: an open album, artist, genre or
                     // settings page is hidden (not closed) so only the background is left, and comes back
@@ -672,10 +761,24 @@ private fun AudioForgeAppContent(
                     if (page != null && !UiReveal.cleanScreen) {
                         // Built at once: the first frame does the work before anything starts to move, so
                         // the page doesn't arrive empty and pop in afterwards.
-                        SeeThroughScreens { PageContent(page, onOpenPage = openPage, onBack = closePage, onCloseAll = { }) }
+                        val shown: @Composable () -> Unit = {
+                            SeeThroughScreens { PageContent(page, onOpenPage = openPage, onBack = closePage, onCloseAll = { }) }
+                        }
+                        if (isBoxPage(page)) {
+                            AlbumBox(
+                                origin = detailOrigins[page] ?: TransformOrigin.Center,
+                                time = { box.value },
+                                // Leaving onto another page or the player: close the back so they don't mix.
+                                backWall = page !in stack && stack.isNotEmpty(),
+                                content = shown,
+                            )
+                        } else {
+                            shown()
+                        }
                     } else {
                         Box(Modifier.fillMaxSize()) // nothing open: the library shows through
                     }
+}
                 }
 
                 // The Now Playing sheet. Opened, it rises from the bottom over whatever is there (which is
@@ -721,7 +824,7 @@ private fun AudioForgeAppContent(
                 // Root-mounted video wallpaper preview so it keeps working even after leaving Wallpapers.
                 WallpaperDraftHost(
                     Modifier
-                        .align(Alignment.TopEnd)
+                        .align(Alignment.TopCenter)
                         .statusBarsPadding()
                         .padding(top = 56.dp)
                         .zIndex(4f),
@@ -880,9 +983,13 @@ private fun AppBackdropBody(modifier: Modifier = Modifier) {
         NeoLightOverlay(
             light = light,
             accent = accent,
-            strength = if (settings.neoLight) settings.neoLightPercent.coerceIn(0, 100) / 100f * 0.42f else 0f,
+            strength = if (settings.neoLight) settings.neoLightPercent.coerceIn(0, 100) / 100f else 0f,
             modifier = Modifier.fillMaxSize(),
             quality = settings.rayQuality.coerceIn(0, 3),
+            // Only looks with a sky of their own get a sun and clouds; the rest get just the fog.
+            sun = settings.ecoLook || settings.aquaLook || !settings.frutigerAero ||
+                settings.extraLook == 0 || settings.extraLook == 10,
+            followSong = settings.neoFogSongColour,
         )
     }
 }
@@ -1018,17 +1125,17 @@ private fun LibraryScreen(onOpenPage: (Page) -> Unit, onRequestAudioPermission: 
     val hidden = UiReveal.hidden
     val contentReveal = animateFloatAsState(
         targetValue = if (hidden) 0f else 1f,
-        animationSpec = tween(durationMillis = if (hidden) 260 else 620, easing = if (hidden) FastOutSlowInEasing else SOFT_LANDING),
+        animationSpec = tween(durationMillis = if (hidden) 200 else 420, easing = if (hidden) FastOutSlowInEasing else SOFT_LANDING),
         label = "contentReveal",
     )
     val playerReveal = animateFloatAsState(
         targetValue = if (hidden) 0f else 1f,
-        animationSpec = tween(durationMillis = if (hidden) 240 else 580, delayMillis = if (hidden) 0 else 140, easing = if (hidden) FastOutSlowInEasing else SOFT_LANDING),
+        animationSpec = tween(durationMillis = if (hidden) 180 else 400, delayMillis = if (hidden) 0 else 80, easing = if (hidden) FastOutSlowInEasing else SOFT_LANDING),
         label = "playerReveal",
     )
     val tabsReveal = animateFloatAsState(
         targetValue = if (hidden) 0f else 1f,
-        animationSpec = tween(durationMillis = if (hidden) 220 else 560, delayMillis = if (hidden) 0 else 260, easing = if (hidden) FastOutSlowInEasing else SOFT_LANDING),
+        animationSpec = tween(durationMillis = if (hidden) 160 else 380, delayMillis = if (hidden) 0 else 150, easing = if (hidden) FastOutSlowInEasing else SOFT_LANDING),
         label = "tabsReveal",
     )
 
@@ -1098,20 +1205,24 @@ private fun LibraryScreen(onOpenPage: (Page) -> Unit, onRequestAudioPermission: 
                 else -> (if (selectedKey == MORE_KEY) moreTab else LibraryTab.valueOf(selectedKey))?.name ?: HOME_TAB_KEY
             }
             val destOrder = listOf(HOME_TAB_KEY) + barTabs.map { it.name } + listOf(MORE_KEY) + moreTabs.map { it.name }
-            AnimatedContent(
-                targetState = destKey,
-                transitionSpec = {
-                    val fromIdx = destOrder.indexOf(initialState).takeIf { it >= 0 } ?: 0
-                    val toIdx = destOrder.indexOf(targetState).takeIf { it >= 0 } ?: 0
-                    val move = if (toIdx >= fromIdx) 1 else -1
-                    (fadeIn(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) +
-                        slideInHorizontally(tween(MotionTokens.contentMs, easing = MotionTokens.softLanding)) { move * it / 16 }) togetherWith
-                        (fadeOut(tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit)) +
-                            slideOutHorizontally(tween(MotionTokens.feedbackMs, easing = MotionTokens.crispExit)) { -move * it / 20 })
+            // What a finger can swipe between: the tabs in the bottom bar.
+            val swipeable = buildList<String> {
+                add(HOME_TAB_KEY)
+                barTabs.forEach { add(it.name) }
+                if (moreTabs.isNotEmpty()) add(moreTab?.name ?: MORE_KEY)
+            }.distinct()
+            SlidingPages(
+                current = destKey,
+                order = destOrder,
+                swipeable = swipeable,
+                swipeEnabled = !songsState.selecting, // no tab changes while songs are being picked
+                onSwipeTo = { dest ->
+                    onLeaveGameOverlay()
+                    selectedKey = if (dest == HOME_TAB_KEY || barTabs.any { it.name == dest }) dest else MORE_KEY
                 },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                label = "mainDestination",
             ) { currentDest ->
+Box(Modifier.fillMaxSize(), propagateMinConstraints = true) {
                 if (currentDest == HOME_TAB_KEY) {
                     HomeScreen(
                         tabs = barTabs + moreTabs,
@@ -1139,7 +1250,7 @@ private fun LibraryScreen(onOpenPage: (Page) -> Unit, onRequestAudioPermission: 
                         TabHeader(
                             title = if (selectingSongs) stringResource(R.string.selected_count, songsState.selection.size)
                             else stringResource(shown.title),
-                            onBack = if (selectedKey == MORE_KEY) ({
+                            onBack = if (moreTabs.any { it.name == currentDest }) ({
                                 AeroSounds.play(AeroSounds.Kind.PageClose)
                                 moreTabName = null
                             }) else null,
@@ -1206,6 +1317,7 @@ private fun LibraryScreen(onOpenPage: (Page) -> Unit, onRequestAudioPermission: 
                         }
                     }
                 }
+}
             }
         }
     }

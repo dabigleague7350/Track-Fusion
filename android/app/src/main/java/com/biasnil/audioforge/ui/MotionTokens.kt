@@ -18,29 +18,36 @@ import androidx.compose.ui.unit.dp
  */
 internal object MotionTokens {
     // Short, responsive feedback.
-    const val microMs = 180
-    const val feedbackMs = 200
-    const val contentMs = 320
+    const val microMs = 130
+    const val feedbackMs = 150
+    const val contentMs = 220
 
     // Larger transitions.
-    const val pageMs = 280
-    const val stageMs = 400
-    const val sheetExitMs = 240
-    const val ambientMs = 420
-    const val ambientLongMs = 900
+    const val pageMs = 220
+    const val stageMs = 280
+    const val sheetExitMs = 190
+    const val ambientMs = 300
+    const val ambientLongMs = 600
     const val directionHoldMs = 900
 
     // Page changes (the old page leaves, then the new one arrives) and the player sheet.
-    const val pageOutMs = 90
-    const val pageInMs = 220
-    const val sheetEnterMs = 340
-    const val sheetFadeMs = 220
-    const val sheetCoveredMs = 130
+    const val pageOutMs = 80
+    const val pageInMs = 150
+    const val sheetEnterMs = 270
+    const val sheetFadeMs = 150
+    const val sheetCoveredMs = 100
+
+    // Going into an album, artist, genre or playlist, and coming back out.
+    const val detailOpenMs = 380
+    const val detailCloseMs = 320
+    const val boxOpenMs = 440
+    const val boxCloseMs = 360
+    val emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
     // Visualizer and rhythm-result transitions.
-    const val waveformMorphMs = 520
-    const val skipPulseMs = 320
-    const val seekGlideMs = 240
+    const val waveformMorphMs = 360
+    const val skipPulseMs = 220
+    const val seekGlideMs = 180
     const val resultRevealMs = 900
 
     // Background loops remain intentionally slow and linear.
@@ -94,11 +101,11 @@ internal object MotionTokens {
 
     /** A quick, controlled press response without the pronounced overshoot. */
     fun <T> pressSpring(): SpringSpec<T> =
-        spring(dampingRatio = 1f, stiffness = 520f)
+        spring(dampingRatio = 1f, stiffness = 800f)
 
     /** A damped spring for small transport-icon nudges. */
     fun transportSpring(): SpringSpec<Dp> =
-        spring(dampingRatio = 1f, stiffness = 420f)
+        spring(dampingRatio = 1f, stiffness = 700f)
 
     val coverPlayingRadius: Dp = 28.dp
     val coverPausedRadius: Dp = 34.dp

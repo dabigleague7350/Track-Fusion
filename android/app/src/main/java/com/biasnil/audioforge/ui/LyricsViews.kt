@@ -260,7 +260,7 @@ private fun LyricsOffsetControls(offsetMs: Long, onDrag: (Long) -> Unit, onSet: 
                 onClick = { onSet(clamp(offsetMs - LYRICS_OFFSET_STEP_MS)) },
                 modifier = Modifier.semantics { contentDescription = earlier },
             ) { Text("−", style = MaterialTheme.typography.titleLarge) }
-            Slider(
+            SfxSlider(
                 value = offsetMs / 1000f,
                 onValueChange = { seconds ->
                     val ms = clamp((seconds * 1000 / LYRICS_OFFSET_STEP_MS).roundToLong() * LYRICS_OFFSET_STEP_MS)

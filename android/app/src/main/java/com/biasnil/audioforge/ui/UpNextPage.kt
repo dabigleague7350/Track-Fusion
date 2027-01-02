@@ -269,7 +269,7 @@ private fun LazyListScope.upcomingRows(
                         modifier = Modifier
                             .size(40.dp)
                             .padding(8.dp)
-                            .pointerInput(entry.id) {
+                            .dragSfx().pointerInput(entry.id) {
                                 detectDragGestures(
                                     onDragStart = { drag.start(entry.id, upcomingNow(), queuedNow()) },
                                     onDrag = { change, amount ->

@@ -230,6 +230,9 @@ data class AppSettings(
     val neoLight: Boolean = false,
     /** How strong the atmospheric lighting is, 0..100. */
     val neoLightPercent: Int = 60,
+
+    /** Atmospheric lighting: tint the fog with the playing cover's colour. */
+    val neoFogSongColour: Boolean = false,
     /** Shader detail: 0 Low, 1 Balanced, 2 High, 3 Ultra. */
     val rayQuality: Int = 1,
     val glass3d: Boolean = false,
@@ -502,6 +505,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
                 neoLight = root.optBoolean("neoLight", false),
                 neoLightPercent = root.optInt("neoLightPercent", 60).coerceIn(0, 100),
                 rayQuality = root.optInt("rayQuality", 1).coerceIn(0, 3),
+                neoFogSongColour = root.optBoolean("neoFogSongColour", false),
                 glass3d = root.optBoolean("glass3d", false),
                 rowSize = root.optInt("rowSize", 1).coerceIn(0, 2),
                 showTrackNumbers = root.optBoolean("showTrackNumbers", true),
@@ -659,6 +663,7 @@ class AppStore(context: Context, private val scope: CoroutineScope) {
             .put("neoLight", settings.neoLight)
             .put("neoLightPercent", settings.neoLightPercent)
             .put("rayQuality", settings.rayQuality)
+            .put("neoFogSongColour", settings.neoFogSongColour)
             .put("glass3d", settings.glass3d)
             .put("rowSize", settings.rowSize)
             .put("showTrackNumbers", settings.showTrackNumbers)

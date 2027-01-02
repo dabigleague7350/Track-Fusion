@@ -38,6 +38,8 @@ internal data class RayGlFrame(
     val touchX: Float,
     val touchY: Float,
     val touchAtMs: Long,
+    val sun: Boolean = true,
+    val fogTint: Color? = null,
 )
 
 /**
@@ -144,6 +146,8 @@ private class RayGlRenderer(
     private var timeHandle = -1
     private var alphaHandle = -1
     private var lightHandle = -1
+    private var sunOnHandle = -1
+    private var fogTintHandle = -1
     private var sunHandle = -1
     private var touchHandle = -1
     private var moonHandle = -1
@@ -198,11 +202,11 @@ private class RayGlRenderer(
             while (running) {
                 val current = frame
                 if (current.animate || dirty.getAndSet(false)) {
-                    if (current.animate) frameTime += 1f / 15f
+                    if (current.animate) frameTime += 1f / 24f
                     drawFrame(current)
                 }
                 if (current.animate) {
-                    try { sleep(66L) } catch (_: InterruptedException) { /* stop/update wakes the loop */ }
+                    try { sleep(41L) } catch (_: InterruptedException) { /* stop/update wakes the loop */ }
                 } else {
                     synchronized(wakeLock) {
                         if (running && !dirty.get()) {
@@ -280,6 +284,8 @@ private class RayGlRenderer(
         timeHandle = uniform("uTime")
         alphaHandle = uniform("uAlpha")
         lightHandle = uniform("uLight")
+        sunOnHandle = uniform("uSun")
+        fogTintHandle = uniform("uFogTint")
         sunHandle = uniform("uSunPos")
         touchHandle = uniform("uTouch")
         moonHandle = uniform("uMoon")
@@ -364,6 +370,9 @@ private class RayGlRenderer(
         GLES20.glUniform1f(timeHandle, frameTime % 4096f)
         GLES20.glUniform1f(alphaHandle, input.strength.coerceIn(0f, 0.90f))
         GLES20.glUniform1f(lightHandle, if (input.light) 1f else 0f)
+        GLES20.glUniform1f(sunOnHandle, if (input.sun) 1f else 0f)
+        val tint = input.fogTint
+        GLES20.glUniform4f(fogTintHandle, tint?.red ?: 0f, tint?.green ?: 0f, tint?.blue ?: 0f, if (tint != null) 1f else 0f)
         GLES20.glUniform2f(sunHandle, input.phase.sunX, 1f - input.phase.sunY)
         val age = if (input.touchAtMs > 0L) (android.os.SystemClock.uptimeMillis() - input.touchAtMs).coerceAtLeast(0L) else Long.MAX_VALUE
         val touch = if (age < BackdropTouch.LIFE_MS) (1f - age / BackdropTouch.LIFE_MS.toFloat()).coerceIn(0f, 1f) else 0f
@@ -486,12 +495,18 @@ private class RayGlRenderer(
 
         /** GLES 2.0 / GLSL ES 1.00: procedural sky, volumetric shafts and traced glass spheres. */
         private const val FRAGMENT_SHADER = """
+            #ifdef GL_FRAGMENT_PRECISION_HIGH
+            precision highp float;
+            #else
             precision mediump float;
+            #endif
             varying vec2 vUv;
             uniform vec2 uResolution;
             uniform float uTime;
             uniform float uAlpha;
             uniform float uLight;
+            uniform float uSun;
+            uniform vec4 uFogTint;
             uniform vec2 uSunPos;
             uniform vec3 uTouch;
             uniform float uMoon;
@@ -554,57 +569,129 @@ private class RayGlRenderer(
                 normal = normalize(hit - center);
                 return t;
             }
+            // Four clouds drifting across the sun's height, so they cross in front of it now and then.
+            vec3 cloudShape(float i, float aspect, float sunY) {
+                float span = aspect + 0.7;
+                float x = mod(i * 0.37 * span + uTime * (0.018 + 0.006 * i), span) - span * 0.5;
+                return vec3(x, sunY + 0.13 * sin(i * 2.4), 0.085 + 0.028 * mod(i, 2.0));
+            }
+
+            // A cumulus shape: a flat body, a dome on top and a smaller shoulder, with ragged edges.
+            float puff(vec3 c, vec2 q, float n) {
+                vec2 o = (q - c.xy) / c.z + (n - 0.45) * vec2(0.9, 1.1);
+                float base = length(o * vec2(0.62, 1.35));
+                float dome = length(o - vec2(0.25, 0.42)) * 1.30;
+                float shoulder = length(o - vec2(-0.70, 0.20)) * 1.70;
+                return 1.0 - smoothstep(0.70, 1.15, min(base, min(dome, shoulder)));
+            }
+
+            // How much a cloud lying between the sun and this pixel cuts off its light.
+            float shadowOf(vec3 c, vec2 sunQ, vec2 q) {
+                vec2 squash = vec2(1.0, 1.6);
+                vec2 from = sunQ * squash;
+                vec2 ray = q * squash - from;
+                float along = clamp(dot(c.xy * squash - from, ray) / max(dot(ray, ray), 0.0001), 0.0, 1.0);
+                float dist = length(from + ray * along - c.xy * squash);
+                return 1.0 - smoothstep(c.z * 0.55, c.z * 1.50, dist);
+            }
+
             void main() {
+                // uv, uSunPos and uTouch all start at the bottom (GL); `down` is for what settles.
                 vec2 uv = vUv;
+                float down = 1.0 - uv.y;
                 float aspect = uResolution.x / max(uResolution.y, 1.0);
-                vec2 p = vec2((uv.x - 0.5) * aspect, 0.5 - uv.y);
+                vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
                 vec2 sunUv = mix(uSunPos, uTouch.xy, uTouch.z * 0.22);
-                vec2 sunP = vec2((sunUv.x - 0.5) * aspect, 0.5 - sunUv.y);
+                vec2 sunP = vec2((sunUv.x - 0.5) * aspect, sunUv.y - 0.5);
                 vec2 delta = p - sunP;
-                float sunDist = length(delta);
-                float angle = atan(delta.y, delta.x);
-                float phaseW = uTime * 0.10;
+                float d = length(delta);
+                float t = uTime;
 
-                // Atmospheric horizon: layered clouds are partially transparent so the theme below stays visible.
-                float horizonMask = smoothstep(0.36, 0.92, uv.y);
-                float cloudA = fbm(vec2(p.x * 3.4 + phaseW, (uv.y - 0.62) * 5.0));
-                float cloudB = noise2(vec2(p.x * 6.2 - phaseW * 0.62, (uv.y - 0.68) * 8.0 + cloudA));
-                float cloudDensity = smoothstep(0.43, 0.79, mix(cloudA, cloudB, 0.42)) * horizonMask;
-                float backLight = exp(-length(vec2(p.x - sunP.x, (uv.y - sunUv.y) * 0.8)) * 2.0);
-                float cloudEdge = smoothstep(0.43, 0.76, cloudB) * (1.0 - smoothstep(0.67, 0.96, cloudDensity));
-                vec3 cloudColor = mix(uCloudShade, uCloudLit, clamp(0.22 + backLight * 0.88 + cloudEdge * 0.5, 0.0, 1.0));
+                // Fog: two noise layers drifting against each other, thick at the bottom, wisps higher up.
+                float far = fbm(vec2(p.x * 1.7 + t * 0.055, down * 4.2 - t * 0.015));
+                float near = fbm(vec2(p.x * 3.1 - t * 0.100 + far * 1.8, down * 8.0 + t * 0.020));
+                float body = smoothstep(0.24, 0.62, mix(far, near, 0.42));
+                float fog = body * (0.30 + 0.70 * smoothstep(0.12, 0.85, down));
+                fog = max(fog, smoothstep(0.72, 1.02, down) * (0.65 + 0.35 * near));
+                vec3 fogCol = mix(mix(uCloudShade, uCloudLit, 0.35 + 0.65 * near), uAccent, 0.16 + 0.24 * uLight);
+                fogCol = mix(fogCol, vec3(0.78, 0.83, 0.93), 0.38);
 
-                // Soft radial shafts with irregular noise modulation; not a flat gradient overlay.
-                float streakNoise = mix(cloudA, cloudB, 0.35);
-                float streakWave = 0.5 + 0.5 * sin(angle * 13.0 + streakNoise * 4.2 + uTime * 0.08);
-                float shafts = smoothstep(0.55, 0.94, streakWave) * exp(-sunDist * 1.55) * uRayPower;
-                float bloom = exp(-sunDist * 3.2) * 0.25 + exp(-sunDist * 12.0) * 0.45;
-                vec3 color = cloudColor * cloudDensity * 0.52;
-                color += uRayColor * shafts * 0.16 + uSunColor * bloom * 0.18;
-                float alpha = cloudDensity * 0.18 + shafts * 0.10 + bloom * 0.06;
-
-                // Tiny moon disc with a gentle crescent cutout in night phases.
-                if (uMoon > 0.2) {
-                    float disc = 1.0 - smoothstep(0.018, 0.024, sunDist);
-                    float cut = smoothstep(0.010, 0.018, length(delta - vec2(0.012, 0.006)));
-                    float moonGlow = exp(-sunDist * 9.0) * uMoon;
-                    color += mix(uSunColor, vec3(0.66, 0.82, 1.0), 0.36) * (disc * cut * 0.74 + moonGlow * 0.17);
-                    alpha = max(alpha, (disc * 0.38 + moonGlow * 0.06) * uMoon);
+                vec3 lightCol = vec3(0.0);
+                vec3 cloudCol = vec3(0.0);
+                float light = 0.0;
+                float cloud = 0.0;
+                float cover = 0.0;
+                float shade = 0.0;
+                float hot = 0.0;
+                if (uSun > 0.5) {
+                    vec2 drift = vec2(t * 0.030, 0.0);
+                    float edge = fbm(p * 9.0 + drift);
+                    float sunEdge = fbm(sunP * 9.0 + drift);
+                    float reach = 1.0;
+                    for (int k = 0; k < 4; k++) {
+                        vec3 c = cloudShape(float(k), aspect, sunP.y);
+                        cloud = max(cloud, puff(c, p, edge));
+                        cover = max(cover, puff(c, sunP, sunEdge));
+                        reach *= 1.0 - 0.80 * shadowOf(c, sunP, p);
+                    }
+                    float day = 1.0 - clamp(uMoon, 0.0, 1.0);
+                    float angle = atan(delta.y, delta.x);
+                    float disc = (1.0 - smoothstep(0.016, 0.046, d)) * day * (1.0 - cover * 0.9);
+                    float open = 1.0 - cover * 0.72;
+                    float sunGlow = disc + (exp(-d * 11.0) * 0.75 + exp(-d * 2.4) * 0.34) * open;
+                    float beam = (0.5 + 0.5 * sin(angle * 9.0 + t * 0.16)) * (0.5 + 0.5 * sin(angle * 17.0 - t * 0.23));
+                    float rays = beam * exp(-d * 1.1) * smoothstep(0.04, 0.22, d) * (0.5 + uRayPower) * reach;
+                    float streak = exp(-abs(delta.y) * 90.0) * exp(-abs(delta.x) * 3.2) * day * open;
+                    float shafts = rays * 0.55 + streak * 0.45;
+                    float r1 = (length(p + sunP * 0.30) - 0.085) * 55.0;
+                    float r2 = (length(p + sunP * 0.85) - 0.150) * 45.0;
+                    float dot1 = 1.0 - smoothstep(0.020, 0.032, length(p + sunP * 0.58));
+                    float flare = (exp(-r1 * r1) * 0.16 + exp(-r2 * r2) * 0.10 + dot1 * 0.20) * day * (1.0 - cover);
+                    float total = sunGlow + shafts + flare;
+                    lightCol = (mix(uSunColor, vec3(1.0), disc * 0.7) * sunGlow + uRayColor * shafts
+                        + mix(uAccent, vec3(0.75, 0.90, 1.0), 0.45) * flare) / max(total, 0.001);
+                    light = min(total, 1.0);
+                    if (uMoon > 0.2) {
+                        float moon = (1.0 - smoothstep(0.034, 0.042, d)) * smoothstep(0.022, 0.034, length(delta - vec2(0.022, 0.012)))
+                            * uMoon * (1.0 - cover * 0.9);
+                        lightCol = mix(lightCol, mix(uSunColor, vec3(0.80, 0.90, 1.0), 0.6), moon);
+                        light = max(light, moon);
+                    }
+                    float touch = exp(-length(uv - uTouch.xy) * 18.0) * uTouch.z * 0.35;
+                    lightCol = mix(lightCol, mix(uRayColor, uAccent, 0.38), touch / max(light + touch, 0.001));
+                    light = min(light + touch, 1.0);
+                    fogCol = mix(fogCol, uSunColor, exp(-d * 2.4) * 0.65 * open);
+                    // Shadow: wedges behind each cloud, and the whole scene dims as the sun goes in.
+                    shade = (1.0 - reach) * 0.30 + cover * 0.20;
+                    // Backlit clouds: darker bodies, bright edges near the sun.
+                    float rim = clamp(cloud * (1.0 - cloud) * 4.0 * exp(-d * 3.0), 0.0, 1.0);
+                    cloudCol = mix(mix(uCloudShade, uCloudLit, 0.40 + 0.60 * edge), vec3(0.86, 0.89, 0.95), 0.30)
+                        * (1.0 - cover * 0.28 * exp(-d * 2.0));
+                    cloudCol = mix(cloudCol, uSunColor, rim);
+                    hot = exp(-d * d * 1100.0) * day * (1.0 - cover) * min(uAlpha * 1.35, 0.92);
                 }
+                // The song's colour, lifted so that a dark cover still gives a visible fog.
+                float peak = max(uFogTint.r, max(uFogTint.g, uFogTint.b));
+                fogCol = mix(fogCol, uFogTint.rgb / max(peak, 0.2), uFogTint.a * 0.90);
 
-                // Each touch sends a local ripple/glint into the glass field.
-                float touchDist = length(uv - uTouch.xy);
-                float touchGlow = exp(-touchDist * 18.0) * uTouch.z;
-                color += mix(uRayColor, uAccent, 0.38) * touchGlow * 0.32;
-                alpha = max(alpha, touchGlow * 0.12);
+                // Back to front: fog, shadow, light, clouds (premultiplied).
+                float aF = fog * 0.90;
+                vec3 rgb = fogCol * aF;
+                float alpha = aF;
+                rgb *= 1.0 - shade;
+                alpha = shade + alpha * (1.0 - shade);
+                float aL = light * 0.85;
+                rgb = lightCol * aL + rgb * (1.0 - aL);
+                alpha = aL + alpha * (1.0 - aL);
+                float aC = cloud * 0.86;
+                rgb = cloudCol * aC + rgb * (1.0 - aC);
+                alpha = aC + alpha * (1.0 - aC);
 
-                // Tone map and alpha guard: keep the rest of the UI legible.
-                color = color / (1.0 + max(color, vec3(0.0)) * 0.38);
-                float headerGuard = smoothstep(0.02, 0.24, 1.0 - uv.y);
-                float uiSafe = mix(0.58, 1.0, headerGuard);
-                float lightBalance = mix(0.92, 1.0, uLight);
-                alpha = clamp(alpha * uAlpha * uiSafe * lightBalance, 0.0, 0.62);
-                gl_FragColor = vec4(color * alpha, alpha);
+                // Scale by the strength slider, capped so text stays readable.
+                float k = uAlpha * min(1.0, 0.64 / max(alpha * uAlpha, 0.001))
+                    * mix(0.7, 1.0, smoothstep(0.02, 0.16, down));
+                vec4 scene = vec4(min(rgb, vec3(alpha)) * k, alpha * k);
+                gl_FragColor = vec4(mix(uSunColor, vec3(1.0, 0.93, 0.80), 0.6) * hot, hot) + scene * (1.0 - hot);
             }
         """
     }

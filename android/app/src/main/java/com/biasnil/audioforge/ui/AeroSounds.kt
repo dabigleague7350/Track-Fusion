@@ -3,6 +3,8 @@ package com.biasnil.audioforge.ui
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import com.biasnil.audioforge.R
 import java.io.File
@@ -30,6 +32,7 @@ object AeroSounds {
         ToggleOn, ToggleOff, CounterTick, SliderTick, FavoriteOn, FavoriteOff,
         Shuffle, Success, Error, Whoosh, WheelTick, Milestone, DayShift,
         PlayStart, PauseDrop,
+        DragEnd, Hold, RouletteSpin, RouletteWin,
     }
 
     /** Bubbles inside rhythm minigames stay quiet so the song takes center stage. */
@@ -146,10 +149,11 @@ object AeroSounds {
                 Kind.FavoriteOn, Kind.FavoriteOff, Kind.Shuffle,
                 Kind.Success, Kind.Error, Kind.Whoosh, Kind.WheelTick,
                 Kind.Milestone, Kind.DayShift, Kind.PlayStart, Kind.PauseDrop,
+                Kind.DragEnd, Kind.Hold, Kind.RouletteSpin, Kind.RouletteWin,
             )
             for (kind in synthKinds) {
                 try {
-                    val file = File(cacheDir, "aero_${kind.name}_v8.wav")
+                    val file = File(cacheDir, "aero_${kind.name}_v10.wav")
                     if (!file.exists()) file.writeBytes(wav(synth(kind)))
                     ids[kind] = p.load(file.absolutePath, 1)
                 } catch (_: Exception) {
@@ -170,7 +174,7 @@ object AeroSounds {
         Kind.Tap -> 0.68f
         Kind.Tab -> 0.72f
         Kind.Dock -> 0.78f
-        Kind.SliderTick -> 0.36f
+        Kind.SliderTick, Kind.DragEnd -> 0.5f
         Kind.WheelTick -> 0.56f
         Kind.CounterTick -> 0.64f
         Kind.ToggleOn, Kind.ToggleOff -> 0.74f
@@ -225,7 +229,7 @@ object AeroSounds {
     /** Wooden-glass click for spinning the Genre Roulette wheel and quick dials. */
     fun playWheelTick(speedFraction: Float = 0.5f) {
         val now = SystemClock.uptimeMillis()
-        if (now - lastWheelMs < 32L) return
+        if (now - lastWheelMs < 45L || now - spinAt < 260L) return
         lastWheelMs = now
         play(Kind.WheelTick, 0.85f + speedFraction.coerceIn(0f, 1f) * 0.45f)
     }
@@ -252,6 +256,9 @@ object AeroSounds {
         playId(ids[Kind.Milestone] ?: return, mix(Kind.Milestone), 1f + boost, gameplay = true)
     }
 
+    fun playDragEnd() = play(Kind.DragEnd)
+    fun playRouletteSpin() { spinAt = SystemClock.uptimeMillis(); play(Kind.RouletteSpin) }
+    fun playRouletteWin() = play(Kind.RouletteWin)
     fun playShuffle() = play(Kind.Shuffle)
     fun playSuccess() = play(Kind.Success)
     fun playError() = play(Kind.Error)
@@ -264,9 +271,9 @@ object AeroSounds {
     /** Bubble pop with optional [comboStep] pitch climb so popping streams sound playful & musical. */
     fun playPop(rare: Boolean, comboStep: Int = -1): Boolean {
         if (!allowed(gameplay = BeatBubbles.gameMode)) return rare
-        if (silenceBubbles || minigameActive || musicNow() || BeatBubbles.gameMode) return rare
+        if (silenceBubbles || minigameActive || BeatBubbles.gameMode) return rare
         if (rare) {
-            playId(ids[if (AeroBubbles.lastWasRare) Kind.FanfareRare else Kind.Fanfare] ?: return rare, 0.98f, 1f, gameplay = true)
+            playId(ids[if (AeroBubbles.lastWasRare) Kind.FanfareRare else Kind.Fanfare] ?: return rare, 0.98f, 1f, gameplay = true, bubble = true)
         } else {
             val idx = if (comboStep >= 0) comboStep % 3 else kotlin.random.Random.nextInt(3)
             val id = when (idx) {
@@ -279,7 +286,7 @@ object AeroSounds {
             } else {
                 0.92f + kotlin.random.Random.nextFloat() * 0.24f
             }
-            playId(id, 0.66f, pitch, gameplay = true)
+            playId(id, 0.66f, pitch, gameplay = true, bubble = true)
         }
         return rare
     }
@@ -308,253 +315,110 @@ object AeroSounds {
         playId(ids[Kind.Power] ?: return, 0.56f, 1f, gameplay = true)
     }
 
-    private fun playId(id: Int, volume: Float, rate: Float, gameplay: Boolean = false) {
+    private fun playId(id: Int, volume: Float, rate: Float, gameplay: Boolean = false, bubble: Boolean = false) {
         if (id <= 0 || id !in loaded || !enabled) return
         val music = musicNow()
-        if (music && !gameplay && muteWhilePlaying) return
-        val musicFactor = when {
-            music && !gameplay -> 0.42f
-            music -> 0.36f
-            else -> 1f
-        }
+        if (music && !bubble) return // A song is on: only the background bubbles may sound.
+        val musicFactor = if (music) 0.5f else 1f
         val effective = (volume * musicFactor).coerceIn(0f, 1f)
         if (effective <= 0.004f) return
         val player = pool ?: return
         if (gameplay) {
+            gameAt = SystemClock.uptimeMillis()
             player.play(id, effective, effective, 1, 0, rate.coerceIn(0.5f, 2f))
         } else synchronized(uiStreamLock) {
+            val rank = when (ids.entries.firstOrNull { it.value == id }?.key) {
+                null, Kind.Tap -> 0
+                Kind.Tab, Kind.Dock, Kind.SliderTick, Kind.DragEnd -> 1
+                Kind.PageOpen, Kind.PageClose, Kind.AlbumOpen, Kind.AlbumClose, Kind.SheetOpen, Kind.SheetClose -> 2
+                else -> 3
+            }
+            if (rank == 0 && SystemClock.uptimeMillis() - gameAt < 120L) return
+            if (SystemClock.uptimeMillis() - firedAt < 140L && rank < firedRank) return
+            val waiting = next
+            if (waiting == null) main.postDelayed({ flush() }, 40L)
+            if (waiting == null || rank >= waiting.rank) next = Request(id, effective, rate.coerceIn(0.5f, 2f), rank)
+        }
+    }
+
+    private class Request(val id: Int, val volume: Float, val rate: Float, val rank: Int)
+    private val main by lazy { Handler(Looper.getMainLooper()) }
+    private var next: Request? = null
+    private var firedAt = 0L
+    private var firedRank = 0
+    @Volatile private var gameAt = 0L
+    @Volatile private var spinAt = 0L
+    fun playedSince(time: Long) = firedAt >= time
+
+    private fun flush() = synchronized(uiStreamLock) {
+        val r = next
+        val player = pool
+        next = null
+        if (r != null && player != null && enabled && !musicNow()) {
             if (uiStreamId != 0) player.stop(uiStreamId)
-            uiStreamId = player.play(id, effective, effective, 1, 0, rate.coerceIn(0.5f, 2f))
+            uiStreamId = player.play(r.id, r.volume, r.volume, 1, 0, r.rate)
+            firedAt = SystemClock.uptimeMillis()
+            firedRank = r.rank
         }
     }
 
     private fun synth(kind: Kind): ShortArray = when (kind) {
-        Kind.Tap -> porcelainTap()
-        Kind.Tab -> glassTab()
-        Kind.Dock -> droplet()
-        Kind.HitPerfect -> crystalHit(880.0, 11.5, HIT_PEAK, true)
-        Kind.HitGood -> crystalHit(740.0, 14.5, HIT_PEAK * 0.90, false)
-        Kind.HitOk -> crystalHit(587.3, 18.0, HIT_PEAK * 0.78, false)
-        Kind.HitQuick -> crystalHit(1318.5, 20.0, HIT_PEAK * 0.86, true)
-        Kind.Miss -> softMiss()
-        Kind.Power -> powerChime()
-        Kind.Pop1 -> bubblePop(0)
-        Kind.Pop2 -> bubblePop(1)
-        Kind.Pop3 -> bubblePop(2)
-        Kind.ToggleOn -> toggleSnap(up = true)
-        Kind.ToggleOff -> toggleSnap(up = false)
-        Kind.CounterTick -> counterTick()
-        Kind.SliderTick -> sliderTick()
-        Kind.FavoriteOn -> heartChime(like = true)
-        Kind.FavoriteOff -> heartChime(like = false)
-        Kind.Shuffle -> shuffleFlutter()
-        Kind.Success -> successChord()
-        Kind.Error -> softError()
+        Kind.Tap -> bell(0.09, 0.34, N(1480.0, decay = 70.0, from = 1.14, glide = 140.0), N(740.0, decay = 90.0, amp = 0.35))
+        Kind.Tab -> bell(0.14, 0.36, N(1140.0, decay = 34.0, from = 0.84, glide = 55.0))
+        Kind.HitPerfect -> arp(0.36, HIT_PEAK, 7.0, 0.045, 880.0, 1760.0)
+        Kind.HitGood -> bell(0.36, HIT_PEAK * 0.90, N(740.0, decay = 8.0))
+        Kind.HitOk -> bell(0.36, HIT_PEAK * 0.78, N(587.3, decay = 10.0))
+        Kind.HitQuick -> arp(0.30, HIT_PEAK * 0.86, 11.0, 0.045, 1318.5, 2637.0)
+        Kind.Miss -> bell(0.24, 0.19, N(170.0, decay = 17.0, from = 1.7, glide = 9.0))
+        Kind.Power -> arp(0.78, 0.36, 6.0, 0.09, 523.25, 783.99, 1046.5)
+        Kind.Pop1 -> pop(392.0)
+        Kind.Pop2 -> pop(466.2)
+        Kind.Pop3 -> pop(329.6)
+        Kind.ToggleOn -> arp(0.17, 0.36, 30.0, 0.042, 587.3, 880.0)
+        Kind.ToggleOff -> arp(0.17, 0.36, 30.0, 0.044, 784.0, 523.25)
+        Kind.CounterTick -> bell(0.09, 0.34, N(740.0, decay = 55.0, from = 1.22, glide = 90.0))
+        Kind.SliderTick -> bell(0.11, 0.30, N(520.0, decay = 30.0, from = 0.6, glide = 26.0), N(1040.0, decay = 55.0, amp = 0.22, from = 0.6, glide = 26.0))
+        Kind.DragEnd -> bell(0.20, 0.34, N(380.0, decay = 24.0, from = 1.9, glide = 40.0), N(1140.0, 0.035, 45.0, 0.35))
+        Kind.Hold -> arp(0.24, 0.34, 20.0, 0.05, 440.0, 660.0)
+        Kind.RouletteSpin -> bell(0.26, 0.36, N(620.0, decay = 9.0, from = 0.35, glide = 9.0), N(930.0, 0.05, 11.0, 0.5, 0.4, 9.0))
+        Kind.RouletteWin -> arp(1.0, 0.46, 4.5, 0.08, 523.25, 659.25, 783.99, 1046.5, 783.99, 1318.5, 1567.98)
+        Kind.FavoriteOn -> arp(0.46, 0.38, 9.5, 0.057, 659.25, 987.77, 1318.5)
+        Kind.FavoriteOff -> arp(0.24, 0.38, 18.0, 0.055, 659.25, 493.88)
+        Kind.Shuffle -> arp(0.30, 0.34, 24.0, 0.04, 523.25, 659.25, 783.99, 1046.5)
+        Kind.Success -> arp(0.65, 0.42, 7.0, 0.06, 523.25, 659.25, 783.99, 1046.5)
+        Kind.Error -> arp(0.26, 0.28, 18.0, 0.085, 260.0, 210.0)
         Kind.Whoosh -> silkWhoosh()
-        Kind.WheelTick -> wheelPeg()
-        Kind.Milestone -> milestoneArp()
-        Kind.DayShift -> dayShiftShimmer()
-        Kind.PlayStart -> transportPulse(up = true)
-        Kind.PauseDrop -> transportPulse(up = false)
-        else -> droplet()
+        Kind.WheelTick -> bell(0.05, 0.32, N(720.0, decay = 75.0, from = 1.5, glide = 220.0), N(1985.0, decay = 150.0, amp = 0.45))
+        Kind.Milestone -> arp(0.85, 0.44, 6.0, 0.065, 587.33, 739.99, 880.0, 1174.66, 1479.98)
+        Kind.DayShift -> arp(0.72, 0.36, 4.5, 0.035, 392.0, 493.88, 587.33, 739.99)
+        Kind.PlayStart -> bell(0.16, 0.30, N(700.0, decay = 22.0, from = 0.63, glide = 32.0))
+        Kind.PauseDrop -> bell(0.16, 0.30, N(400.0, decay = 22.0, from = 1.55, glide = 32.0))
+        else -> arp(0.30, 0.38, 18.0, 0.052, 622.25, 932.33)
     }
 
-    private fun porcelainTap(): ShortArray {
-        val n = (RATE * 0.065).toInt()
-        val out = DoubleArray(n)
-        var phase = 0.0
-        for (i in 0 until n) {
-            val t = i.toDouble() / RATE
-            val f = 1480.0 * (1.0 + 0.14 * exp(-t * 140.0))
-            phase += 2.0 * PI * f / RATE
-            val env = (t / 0.0012).coerceAtMost(1.0) * exp(-t * 78.0)
-            out[i] = (sin(phase) * 0.75 + sin(phase * 2.42) * 0.25 * exp(-t * 110.0)) * env
-        }
-        return finish(out, 0.34)
-    }
+    private class N(val f: Double, val at: Double = 0.0, val decay: Double = 30.0, val amp: Double = 1.0, val from: Double = 1.0, val glide: Double = 48.0)
 
-    private fun glassTab(): ShortArray {
-        val n = (RATE * 0.12).toInt()
-        val out = DoubleArray(n)
-        var phase = 0.0
-        for (i in 0 until n) {
-            val t = i.toDouble() / RATE
-            val f = 960.0 + 180.0 * (1.0 - exp(-t * 55.0))
-            phase += 2.0 * PI * f / RATE
-            val env = (t / 0.002).coerceAtMost(1.0) * exp(-t * 36.0)
-            out[i] = (sin(phase) * 0.72 + sin(phase * 2.01) * 0.22 + sin(phase * 3.92) * 0.08) * env
-        }
-        return finish(out, 0.36)
-    }
-
-    private fun droplet(): ShortArray {
-        val n = (RATE * 0.30).toInt()
-        val out = DoubleArray(n)
-        val tones = listOf(622.25 to 0.0, 932.33 to 0.052)
-        for ((base, start) in tones) {
-            var phase = 0.0
-            val s0 = (start * RATE).toInt()
-            for (i in s0 until n) {
-                val t = (i - s0).toDouble() / RATE
-                val freq = base * (1.0 + 0.10 * exp(-t * 38.0))
-                phase += 2.0 * PI * freq / RATE
-                val env = exp(-t * 18.0) * (1.0 - exp(-t * 1200.0))
-                val body = sin(phase) + 0.18 * sin(phase * 2.76) * exp(-t * 24.0)
-                out[i] += body * env * if (start == 0.0) 0.64 else 0.40
-            }
-        }
-        return finish(withEcho(out, 0.042 to 0.18), 0.38)
-    }
-
-    private fun bubblePop(variant: Int): ShortArray {
-        val n = (RATE * 0.26).toInt()
-        val out = DoubleArray(n)
-        val base = when (variant) { 0 -> 392.0; 1 -> 466.2; else -> 329.6 }
-        val noise = java.util.Random((variant + 11).toLong() * 7919L)
-        var phase = 0.0
-        var lastNoise = 0.0
-        for (i in 0 until n) {
-            val t = i.toDouble() / RATE
-            val f = base * (1.0 + 1.42 * (1.0 - exp(-t * 48.0)))
-            phase += 2.0 * PI * f / RATE
-            val body = sin(phase) * exp(-t * 23.0) * (1.0 - exp(-t * 2800.0))
-            val white = noise.nextDouble() * 2.0 - 1.0
-            lastNoise += 0.58 * (white - lastNoise)
-            val snap = lastNoise * exp(-t * 440.0) * 0.52
-            val ring = sin(2.0 * PI * base * 5.02 * t) * exp(-t * 58.0) * 0.24 +
-                sin(2.0 * PI * base * 7.55 * t) * exp(-t * 92.0) * 0.11
-            val tail = if (t > 0.048) {
-                val u = t - 0.048
-                sin(2.0 * PI * (base * 2.1 - 760.0 * u) * u) * exp(-u * 30.0) * 0.16
-            } else 0.0
-            out[i] = body * 0.85 + snap + ring + tail
-        }
-        return finish(out, POP_PEAK)
-    }
-
-    private fun crystalHit(freq: Double, decay: Double, gain: Double, sparkle: Boolean): ShortArray {
-        val n = (RATE * 0.36).toInt()
-        val out = DoubleArray(n)
-        for (i in 0 until n) {
-            val t = i.toDouble() / RATE
-            val bend = 1.0 + 0.014 * exp(-t * 46.0)
-            val env = (t / 0.0022).coerceAtMost(1.0) * exp(-t * decay * 0.46)
-            var v = sin(2.0 * PI * freq * bend * t) * 0.78 +
-                0.26 * sin(2.0 * PI * freq * 2.03 * t) * exp(-t * decay * 0.72) +
-                0.14 * sin(2.0 * PI * freq * 3.94 * t) * exp(-t * decay * 1.02)
-            if (sparkle && t > 0.045) {
-                val u = t - 0.045
-                v += 0.26 * sin(2.0 * PI * freq * 4.98 * u) * exp(-u * 26.0)
-            }
-            out[i] = v * env
-        }
-        return finish(out, gain)
-    }
-
-    private fun toggleSnap(up: Boolean): ShortArray {
-        val n = (RATE * 0.16).toInt()
-        val out = DoubleArray(n)
-        val freqs = if (up) listOf(587.3 to 0.0, 880.0 to 0.042) else listOf(784.0 to 0.0, 523.25 to 0.044)
-        for ((f, start) in freqs) {
-            val s0 = (start * RATE).toInt()
+    /** One rounded water-glass voice for the whole bank. */
+    private fun bell(seconds: Double, peak: Double, vararg notes: N): ShortArray {
+        val out = DoubleArray((RATE * seconds).toInt())
+        for (n in notes) {
             var ph = 0.0
-            for (i in s0 until n) {
-                val t = (i - s0).toDouble() / RATE
-                ph += 2.0 * PI * f * (1.0 + (if (up) 0.08 else -0.06) * exp(-t * 42.0)) / RATE
-                val env = (t / 0.0018).coerceAtMost(1.0) * exp(-t * 32.0)
-                out[i] += (sin(ph) * 0.75 + sin(ph * 2.5) * 0.18) * env
+            val first = (n.at * RATE).toInt()
+            for (i in first until out.size) {
+                val t = (i - first).toDouble() / RATE
+                ph += 2.0 * PI * n.f * (1.0 + (n.from - 1.0) * exp(-t * n.glide)) / RATE
+                val env = (1.0 - exp(-t * 900.0)) * exp(-t * n.decay)
+                out[i] += n.amp * env * (sin(ph) + 0.16 * sin(2.0 * ph) * exp(-t * n.decay) + 0.05 * sin(3.01 * ph) * exp(-t * n.decay * 3.0))
             }
         }
-        return finish(out, 0.36)
+        return finish(withEcho(out, 0.031 to 0.13, 0.067 to 0.06), peak)
     }
 
-    private fun counterTick(): ShortArray {
-        val n = (RATE * 0.085).toInt()
-        val out = DoubleArray(n)
-        var ph = 0.0
-        for (i in 0 until n) {
-            val t = i.toDouble() / RATE
-            val f = 740.0 * (1.0 + 0.22 * exp(-t * 90.0))
-            ph += 2.0 * PI * f / RATE
-            val env = (t / 0.0012).coerceAtMost(1.0) * exp(-t * 58.0)
-            out[i] = (sin(ph) * 0.70 + sin(ph * 3.0) * 0.22 * exp(-t * 95.0)) * env
-        }
-        return finish(out, 0.34)
-    }
+    private fun arp(seconds: Double, peak: Double, decay: Double, step: Double, vararg f: Double) =
+        bell(seconds, peak, *f.mapIndexed { i, x -> N(x, i * step, decay) }.toTypedArray())
 
-    private fun sliderTick(): ShortArray {
-        val n = (RATE * 0.036).toInt()
-        val out = DoubleArray(n)
-        for (i in 0 until n) {
-            val t = i.toDouble() / RATE
-            val env = (t / 0.0008).coerceAtMost(1.0) * exp(-t * 145.0)
-            out[i] = sin(2.0 * PI * 1240.0 * t) * env
-        }
-        return finish(out, 0.26)
-    }
-
-    private fun heartChime(like: Boolean): ShortArray {
-        val n = (RATE * (if (like) 0.42 else 0.22)).toInt()
-        val out = DoubleArray(n)
-        val notes = if (like) listOf(659.25 to 0.0, 987.77 to 0.055, 1318.5 to 0.115)
-        else listOf(659.25 to 0.0, 493.88 to 0.055)
-        for ((f, start) in notes) {
-            val s0 = (start * RATE).toInt()
-            var ph = 0.0
-            for (i in s0 until n) {
-                val t = (i - s0).toDouble() / RATE
-                ph += 2.0 * PI * f / RATE
-                val env = (t / 0.0025).coerceAtMost(1.0) * exp(-t * if (like) 9.5 else 18.0)
-                out[i] += (sin(ph) * 0.72 + sin(ph * 2.0) * 0.20 + sin(ph * 4.0) * 0.08 * exp(-t * 25.0)) * env
-            }
-        }
-        return finish(withEcho(out, 0.055 to 0.22), 0.38)
-    }
-
-    private fun shuffleFlutter(): ShortArray {
-        val n = (RATE * 0.28).toInt()
-        val out = DoubleArray(n)
-        val notes = listOf(523.25 to 0.0, 659.25 to 0.04, 783.99 to 0.08, 1046.5 to 0.12)
-        for ((f, start) in notes) {
-            val s0 = (start * RATE).toInt()
-            for (i in s0 until n) {
-                val t = (i - s0).toDouble() / RATE
-                val env = (t / 0.002).coerceAtMost(1.0) * exp(-t * 24.0)
-                out[i] += (sin(2.0 * PI * f * t) * 0.76 + sin(2.0 * PI * f * 2.0 * t) * 0.16) * env * 0.55
-            }
-        }
-        return finish(out, 0.34)
-    }
-
-    private fun successChord(): ShortArray {
-        val n = (RATE * 0.65).toInt()
-        val out = DoubleArray(n)
-        val notes = listOf(523.25 to 0.0, 659.25 to 0.06, 783.99 to 0.12, 1046.5 to 0.18)
-        for ((f, start) in notes) {
-            val s0 = (start * RATE).toInt()
-            for (i in s0 until n) {
-                val t = (i - s0).toDouble() / RATE
-                val env = (t / 0.004).coerceAtMost(1.0) * exp(-t * 6.5)
-                out[i] += (sin(2.0 * PI * f * t) * 0.70 + sin(2.0 * PI * f * 2.01 * t) * 0.20) * env * 0.42
-            }
-        }
-        return finish(withEcho(out, 0.065 to 0.25), 0.42)
-    }
-
-    private fun softError(): ShortArray {
-        val n = (RATE * 0.26).toInt()
-        val out = DoubleArray(n)
-        val notes = listOf(260.0 to 0.0, 210.0 to 0.085)
-        for ((f, start) in notes) {
-            val s0 = (start * RATE).toInt()
-            for (i in s0 until n) {
-                val t = (i - s0).toDouble() / RATE
-                val env = (t / 0.004).coerceAtMost(1.0) * exp(-t * 18.0)
-                out[i] += (sin(2.0 * PI * f * t) * 0.78 + sin(2.0 * PI * f * 1.5 * t) * 0.16) * env
-            }
-        }
-        return finish(out, 0.28)
-    }
+    private fun pop(base: Double) =
+        bell(0.24, POP_PEAK, N(base * 2.42, decay = 24.0, from = 0.42), N(base * 5.02, decay = 70.0, amp = 0.16))
 
     private fun silkWhoosh(): ShortArray {
         val n = (RATE * 0.28).toInt()
@@ -563,101 +427,13 @@ object AeroSounds {
         var lp = 0.0
         for (i in 0 until n) {
             val p = i.toDouble() / n
-            val env = sin(PI * p).pow(1.6)
-            val cutoff = 0.04 + 0.26 * sin(PI * p)
+            val env = sin(PI * p).pow(2.2)
+            val cutoff = 0.03 + 0.18 * sin(PI * p)
             val w = rng.nextDouble() * 2.0 - 1.0
             lp += cutoff * (w - lp)
             out[i] = lp * env
         }
         return finish(out, 0.24)
-    }
-
-    private fun wheelPeg(): ShortArray {
-        val n = (RATE * 0.045).toInt()
-        val out = DoubleArray(n)
-        for (i in 0 until n) {
-            val t = i.toDouble() / RATE
-            val env = (t / 0.0008).coerceAtMost(1.0) * exp(-t * 110.0)
-            out[i] = (sin(2.0 * PI * 980.0 * t) * 0.65 + sin(2.0 * PI * 1960.0 * t) * 0.35 * exp(-t * 160.0)) * env
-        }
-        return finish(out, 0.32)
-    }
-
-    private fun milestoneArp(): ShortArray {
-        val n = (RATE * 0.85).toInt()
-        val out = DoubleArray(n)
-        val arp = listOf(587.33 to 0.0, 739.99 to 0.065, 880.0 to 0.13, 1174.66 to 0.195, 1479.98 to 0.26)
-        for ((f, start) in arp) {
-            val s0 = (start * RATE).toInt()
-            for (i in s0 until n) {
-                val t = (i - s0).toDouble() / RATE
-                val env = (t / 0.003).coerceAtMost(1.0) * exp(-t * 6.0)
-                out[i] += (sin(2.0 * PI * f * t) * 0.68 + sin(2.0 * PI * f * 2.0 * t) * 0.22 + sin(2.0 * PI * f * 4.0 * t) * 0.08 * exp(-t * 18.0)) * env * 0.40
-            }
-        }
-        return finish(withEcho(out, 0.058 to 0.26, 0.12 to 0.14), 0.44)
-    }
-
-    private fun dayShiftShimmer(): ShortArray {
-        val n = (RATE * 0.72).toInt()
-        val out = DoubleArray(n)
-        val chord = listOf(392.0, 493.88, 587.33, 739.99) // lush Gmaj7
-        chord.forEachIndexed { idx, f ->
-            val s0 = (idx * 0.035 * RATE).toInt()
-            for (i in s0 until n) {
-                val t = (i - s0).toDouble() / RATE
-                val env = (t / 0.018).coerceAtMost(1.0) * exp(-t * 4.2)
-                out[i] += (sin(2.0 * PI * f * t) * 0.72 + sin(2.0 * PI * f * 2.0 * t) * 0.16) * env * 0.34
-            }
-        }
-        return finish(withEcho(out, 0.08 to 0.22), 0.36)
-    }
-
-    private fun transportPulse(up: Boolean): ShortArray {
-        val n = (RATE * 0.15).toInt()
-        val out = DoubleArray(n)
-        var ph = 0.0
-        for (i in 0 until n) {
-            val t = i.toDouble() / RATE
-            val f = if (up) 440.0 + 260.0 * (1.0 - exp(-t * 32.0)) else 620.0 - 220.0 * (1.0 - exp(-t * 32.0))
-            ph += 2.0 * PI * f / RATE
-            val env = (t / 0.004).coerceAtMost(1.0) * exp(-t * 22.0)
-            out[i] = sin(ph) * env
-        }
-        return finish(out, 0.30)
-    }
-
-    private fun softMiss(): ShortArray {
-        val n = (RATE * 0.24).toInt()
-        val out = DoubleArray(n)
-        var phase = 0.0
-        var phase2 = 0.0
-        for (i in 0 until n) {
-            val t = i.toDouble() / RATE
-            val frequency = 290.0 - 120.0 * (t / 0.24)
-            phase += 2.0 * PI * frequency / RATE
-            phase2 += 2.0 * PI * (frequency * 1.49) / RATE
-            val env = exp(-t * 17.0) * (1.0 - exp(-t * 900.0))
-            out[i] = (sin(phase) * 0.72 + sin(phase2) * 0.16) * env
-        }
-        return finish(out, 0.19)
-    }
-
-    private fun powerChime(): ShortArray {
-        val n = (RATE * 0.78).toInt()
-        val out = DoubleArray(n)
-        val notes = listOf(523.25 to 0.0, 783.99 to 0.085, 1046.5 to 0.185)
-        for ((frequency, start) in notes) {
-            val first = (start * RATE).toInt()
-            var phase = 0.0
-            for (i in first until n) {
-                val t = (i - first).toDouble() / RATE
-                phase += 2.0 * PI * frequency * (1.0 + 0.018 * exp(-t * 30.0)) / RATE
-                val env = (t / 0.004).coerceAtMost(1.0) * exp(-t * 5.8)
-                out[i] += (sin(phase) + 0.20 * sin(phase * 2.76)) * env * 0.42
-            }
-        }
-        return finish(withEcho(out, 0.05 to 0.20), 0.36)
     }
 
     private fun withEcho(dry: DoubleArray, vararg taps: Pair<Double, Double>): DoubleArray {

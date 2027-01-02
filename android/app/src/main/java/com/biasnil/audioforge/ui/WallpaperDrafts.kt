@@ -1,5 +1,9 @@
 package com.biasnil.audioforge.ui
 
+import androidx.compose.runtime.MutableState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineScope
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -63,10 +67,10 @@ object WallpaperDrafts {
     val draft: StateFlow<WallpaperDraft?> = draftFlow.asStateFlow()
     val dialogOpen: StateFlow<Boolean> = openFlow.asStateFlow()
 
-    fun offer(next: WallpaperDraft) {
+    fun offer(next: WallpaperDraft, open: Boolean = true) {
         val old = draftFlow.value
         draftFlow.value = next
-        openFlow.value = true
+        openFlow.value = open
         if (old != null && old !== next) deleteInBackground(old)
     }
 
@@ -90,6 +94,17 @@ object WallpaperDrafts {
     private fun deleteInBackground(old: WallpaperDraft) {
         thread(name = "wallpaper-draft-cleanup") { runCatching { old.workDir.deleteRecursively() } }
     }
+}
+
+/** Downloads run here rather than in a screen, so leaving the menu does not stop them. */
+object WallpaperJobs {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    var watching = 0
+    private val states = HashMap<String, MutableState<Any?>>()
+
+    @Suppress("UNCHECKED_CAST")
+    fun <T> state(key: String, initial: T): MutableState<T> =
+        states.getOrPut(key) { mutableStateOf<Any?>(initial) } as MutableState<T>
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
@@ -123,7 +138,7 @@ fun WallpaperDraftHost(modifier: Modifier = Modifier) {
         if (saving) return
         saving = true
         cutError = null
-        scope.launch {
+        WallpaperJobs.scope.launch {
             try {
                 progress = null
                 val saved = current.streamUrl?.let { url ->
@@ -137,6 +152,7 @@ fun WallpaperDraftHost(modifier: Modifier = Modifier) {
                     .apply()
                 val wantFollow = followSong
                 current.onSaved(saved)
+                progress = 1f
                 container.store.update { st ->
                     st.copy(
                         wallpapers = st.wallpapers.map { entry ->

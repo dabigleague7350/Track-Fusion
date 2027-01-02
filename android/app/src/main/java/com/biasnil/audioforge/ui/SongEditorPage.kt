@@ -369,7 +369,7 @@ private fun Waveform(
             .onSizeChanged { width = it.width }
             .pointerInput(from, to) { detectTapGestures { onTap(frameAt(it.x, size.width)) } }
             .let { m ->
-                if (onSelect == null) m else m.pointerInput(from, to) {
+                if (onSelect == null) m else m.dragSfx().pointerInput(from, to) {
                     var anchor = 0L
                     detectHorizontalDragGestures(
                         onDragStart = { anchor = frameAt(it.x, size.width) },

@@ -43,6 +43,6 @@ fun rememberStageAccent(track: Track?): Color {
     var target = found ?: fallback
     // White text sits on this colour: a very light cover colour is toned down so it stays readable.
     if (target.luminance() > 0.55f) target = lerp(target, Color.Black, 0.35f)
-    val shown by animateColorAsState(target, tween(500), label = "stageAccent")
+    val shown by animateColorAsState(target, tween(350), label = "stageAccent")
     return shown
 }

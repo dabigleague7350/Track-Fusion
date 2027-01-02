@@ -1,5 +1,6 @@
 package com.biasnil.audioforge.linkdownload
 
+import androidx.compose.runtime.DisposableEffect
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -45,9 +46,13 @@ fun WallpaperVideoImporter(onSaved: (Uri) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var link by rememberSaveable { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
+    var busy by remember { com.biasnil.audioforge.ui.WallpaperJobs.state("link1:busy", false) }
+    DisposableEffect(Unit) {
+        com.biasnil.audioforge.ui.WallpaperJobs.watching++
+        onDispose { com.biasnil.audioforge.ui.WallpaperJobs.watching-- }
+    }
     var progress by remember { mutableStateOf(0f) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { com.biasnil.audioforge.ui.WallpaperJobs.state<String?>("link2:error", null) }
     var status by remember { mutableStateOf<String?>(null) }
 
     SectionHeader("Download a video wallpaper")
@@ -81,7 +86,7 @@ fun WallpaperVideoImporter(onSaved: (Uri) -> Unit) {
                 error = null
                 status = null
                 val requestedUrl = link.trim()
-                scope.launch {
+                com.biasnil.audioforge.ui.WallpaperJobs.scope.launch {
                     try {
                         val saved = importWallpaperVideo(context, requestedUrl, durationSeconds = null, limitToFootage = false) { value -> progress = value }
                         onSaved(saved)
@@ -121,8 +126,12 @@ fun WallpaperVideoImporter(onSaved: (Uri) -> Unit) {
 fun WallpaperVideoDownloadButton(url: String, durationSeconds: Int?, onSaved: (Uri) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var busy by remember(url) { mutableStateOf(false) }
-    var error by remember(url) { mutableStateOf<String?>(null) }
+    var busy by remember(url) { com.biasnil.audioforge.ui.WallpaperJobs.state("link3:busy:$url", false) }
+    DisposableEffect(Unit) {
+        com.biasnil.audioforge.ui.WallpaperJobs.watching++
+        onDispose { com.biasnil.audioforge.ui.WallpaperJobs.watching-- }
+    }
+    var error by remember(url) { com.biasnil.audioforge.ui.WallpaperJobs.state<String?>("link4:error:$url", null) }
     val tooShort = durationSeconds != null && durationSeconds < MIN_FOOTAGE_SECONDS
     val isVeryLong = durationSeconds != null && durationSeconds > 5_400
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
@@ -138,7 +147,7 @@ fun WallpaperVideoDownloadButton(url: String, durationSeconds: Int?, onSaved: (U
             onClick = {
                 busy = true
                 error = null
-                scope.launch {
+                com.biasnil.audioforge.ui.WallpaperJobs.scope.launch {
                     try {
                         val (seconds, stream) = withContext(Dispatchers.IO) {
                             YtDlp.init(context)
@@ -154,8 +163,7 @@ fun WallpaperVideoDownloadButton(url: String, durationSeconds: Int?, onSaved: (U
                         }
                         val work = File(context.cacheDir, "wallpaper-video-import-${UUID.randomUUID()}")
                         com.biasnil.audioforge.ui.WallpaperDrafts.offer(
-                            com.biasnil.audioforge.ui.WallpaperDraft(work, work, seconds * 1000, null, onSaved, stream),
-                        )
+                            com.biasnil.audioforge.ui.WallpaperDraft(work, work, seconds * 1000, null, onSaved, stream), open = com.biasnil.audioforge.ui.WallpaperJobs.watching > 0)
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
                     } catch (e: Exception) {

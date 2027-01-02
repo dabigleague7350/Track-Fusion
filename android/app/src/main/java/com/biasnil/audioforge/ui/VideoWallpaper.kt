@@ -127,12 +127,12 @@ fun WallpaperStage(
                 // Fading in: 0 -> 1 once ready. Fading out (no wallpaper): back to 0.
                 val fade by animateFloatAsState(
                     targetValue = if (isReady && videoUri != null) 1f else 0f,
-                    animationSpec = tween(durationMillis = 650, easing = SOFT_LANDING),
+                    animationSpec = tween(durationMillis = 400, easing = SOFT_LANDING),
                     label = "wallpaperFade",
                 )
                 val settle by animateFloatAsState(
                     targetValue = if (isReady) 1f else 0f,
-                    animationSpec = tween(durationMillis = 900, easing = SOFT_LANDING),
+                    animationSpec = tween(durationMillis = 550, easing = SOFT_LANDING),
                     label = "wallpaperSettle",
                 )
                 // Once a newer layer has fully faded in, this one has done its job.
@@ -387,7 +387,7 @@ private fun WallpaperLayer(
                 playerView = it
             }
         },
-        modifier = modifier,
+        modifier = (modifier).wallpaperLook(),
         update = { view ->
             view.resizeMode = if (fit) AspectRatioFrameLayout.RESIZE_MODE_FIT else AspectRatioFrameLayout.RESIZE_MODE_ZOOM
         },

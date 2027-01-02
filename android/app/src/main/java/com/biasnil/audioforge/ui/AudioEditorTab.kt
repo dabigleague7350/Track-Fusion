@@ -335,7 +335,7 @@ internal fun AudioTab(track: Track, source: PcmSource, workDir: File) {
                             Spacer(Modifier.weight(1f))
                             Text(String.format(Locale.ROOT, "%+.1f dB", edit.gainDb), style = MaterialTheme.typography.labelLarge)
                         }
-                        Slider(
+                        SfxSlider(
                             value = edit.gainDb,
                             onValueChange = { db ->
                                 val next = edit.copy(gainDb = (db * 2).roundToInt() / 2f)
@@ -504,7 +504,7 @@ private fun EditorWaveform(
                     CustomAccessibilityAction(zoomOutLabel) { currentOnView(currentView.zoomed(1 / ZOOM_STEP, playhead)); true },
                 )
             }
-            .pointerInput(Unit) {
+            .dragSfx().pointerInput(Unit) {
                 val edgeTouch = EDGE_TOUCH_DP.dp.toPx()
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -654,7 +654,7 @@ private fun Overview(
             .background(crystalFill())
             .onSizeChanged { width = it.width }
             .semantics { contentDescription = overviewLabel }
-            .pointerInput(total) {
+            .dragSfx().pointerInput(total) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     currentOnJump((down.position.x / size.width * total).toLong())

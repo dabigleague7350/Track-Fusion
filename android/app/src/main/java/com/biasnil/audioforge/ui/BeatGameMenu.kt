@@ -140,6 +140,7 @@ internal fun GameMenuCard(
     onQuit: () -> Unit,
     about: String = "",
     running: RunRules? = null,
+    holdsOption: Boolean = true,
 ) {
     val container = LocalAppContainer.current
     val settings by container.store.settings.collectAsStateWithLifecycle()
@@ -241,9 +242,11 @@ internal fun GameMenuCard(
                         GameOptionGrid(GameOptions.approachLabels(), settings.beatApproach, accent, { GameOptions.setApproach(container.store, it) })
                         GameOptionHeading(stringResource(R.string.game_note_density))
                         GameOptionGrid(GameOptions.densityLabels(), settings.beatDensity, accent, { GameOptions.setDensity(container.store, it) })
-                        Toggle("Hold notes", !GameOptions.noHolds) { enabled ->
-                            GameOptions.setNoHolds(menuCtx, !enabled)
-                            AeroSounds.playToggle(enabled)
+                        if (holdsOption) {
+                            Toggle("Hold notes", !GameOptions.noHolds) { enabled ->
+                                GameOptions.setNoHolds(menuCtx, !enabled)
+                                AeroSounds.playToggle(enabled)
+                            }
                         }
                     } else {
                         var syncOffset by remember(settings.beatSyncMs) { mutableFloatStateOf(settings.beatSyncMs.toFloat()) }
@@ -267,7 +270,7 @@ internal fun GameMenuCard(
                                 }
                             }
                         }
-                        Slider(
+                        SfxSlider(
                             value = syncOffset,
                             onValueChange = { syncOffset = (it / 10f).toInt() * 10f },
                             onValueChangeFinished = { container.store.update { it.copy(beatSyncMs = syncOffset.toInt()) } },

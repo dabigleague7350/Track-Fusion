@@ -182,7 +182,7 @@ fun VideoCutDialog(
 
     val accent = MaterialTheme.colorScheme.primary
     if (visible) Dialog(
-        onDismissRequest = { if (!busy) onCancel() },
+        onDismissRequest = { onCancel() },
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
     ) {
         Surface(Modifier.fillMaxSize()) {
@@ -262,73 +262,23 @@ fun VideoCutDialog(
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Wallpaper audio", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                    Text("${(previewVolume * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = accent)
-                }
-                Text(
-                    if (followSong) "Speed is fixed at 1× while Follow song is on." else "Preview speed",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Slider(
-                    value = previewVolume,
-                    onValueChange = { previewVolume = it.coerceIn(0f, 1f) },
-                    valueRange = 0f..1f,
-                    enabled = !busy,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ startAt(player.currentPosition / 1000) }, Modifier.weight(1f), enabled = !busy) { Text("Start here") }
-                    OutlinedButton({ endAt(player.currentPosition / 1000) }, Modifier.weight(1f), enabled = !busy) { Text("End here") }
-                    OutlinedButton({ looping = !looping }, enabled = !busy) { Text(if (looping) "Loop ✓" else "Loop") }
-                }
-                Text("${clock(start)} → ${clock(end)}  (${clock(end - start)})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                RangeSlider(
-                    value = start.toFloat()..end.toFloat(),
-                    onValueChange = {
-                        val from = it.start.toLong()
-                        val to = it.endInclusive.toLong()
-                        if (to - from >= least) {
-                            player.seekTo((if (from != start) from else to) * 1000)
-                            start = from
-                            end = to
-                        }
+                WallpaperMenu(
+                    volume = previewVolume, onVolume = { previewVolume = it },
+                    speed = previewSpeed, onSpeed = { previewSpeed = it },
+                    fit = fitWhole, onFit = { fitWhole = it },
+                    follow = followSong, onFollow = { followSong = it },
+                    total = total, start = start, end = end,
+                    now = { player.currentPosition / 1000L },
+                    onRange = { from, to ->
+                        if (from == start && to != end) player.seekTo(maxOf(from, to - 2) * 1000)
+                        start = from
+                        end = to
                     },
-                    valueRange = 0f..total.toFloat(),
                     enabled = !busy,
                 )
-                listOf("Start" to false, "End" to true).forEach { (label, isEnd) ->
-                    Row(Modifier.fillMaxWidth()) {
-                        listOf(-60L, -1L, 1L, 60L).forEach { step ->
-                            val amount = (if (step > 0) "+" else "−") + if (kotlin.math.abs(step) == 60L) "1m" else "1s"
-                            TextButton(
-                                { if (isEnd) endAt(end + step) else startAt(start + step) },
-                                Modifier.weight(1f),
-                                enabled = !busy,
-                            ) { Text("$label $amount", maxLines = 1, style = MaterialTheme.typography.labelSmall) }
-                        }
-                    }
-                }
-                Row(Modifier.fillMaxWidth()) {
-                    listOf(10L to "10 s", 30L to "30 s", 60L to "1 min", 300L to "5 min").forEach { (length, label) ->
-                        TextButton({ endAt(start + length) }, Modifier.weight(1f), enabled = !busy) { Text(label) }
-                    }
-                }
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Follow song", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                            Switch(checked = followSong, onCheckedChange = { followSong = it }, enabled = !busy)
-                        }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Fit whole video", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                            Switch(checked = fitWhole, onCheckedChange = { fitWhole = it }, enabled = !busy)
-                        }
-                    }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Loop part · ${currentSec * 100 / total}% watched", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                    Switch(checked = looping, onCheckedChange = { looping = it })
                 }
                 hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = accent) }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
@@ -348,76 +298,58 @@ fun VideoCutDialog(
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     if (total <= 600) TextButton(onUseWhole, enabled = !busy) { Text("Whole video") }
-                    TextButton(onCancel, enabled = !busy) { Text("Minimize") }
+                    TextButton(onCancel) { Text("Minimize") }
                 }
             }
         }
     } else {
-        // A real floating mini-preview, not just a reopen button: the same player and playback
-        // position stay mounted while the user browses the rest of the app.
-        Box(
+        // A slim bar that stays on top of every page and says how much is done.
+        var loaded by remember(player) { mutableStateOf(0) }
+        LaunchedEffect(player) {
+            while (true) {
+                loaded = player.bufferedPercentage.coerceIn(0, 100)
+                delay(400)
+            }
+        }
+        val saved = !busy && error == null && progress == 1f
+        val done: Float? = if (busy) progress else if (saved) 1f else loaded / 100f
+        val status = when {
+            error != null -> "Couldn’t save. Tap to see why."
+            saved -> "Saved · 100% complete"
+            busy -> progress?.let { "Saving · ${(it * 100).toInt().coerceIn(0, 100)}% complete" } ?: "Saving…"
+            else -> "$loaded% loaded · ${clock(currentSec)} / ${clock(total)}"
+        }
+        Column(
             modifier
-                .padding(10.dp)
-                .width(188.dp)
-                .aspectRatio(16f / 9f)
+                .padding(horizontal = 10.dp)
+                .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.Black)
-                .border(1.dp, accent.copy(alpha = 0.78f), RoundedCornerShape(16.dp))
+                .background(Color.Black.copy(alpha = 0.86f))
+                .border(1.dp, accent.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
                 .clickable { onResume() },
         ) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = {
-                    PlayerView(it).apply {
-                        useController = false
-                        resizeMode = if (fitWhole) AspectRatioFrameLayout.RESIZE_MODE_FIT else AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                    }
-                },
-                update = {
-                    it.player = player
-                    it.resizeMode = if (fitWhole) AspectRatioFrameLayout.RESIZE_MODE_FIT else AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                },
-            )
-            if (buffering) {
-                CircularProgressIndicator(
-                    color = Color.White,
-                    modifier = Modifier.align(Alignment.Center).size(22.dp),
-                    strokeWidth = 2.dp,
+            Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                AndroidView(
+                    modifier = Modifier.width(64.dp).height(36.dp).clip(RoundedCornerShape(8.dp)),
+                    factory = { PlayerView(it).apply { useController = false } },
+                    update = {
+                        it.player = player
+                        it.resizeMode = if (fitWhole) AspectRatioFrameLayout.RESIZE_MODE_FIT else AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    },
                 )
-            }
-            Row(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.72f))
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(
-                    onClick = { if (playing) player.pause() else player.play() },
-                    modifier = Modifier.size(28.dp),
-                ) {
-                    Icon(
-                        if (playing) AppIcons.Pause else AppIcons.Play,
-                        contentDescription = if (playing) "Pause wallpaper preview" else "Play wallpaper preview",
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp),
-                    )
+                Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                    Text("Wallpaper preview", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(status, color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, maxLines = 1)
                 }
-                Text(
-                    "${clock(currentSec)} / ${clock(total)}",
-                    color = Color.White,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = onResume, modifier = Modifier.size(28.dp)) {
-                    Icon(AppIcons.Fullscreen, contentDescription = "Open wallpaper editor", tint = Color.White, modifier = Modifier.size(16.dp))
+                IconButton(onClick = { if (playing) player.pause() else player.play() }, modifier = Modifier.size(32.dp)) {
+                    Icon(if (playing) AppIcons.Pause else AppIcons.Play, contentDescription = "Play or pause preview", tint = Color.White, modifier = Modifier.size(18.dp))
                 }
-                IconButton(onClick = onDismissPreview, modifier = Modifier.size(28.dp)) {
-                    Icon(AppIcons.Close, contentDescription = "Dismiss wallpaper preview", tint = Color.White, modifier = Modifier.size(16.dp))
+                IconButton(onClick = onDismissPreview, enabled = !busy, modifier = Modifier.size(32.dp)) {
+                    Icon(AppIcons.Close, contentDescription = "Dismiss wallpaper preview", tint = Color.White, modifier = Modifier.size(18.dp))
                 }
             }
+            if (done != null) LinearProgressIndicator(progress = { done }, modifier = Modifier.fillMaxWidth().height(3.dp))
+            else LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp))
         }
     }
 }

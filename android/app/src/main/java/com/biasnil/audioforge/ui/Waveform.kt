@@ -416,7 +416,7 @@ fun WaveformSeekBar(
                     }
                 }
             }
-            .pointerInput(Unit) {
+            .dragSfx().pointerInput(Unit) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { start ->
                         isZoomDragging.value = true
@@ -452,7 +452,7 @@ fun WaveformSeekBar(
                     },
                 )
             }
-            .pointerInput(Unit) {
+            .dragSfx().pointerInput(Unit) {
                 // Round 9: the bars are zoomed in (a screen is only a few seconds), so a slow drag stays precise but a
                 // quick swipe goes much further: the faster the finger, the more song each pixel covers.
                 var shown = 0f

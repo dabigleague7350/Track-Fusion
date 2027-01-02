@@ -260,9 +260,8 @@ fun SourceLinkButtons(artist: String, title: String, modifier: Modifier = Modifi
                             }
                         Column(
                             Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(15.dp))
+                                .crystalCard(RoundedCornerShape(15.dp))
                                 .clickable { InAppBrowser.open(directUrl) }
-                                .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f))
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {

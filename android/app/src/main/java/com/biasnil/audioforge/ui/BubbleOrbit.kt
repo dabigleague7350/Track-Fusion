@@ -157,7 +157,7 @@ private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, de
             val reach = min(maxJump, 3.0f * (free / 1000f) + 0.4f) // what a thumb can sweep in this time
             angle = wrapAngle(angle + dir * reach * (0.55f + 0.45f * rng.nextFloat()))
         }
-        aims[k] = if (GameOptions.mirrorLanes) wrapAngle(PI_F - angle) else angle
+        aims[k] = angle
     }
     val swirlChance = when (level) { 0 -> 0f; 1 -> 0.16f; 2 -> 0.32f; else -> 0.46f }
     val bombAfter = GameBalance.hazardsAfter(times.toLongArray(), holds, level, rng)
@@ -175,7 +175,7 @@ private fun buildOrbitPlan(notes: NoteMap.Notes, difficulty: Int, focus: Int, de
         val gold = strengths[k] >= 0.92f
         val swirl = if (holds[k] == 0 && (gold || rng.nextFloat() < swirlChance)) (if (rng.nextBoolean()) 1.3f else -1.3f) else 0f
         add(times[k], aims[k], speed[k], gold, false, swirl, holds[k])
-        if (!GameOptions.noBombs && k + 1 < n && bombAfter[k]) {
+        if (k + 1 < n && bombAfter[k]) {
             add((times[k] + holds[k] + times[k + 1]) / 2L, aims[k], false, false, true, 0f, 0)
         }
     }
@@ -264,7 +264,7 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
         NoteMap.get(context, MinigamePreview.URI)
     }
     // The plan is only rebuilt when something it depends on changes (and is cheap: it never touches the audio).
-    val plan = remember(notes, track?.uri, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, GameOptions.noHolds, GameOptions.noBombs, GameOptions.mirrorLanes) {
+    val plan = remember(notes, track?.uri, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, GameOptions.noHolds) {
         notes?.let {
             buildOrbitPlan(it, settings.beatDifficulty, settings.beatTuneFocus, settings.beatDensity, track?.uri.hashCode(), GameOptions.noHolds)
         }
@@ -360,7 +360,6 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
     }
 
     fun missed(r: OrbitRun, i: Int, now: Long) {
-        if (GameOptions.relaxMode) { r.state[i] = 2; r.doneAt[i] = now; r.lastKind = 1; r.lastAt = now; return }
         r.misses++
         r.combo = 0
         r.state[i] = 2
@@ -373,7 +372,6 @@ fun BubbleOrbitPage(onBack: () -> Unit) {
     }
 
     fun bombed(r: OrbitRun, i: Int, now: Long) {
-        if (GameOptions.relaxMode) { r.state[i] = 1; r.kind[i] = 1; r.doneAt[i] = now; return }
         if (r.shield) {
             // Shield absorbs the bomb without killing your combo or meter!
             r.shield = false

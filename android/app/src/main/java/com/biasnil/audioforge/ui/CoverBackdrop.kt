@@ -95,7 +95,9 @@ private fun CoverShader(track: Track, dark: Boolean, page: Color) {
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     colorFilter = saturated,
-                    modifier = Modifier.fillMaxSize().alpha(if (dark) 0.90f else 0.78f),
+                    // Alpha on the draw itself: Modifier.alpha would add an off-screen buffer.
+                    alpha = if (dark) 0.90f else 0.78f,
+                    modifier = Modifier.fillMaxSize(),
                 )
                 // Rich atmospheric glass tint: removes the washed-out milky white cast on light album pages.
                 Box(
