@@ -959,5 +959,4 @@
         <item quantity="other">%d مقطوعة</item>
     </plurals>
     
-    <string name="game_run_keeps_rules">تحتفظ هذه الجولة بمستوى %1$s حتى إعادة التشغيل</string>
 </resources>
